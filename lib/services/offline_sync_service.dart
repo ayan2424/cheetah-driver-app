@@ -182,6 +182,7 @@ class OfflineSyncService {
             signatureBytes: signatureBytes,
             deliveryLatitude: _readDouble(payload['delivery_latitude']),
             deliveryLongitude: _readDouble(payload['delivery_longitude']),
+            cashCollected: _readDouble(payload['cash_collected']),
           );
 
           // Retain every rejected record for review/retry. An expired session,

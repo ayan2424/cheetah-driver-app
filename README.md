@@ -11,6 +11,22 @@
 
 ---
 
+## ⚙️ Buyer Setup — Set Your Own Server First
+
+The app ships with a placeholder server address
+(`https://your-domain.example`) that does not resolve, so an unconfigured
+build can never send driver credentials, GPS or POD evidence to the
+vendor's demo server. **Every build must pass your own Cheetah server:**
+
+```bash
+flutter build apk --release --dart-define=BASE_URL=https://courier.your-company.com
+```
+
+See **[SETUP.md](SETUP.md)** for the full buyer setup (server prerequisites,
+COD cash-collected flow, troubleshooting).
+
+---
+
 ## 📑 Table of Contents
 - [Architectural Overview](#-architectural-overview)
 - [Role-Based Access Control (RBAC)](#-role-based-access-control-rbac)
@@ -219,22 +235,22 @@ cheetah_driver_app/
 ### 🤖 Build Android APK & App Bundle
 ```bash
 # Debug APK (for local testing)
-flutter build apk --debug
+flutter build apk --debug --dart-define=BASE_URL=https://courier.your-company.com
 
 # Production Release APK
-flutter build apk --release
+flutter build apk --release --dart-define=BASE_URL=https://courier.your-company.com
 
 # Google Play Store App Bundle (AAB)
-flutter build appbundle --release
+flutter build appbundle --release --dart-define=BASE_URL=https://courier.your-company.com
 ```
 
 ### 🍎 Build iOS Simulator & Release IPA
 ```bash
 # iOS Simulator Build (No Code Signing Required)
-flutter build ios --simulator --no-codesign
+flutter build ios --simulator --no-codesign --dart-define=BASE_URL=https://courier.your-company.com
 
 # Production Release IPA (for TestFlight or App Store)
-flutter build ipa --release
+flutter build ipa --release --dart-define=BASE_URL=https://courier.your-company.com
 ```
 
 ---

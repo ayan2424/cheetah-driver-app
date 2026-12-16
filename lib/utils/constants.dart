@@ -29,12 +29,19 @@ class AppColorsLight {
 }
 
 class AppConstants {
-  // Configurable base URL via --dart-define=BASE_URL=https://yourdomain.com
-  // Defaults to live demo server https://cheetah.creatsify.tech/
+  // The buyer MUST point the app at their own Cheetah server at build time:
+  //   flutter build apk --release --dart-define=BASE_URL=https://courier.your-company.com
+  // The default below is a non-routable placeholder on purpose: an
+  // unconfigured build must never send driver credentials, GPS or POD
+  // evidence to the vendor's demo server. See SETUP.md in this folder.
   static const String _envBaseUrl = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'https://cheetah.creatsify.tech',
+    defaultValue: 'https://your-domain.example',
   );
+
+  /// True only when a real server was supplied via --dart-define=BASE_URL.
+  static bool get isServerConfigured =>
+      !_envBaseUrl.contains('your-domain.example');
 
   /// Normalized base domain URL with guaranteed trailing slash
   static String get baseUrl =>

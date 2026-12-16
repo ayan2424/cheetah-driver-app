@@ -1937,6 +1937,12 @@ class HomeView extends StatelessWidget {
     );
     final TextEditingController descController = TextEditingController();
     final TextEditingController otpController = TextEditingController();
+    // COD: pre-fill with the expected cash (cod_amount); the rider edits
+    // it only when the receiver actually paid a different amount, so
+    // partial/refused cash is recorded instead of assumed.
+    final TextEditingController cashController = TextEditingController(
+      text: p.isCod ? p.codDue.toStringAsFixed(2) : '',
+    );
     final ImagePicker picker = ImagePicker();
 
     final SignatureController signatureController = SignatureController(
@@ -2300,6 +2306,50 @@ class HomeView extends StatelessWidget {
                       const SizedBox(height: 14),
                     ],
 
+                    if (p.isCod) ...[
+                      Text(
+                        t('Cash Collected *'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      TextField(
+                        controller: cashController,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        style: TextStyle(color: textColor),
+                        decoration: InputDecoration(
+                          hintText: p.codDue.toStringAsFixed(2),
+                          hintStyle: TextStyle(color: subtextColor),
+                          suffixText: p.currencyCode,
+                          suffixStyle: TextStyle(color: subtextColor),
+                          filled: true,
+                          fillColor: AppColors.background,
+                          contentPadding: const EdgeInsets.all(16),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide(color: borderColor),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        t('Expected cash is pre-filled. Change it only if the receiver paid a different amount.'),
+                        style: TextStyle(fontSize: 11, color: subtextColor),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+
                     Text(
                       t('Delivery Remarks / Notes'),
                       style: TextStyle(
@@ -2350,6 +2400,20 @@ class HomeView extends StatelessWidget {
                           );
                           return;
                         }
+                        double? cashCollected;
+                        if (p.isCod) {
+                          cashCollected = double.tryParse(
+                            cashController.text.trim(),
+                          );
+                          if (cashCollected == null || cashCollected < 0) {
+                            Get.snackbar(
+                              'Validation',
+                              'Enter the cash collected from the receiver (0 or more).',
+                              snackPosition: SnackPosition.BOTTOM,
+                            );
+                            return;
+                          }
+                        }
                         if (signatureController.isEmpty) {
                           Get.snackbar(
                             'Proof of Delivery Required',
@@ -2381,6 +2445,7 @@ class HomeView extends StatelessWidget {
                           deliveryOtp: otpController.text.trim(),
                           photoFile: selectedPhoto,
                           signatureBytes: signatureBytes,
+                          cashCollected: cashCollected,
                         );
                       },
                       style: ElevatedButton.styleFrom(

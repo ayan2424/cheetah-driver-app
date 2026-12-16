@@ -9,6 +9,16 @@ class ParcelModel {
   final String paymentStatus;
   final bool codSettled;
   final double amount;
+
+  /// Cash to collect from the receiver (money-core `cod_amount`).
+  final double codAmount;
+
+  /// Server-computed expected cash (`expected_cash` = cod_amount, with a
+  /// legacy fallback). This is the default for the cash-collected input.
+  final double expectedCash;
+
+  /// Actual cash recorded at delivery (`cash_collected`), when known.
+  final double? cashCollected;
   final String currencyCode;
   final String originBranchName;
   final String createdAt;
@@ -25,6 +35,9 @@ class ParcelModel {
     required this.paymentStatus,
     required this.codSettled,
     required this.amount,
+    this.codAmount = 0.0,
+    this.expectedCash = 0.0,
+    this.cashCollected,
     this.currencyCode = 'USD',
     required this.originBranchName,
     required this.createdAt,
@@ -44,6 +57,9 @@ class ParcelModel {
       paymentStatus: json['payment_status'] ?? 'Unpaid',
       codSettled: json['cod_settled'].toString() == '1',
       amount: double.tryParse(json['amount'].toString()) ?? 0.0,
+      codAmount: double.tryParse(json['cod_amount'].toString()) ?? 0.0,
+      expectedCash: double.tryParse(json['expected_cash'].toString()) ?? 0.0,
+      cashCollected: double.tryParse(json['cash_collected'].toString()),
       currencyCode: rawCurrency.isNotEmpty ? rawCurrency : 'USD',
       originBranchName: json['origin_branch_name'] ?? 'Central Hub',
       createdAt: json['created_at'] ?? '',
@@ -55,6 +71,16 @@ class ParcelModel {
   /// Unpaid means the sender/account invoice remains outstanding; it is not
   /// rider cash and must never enter the COD settlement flow.
   bool get isCod => paymentStatus == 'COD';
+
+  /// Amount the rider should collect on a COD delivery. Prefers the
+  /// server's expected_cash, then cod_amount, then the legacy amount
+  /// mirror (which equals the COD cash for COD parcels).
+  double get codDue {
+    if (!isCod) return 0.0;
+    if (expectedCash > 0) return expectedCash;
+    if (codAmount > 0) return codAmount;
+    return amount;
+  }
 
   String get paymentInstruction {
     switch (paymentStatus) {

@@ -158,6 +158,7 @@ class ParcelController extends GetxController {
     String? deliveryOtp,
     File? photoFile,
     Uint8List? signatureBytes,
+    double? cashCollected,
   }) async {
     isSubmittingPod.value = true;
     final token = authController.userToken.value;
@@ -165,6 +166,15 @@ class ParcelController extends GetxController {
     // A delivery record is a legal handover, not merely a status change. Keep
     // the same evidence contract online and offline so a courier cannot create
     // a delivered parcel that lacks a recipient acknowledgement or location.
+    if (cashCollected != null && cashCollected < 0) {
+      Get.snackbar(
+        'Validation',
+        'Cash collected cannot be negative.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      isSubmittingPod.value = false;
+      return false;
+    }
     if (status == 'Delivered' &&
         (photoFile == null ||
             signatureBytes == null ||
@@ -204,6 +214,9 @@ class ParcelController extends GetxController {
           : null,
       'delivery_latitude': deliveryCoordinates?['latitude'],
       'delivery_longitude': deliveryCoordinates?['longitude'],
+      // Actual COD cash taken from the receiver; must survive the
+      // offline queue so settlement variance is recorded on sync.
+      'cash_collected': cashCollected,
     };
 
     // Check connectivity before initiating network upload
@@ -233,6 +246,7 @@ class ParcelController extends GetxController {
       signatureBytes: signatureBytes,
       deliveryLatitude: deliveryCoordinates?['latitude'],
       deliveryLongitude: deliveryCoordinates?['longitude'],
+      cashCollected: cashCollected,
     );
 
     isSubmittingPod.value = false;

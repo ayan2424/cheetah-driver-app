@@ -56,7 +56,30 @@ void main() {
     expect(parcel.paymentInstruction, 'Sender invoice pending — do not collect');
   });
 
+  test('COD due prefers expected_cash, then cod_amount, then amount', () {
+    final withExpected = ParcelModel.fromJson({
+      'payment_status': 'COD',
+      'amount': '1000',
+      'cod_amount': '900',
+      'expected_cash': '950.50',
+    });
+    expect(withExpected.codDue, 950.50);
+    final legacy = ParcelModel.fromJson({
+      'payment_status': 'COD',
+      'amount': '1000',
+    });
+    expect(legacy.codDue, 1000);
+    final prepaid = ParcelModel.fromJson({
+      'payment_status': 'Paid',
+      'amount': '1000',
+      'cod_amount': '900',
+    });
+    expect(prepaid.codDue, 0.0);
+  });
+
   test('AppConstants resolves base and endpoint URLs with trailing slash', () {
+    // Default build must never point at the vendor demo server.
+    expect(AppConstants.baseUrl.contains('creatsify'), isFalse);
     expect(AppConstants.baseUrl.endsWith('/'), isTrue);
     expect(AppConstants.apiUrl, '${AppConstants.baseUrl}api/v1/driver/');
     expect(AppConstants.pickerApiUrl, '${AppConstants.baseUrl}api/v1/picker/');

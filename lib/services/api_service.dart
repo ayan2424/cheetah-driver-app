@@ -209,6 +209,9 @@ class ApiService {
   ///   cryptographic non-repudiation watermark overlay (Tracking #, UTC Timestamp, Driver Name).
   /// - `signature`: Vector signature pad export (PNG bytes) confirming recipient acknowledgment.
   /// - `delivery_otp`: Mandatory 4-digit code if `requires_otp == true` (high-value / cash orders).
+  /// - `cashCollected`: Actual cash taken from the receiver on a COD
+  ///   delivery, sent as `cash_collected`. Omit only for non-COD parcels;
+  ///   the server defaults an omitted value to the expected COD amount.
   /// - `receiver_name` & `description`: Recorded for customer audit trail and dispatch tracking.
   ///
   /// Security Enforcement:
@@ -226,6 +229,7 @@ class ApiService {
     Uint8List? signatureBytes,
     double? deliveryLatitude,
     double? deliveryLongitude,
+    double? cashCollected,
   }) async {
     try {
       var request = http.MultipartRequest(
@@ -242,6 +246,9 @@ class ApiService {
 
       if (deliveryOtp != null && deliveryOtp.isNotEmpty) {
         request.fields['delivery_otp'] = deliveryOtp;
+      }
+      if (cashCollected != null) {
+        request.fields['cash_collected'] = cashCollected.toStringAsFixed(2);
       }
       if (deliveryLatitude != null && deliveryLongitude != null) {
         request.fields['delivery_latitude'] = deliveryLatitude.toStringAsFixed(
@@ -292,6 +299,7 @@ class ApiService {
     Uint8List? signatureBytes,
     double? deliveryLatitude,
     double? deliveryLongitude,
+    double? cashCollected,
   }) =>
       updateStatusWithPod(
         token: token,
@@ -305,6 +313,7 @@ class ApiService {
         signatureBytes: signatureBytes,
         deliveryLatitude: deliveryLatitude,
         deliveryLongitude: deliveryLongitude,
+        cashCollected: cashCollected,
       );
 
   /// Updates driver profile information and profile photo/avatar preset via `update_profile.php`.
