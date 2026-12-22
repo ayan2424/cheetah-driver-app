@@ -5,24 +5,30 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+# Least privilege: CI only reads the repo and uploads artifacts.
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   build:
     name: Build iOS Simulator App
     runs-on: macos-latest
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'zulu'
-          java-version: '17'
-
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          # Same pin as the Android workflow so both platforms build
+          # with the identical Flutter version.
+          flutter-version: '3.44.8'
           channel: 'stable'
           cache: true
 
@@ -37,6 +43,12 @@ jobs:
 
       - name: Install Dependencies
         run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Unit Tests
+        run: flutter test
 
       - name: Cache CocoaPods Pods
         uses: actions/cache@v4
@@ -72,4 +84,4 @@ jobs:
           path: |
             build/ios/iphonesimulator/Runner.app.zip
             build/ios/iphoneos/CheetahDriver.ipa
-          retention-days: 5
+          retention-days: 14

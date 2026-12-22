@@ -3,12 +3,25 @@ name: Android Release Build (APK & AAB)
 on:
   push:
     branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
   workflow_dispatch:
+
+# Least privilege: CI only reads the repo and uploads artifacts.
+permissions:
+  contents: read
+
+# A newer push to the same branch supersedes queued/running PR builds;
+# main builds are never cancelled mid-flight.
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
     name: Build Android APK & App Bundle
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -31,7 +44,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        run: flutter analyze
 
       - name: Unit Tests
         run: flutter test
