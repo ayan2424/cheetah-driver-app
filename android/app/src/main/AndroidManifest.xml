@@ -4,6 +4,12 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Foreground service keeps live location flowing during an active
+         delivery when the app is backgrounded (Android 14+ location type).
+         ACCESS_BACKGROUND_LOCATION is intentionally NOT requested: the
+         service is started from the foreground while Out for Delivery. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
 
     <application
         android:label="Cheetah Driver"

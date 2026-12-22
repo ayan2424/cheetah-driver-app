@@ -43,6 +43,7 @@ class ApiService {
         'success': false,
         'error': 'The server returned an invalid response. Please try again.',
         'retryable': response.statusCode >= 500,
+        'http_status': response.statusCode,
       };
     }
 
@@ -52,24 +53,46 @@ class ApiService {
         return {
           'success': false,
           'error': 'Unexpected response format received from server.',
+          'http_status': response.statusCode,
         };
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         return {
           ...decoded,
           'success': false,
-          'error': decoded['error'] ?? 'The request could not be completed.',
+          // Some endpoints report errors under `message`, not `error`.
+          'error':
+              decoded['error'] ??
+              decoded['message'] ??
+              'The request could not be completed.',
           'retryable':
               response.statusCode == 408 ||
               response.statusCode == 429 ||
               response.statusCode >= 500,
+          'http_status': response.statusCode,
         };
       }
-      return decoded;
+      // A 200 can still be an application error ({error: ...} without a
+      // success flag, or {status: 'error', message: ...}). Normalize it so
+      // callers only ever check `success`.
+      if (decoded['success'] == null &&
+          (decoded['error'] != null || decoded['status'] == 'error')) {
+        return {
+          ...decoded,
+          'success': false,
+          'error':
+              decoded['error'] ??
+              decoded['message'] ??
+              'The request could not be completed.',
+          'http_status': response.statusCode,
+        };
+      }
+      return {...decoded, 'http_status': response.statusCode};
     } catch (_) {
       return {
         'success': false,
         'error': 'Failed to process server response. Please verify connection.',
+        'http_status': response.statusCode,
       };
     }
   }
@@ -184,15 +207,29 @@ class ApiService {
           .timeout(_requestTimeout);
       final data = _decodeResponse(response);
       if (data['success'] == true) {
-        final List<ParcelModel> parcels = (data['parcels'] as List)
-            .map((p) => ParcelModel.fromJson(p))
+        final rawParcels = data['parcels'];
+        final rawStats = data['stats'];
+        if (rawParcels is! List || rawStats is! Map) {
+          return {
+            'success': false,
+            'error': 'The server sent an unexpected parcel list. '
+                'Please update the app or contact dispatch.',
+            'http_status': data['http_status'],
+          };
+        }
+        final List<ParcelModel> parcels = rawParcels
+            .whereType<Map>()
+            .map((p) => ParcelModel.fromJson(Map<String, dynamic>.from(p)))
             .toList();
-        final ParcelStats stats = ParcelStats.fromJson(data['stats']);
+        final ParcelStats stats = ParcelStats.fromJson(
+          Map<String, dynamic>.from(rawStats),
+        );
         return {'success': true, 'parcels': parcels, 'stats': stats};
       }
       return {
         'success': false,
         'error': data['error'] ?? 'Failed to fetch parcels',
+        'http_status': data['http_status'],
       };
     } catch (_) {
       return {
@@ -208,7 +245,7 @@ class ApiService {
   /// - `photo`: JPEG/PNG raster of package delivered at recipient address. Server applies a
   ///   cryptographic non-repudiation watermark overlay (Tracking #, UTC Timestamp, Driver Name).
   /// - `signature`: Vector signature pad export (PNG bytes) confirming recipient acknowledgment.
-  /// - `delivery_otp`: Mandatory 4-digit code if `requires_otp == true` (high-value / cash orders).
+  /// - `delivery_otp`: Mandatory 6-digit code if `requires_otp == true` (high-value / cash orders).
   /// - `cashCollected`: Actual cash taken from the receiver on a COD
   ///   delivery, sent as `cash_collected`. Omit only for non-COD parcels;
   ///   the server defaults an omitted value to the expected COD amount.
@@ -230,6 +267,7 @@ class ApiService {
     double? deliveryLatitude,
     double? deliveryLongitude,
     double? cashCollected,
+    String? clientRequestId,
   }) async {
     try {
       var request = http.MultipartRequest(
@@ -243,6 +281,11 @@ class ApiService {
       request.fields['status'] = status;
       request.fields['receiver_name'] = receiverName;
       request.fields['description'] = description;
+      if (clientRequestId != null && clientRequestId.isNotEmpty) {
+        // Lets the server recognize a retried submission (e.g. the first
+        // response was lost) instead of recording the delivery twice.
+        request.fields['client_request_id'] = clientRequestId;
+      }
 
       if (deliveryOtp != null && deliveryOtp.isNotEmpty) {
         request.fields['delivery_otp'] = deliveryOtp;
@@ -285,36 +328,6 @@ class ApiService {
       };
     }
   }
-
-  /// Alias for [updateStatusWithPod] allowing optional signature/photo when `status != 'Delivered'`.
-  static Future<Map<String, dynamic>> submitProofOfDelivery({
-    required String token,
-    required String parcelId,
-    required String trackingNumber,
-    required String status,
-    String receiverName = '',
-    String description = '',
-    String? deliveryOtp,
-    File? photoFile,
-    Uint8List? signatureBytes,
-    double? deliveryLatitude,
-    double? deliveryLongitude,
-    double? cashCollected,
-  }) =>
-      updateStatusWithPod(
-        token: token,
-        parcelId: parcelId,
-        trackingNumber: trackingNumber,
-        status: status,
-        receiverName: receiverName,
-        description: description,
-        deliveryOtp: deliveryOtp,
-        photoFile: photoFile,
-        signatureBytes: signatureBytes,
-        deliveryLatitude: deliveryLatitude,
-        deliveryLongitude: deliveryLongitude,
-        cashCollected: cashCollected,
-      );
 
   /// Updates driver profile information and profile photo/avatar preset via `update_profile.php`.
   static Future<Map<String, dynamic>> updateProfile({

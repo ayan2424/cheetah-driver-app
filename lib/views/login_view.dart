@@ -81,7 +81,7 @@ class LoginView extends StatelessWidget {
 
                   // High-Contrast Dynamic Title & Subtitle
                   Text(
-                    'Cheetah Driver Portal'.localize(lang),
+                    '${AppConstants.appName} Portal',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 26,
@@ -296,7 +296,8 @@ class LoginView extends StatelessWidget {
                               : () {
                                   authController.login(
                                     emailController.text.trim(),
-                                    passwordController.text.trim(),
+                                    // Passwords may contain spaces; never trim.
+                                    passwordController.text,
                                   );
                                 },
                           style: ElevatedButton.styleFrom(

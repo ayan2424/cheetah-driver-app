@@ -51,6 +51,24 @@ android {
 
     buildTypes {
         release {
+            // Without android/key.properties the release build falls back
+            // to the debug key so CI/demo builds work. That artifact must
+            // NEVER be uploaded to Google Play. Store builds should pass
+            // -PrequireReleaseSigning=true to fail loudly instead.
+            if (!keystorePropertiesFile.exists()) {
+                if (project.hasProperty("requireReleaseSigning")) {
+                    throw GradleException(
+                        "android/key.properties is missing. Create your " +
+                            "release keystore config before building for " +
+                            "Google Play (see SETUP.md)."
+                    )
+                }
+                println(
+                    "WARNING: android/key.properties not found - release " +
+                        "build is DEBUG-SIGNED and cannot be uploaded to " +
+                        "Google Play."
+                )
+            }
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {

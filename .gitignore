@@ -50,3 +50,14 @@ app.*.map.json
 # Pre-built APK binary (included in zip for Codester, ignored from git)
 demo_apk/*.apk
 
+
+# Firebase config is per-buyer (each buyer uses their own Firebase
+# project). Never commit a real one: it would route every buyer's
+# push notifications through the seller's project.
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist
+
+# Release signing secrets
+android/key.properties
+*.jks
+*.keystore

@@ -66,3 +66,38 @@ instead of assuming the full amount was collected.
 | Login always fails / network error on every screen | App was built without `--dart-define=BASE_URL`, so it still points at the `your-domain.example` placeholder. Rebuild with your server address. |
 | Login works in browser but not in app | `BASE_URL` has a path suffix or `http://` instead of `https://`, or the server blocks the API routes. `BASE_URL` must be the site root (plus install sub-folder, if any). |
 | App works for drivers but not pickers (or vice versa) | Account role on the server is not `driver`/`picker`, or parcels/tasks are not assigned to that user. |
+
+## White-label branding
+
+App/company names shown in the UI can be set at build time, no source
+edit needed:
+
+```bash
+flutter build apk --release \
+  --dart-define=BASE_URL=https://courier.your-company.com \
+  --dart-define=APP_NAME="Acme Driver" \
+  --dart-define=COMPANY_NAME="Acme Courier"
+```
+
+Still yours to change for a store release: launcher label/icons
+(`android/app/src/main/AndroidManifest.xml`, iOS `Info.plist`),
+application/bundle ID, and logo assets in `assets/images/`.
+
+## Location sharing behaviour
+
+The app shares the rider's live location **only while a parcel is Out
+for Delivery** (after a one-time in-app disclosure the rider accepts),
+including in the background via an Android foreground-service
+notification / iOS background location. Sharing stops automatically
+after the last delivery, and warehouse pickers are never tracked. The
+customer live-map on the server must also be enabled in Admin settings
+for customers to see the position.
+
+## Release signing
+
+Create `android/key.properties` with your own keystore before building
+for Google Play. Without it, release builds are debug-signed (a loud
+warning is printed) and Play will reject them. Pass
+`-PrequireReleaseSigning=true` in store build pipelines to fail the
+build instead of silently debug-signing. `key.properties` and keystore
+files are git-ignored — never commit them.

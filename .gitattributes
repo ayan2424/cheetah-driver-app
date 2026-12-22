@@ -1,0 +1,8 @@
+# Seller-only marketing/demo material: excluded from `git archive`
+# buyer packages. Demo credentials and listing copy must never ship
+# inside the source a buyer receives.
+Codester_Listing_MobileApp.md export-ignore
+CodeGrape_Listing_MobileApp.md export-ignore
+SellAnyCode_Listing_MobileApp.md export-ignore
+demo_apk/ export-ignore
+postman/Cheetah_Driver_App_Environment.postman_environment.json export-ignore

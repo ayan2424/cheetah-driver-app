@@ -77,11 +77,71 @@ void main() {
     expect(prepaid.codDue, 0.0);
   });
 
+  test('reads Smart Route stop from Enterprise and Lite field names', () {
+    final enterprise = ParcelModel.fromJson({
+      'status': 'Out for Delivery',
+      'route_sequence': '3',
+      'leg_km': '2.4',
+      'receiver_latitude': '24.8608',
+      'receiver_longitude': '67.0011',
+    });
+    expect(enterprise.routeSequence, 3);
+    expect(enterprise.routeLegKm, 2.4);
+    expect(enterprise.hasReceiverCoordinates, isTrue);
+    expect(enterprise.isOutForDelivery, isTrue);
+
+    final lite = ParcelModel.fromJson({
+      'status': 'In Transit',
+      'route_order': 1,
+      'distance_from_prev_km': '0.8',
+      'receiver_latitude': '0',
+      'receiver_longitude': '0',
+    });
+    expect(lite.routeSequence, 1);
+    expect(lite.routeLegKm, 0.8);
+    // 0,0 is not a real destination.
+    expect(lite.hasReceiverCoordinates, isFalse);
+    expect(lite.canStartDelivery, isTrue);
+  });
+
+  test('status actions follow the server transition map', () {
+    ParcelModel withStatus(String status) =>
+        ParcelModel.fromJson({'status': status});
+    expect(withStatus('Pending').canPickUp, isTrue);
+    expect(withStatus('Pending').canStartDelivery, isFalse);
+    expect(withStatus('Picked Up').canStartDelivery, isTrue);
+    expect(withStatus('Out for Delivery').canStartDelivery, isFalse);
+    expect(withStatus('Returned').isTerminal, isTrue);
+    expect(withStatus('Cancelled').isTerminal, isTrue);
+    expect(withStatus('Delivered').isTerminal, isTrue);
+  });
+
+  test('cash in hand uses counted cash, not the legacy amount mirror', () {
+    final partial = ParcelModel.fromJson({
+      'payment_status': 'COD',
+      'status': 'Delivered',
+      'amount': '1000',
+      'cod_amount': '1000',
+      'expected_cash': '1000',
+      'cash_collected': '800',
+    });
+    expect(partial.cashInHand, 800);
+    final pending = ParcelModel.fromJson({
+      'payment_status': 'COD',
+      'status': 'Out for Delivery',
+      'expected_cash': '950',
+    });
+    expect(pending.cashInHand, 950);
+  });
+
   test('AppConstants resolves base and endpoint URLs with trailing slash', () {
     // Default build must never point at the vendor demo server.
     expect(AppConstants.baseUrl.contains('creatsify'), isFalse);
     expect(AppConstants.baseUrl.endsWith('/'), isTrue);
     expect(AppConstants.apiUrl, '${AppConstants.baseUrl}api/v1/driver/');
     expect(AppConstants.pickerApiUrl, '${AppConstants.baseUrl}api/v1/picker/');
+    // Placeholder build is not "configured" and says why.
+    expect(AppConstants.isServerConfigured, isFalse);
+    expect(AppConstants.serverConfigError, isNotNull);
   });
 }

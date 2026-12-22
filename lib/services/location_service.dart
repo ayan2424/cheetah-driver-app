@@ -3,142 +3,310 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../controllers/auth_controller.dart';
+import '../utils/constants.dart';
 import 'api_service.dart';
 
-/// [LocationService] handles background and foreground GPS telemetry streaming for active courier riders.
+/// [LocationService] shares the rider's live position with the server
+/// ONLY while the rider has at least one parcel Out for Delivery.
 ///
-/// Business Problem & Fleet Visibility:
-/// Real-time package tracking is a core customer expectation in modern logistics. Dispatchers in the
-/// central operations hub need accurate fleet location mapping to dynamically allocate nearby pickup requests,
-/// monitor transit delays, and calculate accurate customer ETAs.
+/// Why: the customer live-map on the server only ever shows the rider
+/// during the delivery leg, so collecting GPS at any other time (before
+/// dispatch, after the last delivery, or for warehouse pickers) would be
+/// tracking without a purpose. Sharing therefore starts when the first
+/// parcel goes Out for Delivery and stops — with an explicit
+/// `gps_enabled = 0` ping — when the last one is Delivered/Returned.
 ///
-/// Telemetry Interval Strategy (30 Seconds):
-/// - A 30-second polling cadence was deliberately chosen after real-world field profiling on driver shift devices.
-/// - Shorter intervals (e.g. 5–10s) rapidly deplete mobile battery within 3–4 hours and generate excessive cellular data.
-/// - Longer intervals (e.g. >60s) produce choppy route breadcrumbs and outdated customer arrival estimates.
-/// - 30 seconds strikes the optimal equilibrium: smooth route simulation on central dispatch maps while easily
-///   surviving a full 8–10 hour courier shift on standard Android/iOS smartphones.
-///
-/// Hardware Sensor Guard:
-/// - Listens to native OS hardware status stream [Geolocator.getServiceStatusStream].
-/// - If a driver attempts to disable device location to conceal their position, the change is detected in <0.1s.
-/// - An explicit `gps_enabled = 0` telemetry flag is transmitted to the server to alert dispatch, and a non-dismissible
-///   enforcement modal is presented until GPS is re-enabled.
+/// Background behaviour: while sharing, positions come from
+/// [Geolocator.getPositionStream] with an Android foreground-service
+/// notification and iOS background location updates enabled, so the
+/// customer map keeps moving when the rider switches to a navigation
+/// app or locks the phone. Sends are throttled to at most one every
+/// 20 seconds to protect battery and data.
 class LocationService {
-  static Timer? _locationTimer;
-  static Timer? _guardTimer;
+  static StreamSubscription<Position>? _positionSubscription;
   static StreamSubscription<ServiceStatus>? _serviceStatusSubscription;
-  static bool _isTracking = false;
+  static bool _sharingActive = false;
   static bool _isSendingLocation = false;
   static bool _isGpsDialogShowing = false;
   static bool _isPermissionDialogShowing = false;
+  static bool _consentDeclinedThisSession = false;
+  static String _activeToken = '';
+  static DateTime? _lastSentAt;
 
-  /// Global mandatory location guard. Initialized on app startup or driver authentication.
-  ///
-  /// Subscribes to real-time OS hardware stream events for instant detection of GPS toggle actions.
-  static void initGlobalLocationGuard() {
-    // 1. Run initial location and permission verification
-    checkAndEnforceLocationState();
+  static const String _consentPrefsKey = 'location_sharing_consent_v1';
+  static const Duration _minSendInterval = Duration(seconds: 20);
 
-    // 2. Hardware event stream listener (<0.1s reactive detection on physical GPS toggle)
+  static bool get isSharingActive => _sharingActive;
+
+  /// Single entry point used by the parcel/auth flow whenever the
+  /// rider's manifest or session changes. Safe to call repeatedly.
+  static Future<void> updateSharingState({
+    required bool hasOutForDelivery,
+    required String token,
+    required bool isDriver,
+  }) async {
+    if (!isDriver || token.isEmpty || !hasOutForDelivery) {
+      await _stopSharing();
+      return;
+    }
+    _activeToken = token;
+    if (_sharingActive) return;
+    if (_consentDeclinedThisSession) {
+      _activeToken = '';
+      return;
+    }
+    if (!await _ensureConsent()) {
+      _activeToken = '';
+      return;
+    }
+    if (!await checkAndEnforceLocationState()) {
+      // GPS/permission problem: the rider saw a dismissible notice.
+      // Sharing stays off until the next manifest refresh retries.
+      await _sendGpsOffStatus(token);
+      _activeToken = '';
+      return;
+    }
+    _sharingActive = true;
+    _listenToGpsHardware();
+    await _sendCurrentLocation();
+    _startPositionStream();
+  }
+
+  /// Stops sharing (logout / session expiry). Sends `gps_enabled = 0`
+  /// first when a session token is still available.
+  static Future<void> stopLiveLocationTracking() async {
+    await _stopSharing();
+    _consentDeclinedThisSession = false;
+  }
+
+  static Future<void> _stopSharing() async {
+    final wasActive = _sharingActive;
+    final token = _activeToken;
+    _sharingActive = false;
+    _activeToken = '';
+    _lastSentAt = null;
+    await _positionSubscription?.cancel();
+    _positionSubscription = null;
+    await _serviceStatusSubscription?.cancel();
+    _serviceStatusSubscription = null;
+    _dismissDialogs();
+    if (wasActive && token.isNotEmpty) {
+      await _sendGpsOffStatus(token);
+    }
+  }
+
+  /// Prominent disclosure shown once before the first share, as the
+  /// Play Store / App Store require for background location. The rider
+  /// can decline; the customer map then simply shows no live position.
+  static Future<bool> _ensureConsent() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_consentPrefsKey) == true) return true;
+
+    final accepted = await Get.dialog<bool>(
+      AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
+        title: const Text('Share live location during delivery?'),
+        content: Text(
+          'While a parcel is Out for Delivery, ${AppConstants.companyName} '
+          'shares your live location with dispatch and with the customer '
+          'waiting for that parcel, including when the app is in the '
+          'background. Sharing stops automatically after your last '
+          'delivery. It is never shared for warehouse picking or while '
+          'you have no active delivery.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: const Text('Not now'),
+          ),
+          ElevatedButton(
+            onPressed: () => Get.back(result: true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Share during delivery'),
+          ),
+        ],
+      ),
+      barrierDismissible: true,
+    );
+
+    if (accepted == true) {
+      await prefs.setBool(_consentPrefsKey, true);
+      return true;
+    }
+    _consentDeclinedThisSession = true;
+    Get.snackbar(
+      'Live location off',
+      'Customers will not see your live position on the map. '
+          'You can enable sharing by restarting the app and accepting '
+          'the location notice.',
+      snackPosition: SnackPosition.BOTTOM,
+      duration: const Duration(seconds: 5),
+    );
+    return false;
+  }
+
+  static void _listenToGpsHardware() {
     _serviceStatusSubscription?.cancel();
     _serviceStatusSubscription = Geolocator.getServiceStatusStream().listen((
       ServiceStatus status,
     ) {
+      if (!_sharingActive) return;
       if (status == ServiceStatus.disabled) {
-        if (kDebugMode) print("OS Event: GPS Hardware Turned OFF!");
-        if (Get.isRegistered<AuthController>()) {
-          final token = Get.find<AuthController>().userToken.value;
-          if (token.isNotEmpty) _sendGpsOffStatus(token);
-        }
-        _forceEnableGpsHardware();
+        _sendGpsOffStatus(_activeToken);
+        _showGpsOffDialog();
       } else if (status == ServiceStatus.enabled) {
-        if (kDebugMode) print("OS Event: GPS Hardware Turned ON!");
         if (_isGpsDialogShowing && Get.isDialogOpen == true) {
           Get.back();
           _isGpsDialogShowing = false;
         }
-        if (Get.isRegistered<AuthController>()) {
-          final token = Get.find<AuthController>().userToken.value;
-          if (token.isNotEmpty) _sendCurrentLocation(token);
-        }
+        _sendCurrentLocation();
       }
-    });
-
-    // Re-check at a 30s cadence as a watchdog safety net
-    _guardTimer?.cancel();
-    _guardTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      checkAndEnforceLocationState();
     });
   }
 
-  /// Verifies GPS status & location permissions. Shows blocking modal if disabled.
+  /// Verifies GPS + permission, but only while sharing is relevant.
+  /// Outside an active delivery this is a no-op so pickers and idle
+  /// riders are never blocked by a location dialog.
   static Future<bool> checkAndEnforceLocationState() async {
-    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    // Called from updateSharingState before _sharingActive flips on, and
+    // from app-resume. Only enforce when a delivery is in progress.
+    if (!_sharingActive && _activeToken.isEmpty) return true;
+
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) {
-      _forceEnableGpsHardware();
+      _showGpsOffDialog();
       return false;
-    } else {
-      if (_isGpsDialogShowing && Get.isDialogOpen == true) {
-        Get.back();
-        _isGpsDialogShowing = false;
-      }
+    }
+    if (_isGpsDialogShowing && Get.isDialogOpen == true) {
+      Get.back();
+      _isGpsDialogShowing = false;
     }
 
-    LocationPermission permission = await Geolocator.checkPermission();
+    var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
-        _forceGrantLocationPermission(isPermanent: false);
-        return false;
-      }
     }
-
-    if (permission == LocationPermission.deniedForever) {
-      _forceGrantLocationPermission(isPermanent: true);
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      _showPermissionDialog(
+        isPermanent: permission == LocationPermission.deniedForever,
+      );
       return false;
     }
-
-    if (permission == LocationPermission.whileInUse ||
-        permission == LocationPermission.always) {
-      if (_isPermissionDialogShowing && Get.isDialogOpen == true) {
-        Get.back();
-        _isPermissionDialogShowing = false;
-      }
+    if (_isPermissionDialogShowing && Get.isDialogOpen == true) {
+      Get.back();
+      _isPermissionDialogShowing = false;
     }
-
     return true;
   }
 
-  /// Starts background/foreground periodic live GPS location updates to server.
-  static void startLiveLocationTracking(String apiToken) {
-    if (apiToken.isEmpty) return;
-    initGlobalLocationGuard();
-
-    if (_isTracking) return;
-    _isTracking = true;
-
-    // Send immediate position ping upon shift activation
-    _sendCurrentLocation(apiToken);
-
-    // Periodically update location while the authenticated rider is on duty
-    _locationTimer?.cancel();
-    _locationTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      _sendCurrentLocation(apiToken);
-    });
+  static LocationSettings _locationSettings() {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      return AndroidSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 25,
+        intervalDuration: _minSendInterval,
+        foregroundNotificationConfig: ForegroundNotificationConfig(
+          notificationTitle: '${AppConstants.appName} — delivery in progress',
+          notificationText:
+              'Sharing your live location with dispatch and the customer '
+              'until this delivery is complete.',
+          enableWakeLock: true,
+        ),
+      );
+    }
+    if (defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS) {
+      return AppleSettings(
+        accuracy: LocationAccuracy.high,
+        activityType: ActivityType.automotiveNavigation,
+        distanceFilter: 25,
+        pauseLocationUpdatesAutomatically: false,
+        showBackgroundLocationIndicator: true,
+        allowBackgroundLocationUpdates: true,
+      );
+    }
+    return const LocationSettings(
+      accuracy: LocationAccuracy.high,
+      distanceFilter: 25,
+    );
   }
 
-  /// Stops periodic location updates (e.g. when driver logs out or finishes daily shift).
-  static void stopLiveLocationTracking() {
-    _locationTimer?.cancel();
-    _locationTimer = null;
-    _guardTimer?.cancel();
-    _guardTimer = null;
-    _serviceStatusSubscription?.cancel();
-    _serviceStatusSubscription = null;
-    _isTracking = false;
-    _dismissDialogs();
+  static void _startPositionStream() {
+    _positionSubscription?.cancel();
+    _positionSubscription =
+        Geolocator.getPositionStream(
+          locationSettings: _locationSettings(),
+        ).listen(
+          (position) => _sendPosition(position),
+          onError: (Object e) {
+            if (kDebugMode) print('Location stream error: $e');
+          },
+        );
+  }
+
+  static Future<void> _sendCurrentLocation() async {
+    try {
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+        timeLimit: const Duration(seconds: 8),
+      );
+      await _sendPosition(position, force: true);
+    } catch (e) {
+      if (kDebugMode) print('Could not sample current location: $e');
+    }
+  }
+
+  static Future<void> _sendPosition(
+    Position position, {
+    bool force = false,
+  }) async {
+    if (!_sharingActive || _activeToken.isEmpty || _isSendingLocation) {
+      return;
+    }
+    if (position.latitude == 0 && position.longitude == 0) return;
+    final now = DateTime.now();
+    if (!force &&
+        _lastSentAt != null &&
+        now.difference(_lastSentAt!) < _minSendInterval) {
+      return;
+    }
+    _isSendingLocation = true;
+    try {
+      final res = await ApiService.updateLocation(
+        token: _activeToken,
+        latitude: position.latitude,
+        longitude: position.longitude,
+        gpsEnabled: 1,
+      );
+      _lastSentAt = now;
+      if (res['http_status'] == 401 &&
+          Get.isRegistered<AuthController>()) {
+        await Get.find<AuthController>().handleSessionExpired();
+      }
+    } catch (e) {
+      if (kDebugMode) print('Error sending location: $e');
+    } finally {
+      _isSendingLocation = false;
+    }
+  }
+
+  /// Explicit GPS-off ping so dispatch/customer map stop showing a
+  /// stale position as live.
+  static Future<void> _sendGpsOffStatus(String token) async {
+    if (token.isEmpty) return;
+    try {
+      await ApiService.updateLocation(token: token, gpsEnabled: 0);
+    } catch (e) {
+      if (kDebugMode) print('Error sending GPS off status: $e');
+    }
   }
 
   static void _dismissDialogs() {
@@ -150,295 +318,92 @@ class LocationService {
     _isPermissionDialogShowing = false;
   }
 
-  /// Sends explicit GPS OFF status to server so web portal updates dispatcher map in real time.
-  static Future<void> _sendGpsOffStatus(String apiToken) async {
-    if (apiToken.isEmpty) return;
-    try {
-      await ApiService.updateLocation(token: apiToken, gpsEnabled: 0);
-      if (kDebugMode) print("Sent GPS OFF status ping to server.");
-    } catch (e) {
-      if (kDebugMode) print("Error sending GPS OFF status: $e");
-    }
-  }
-
-  /// Obtains high-accuracy device coordinates and transmits live telemetry packet to Cheetah API.
-  static Future<void> _sendCurrentLocation(String apiToken) async {
-    if (apiToken.isEmpty || _isSendingLocation) return;
-    _isSendingLocation = true;
-    try {
-      // 1. Verify hardware sensor is powered on
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        if (kDebugMode) print("GPS Location services disabled on device!");
-        _sendGpsOffStatus(apiToken);
-        await _forceEnableGpsHardware();
-        return;
-      } else {
-        if (_isGpsDialogShowing && Get.isDialogOpen == true) {
-          Get.back();
-          _isGpsDialogShowing = false;
-        }
-      }
-
-      // 2. Validate runtime location permissions
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) {
-          _sendGpsOffStatus(apiToken);
-          await _forceGrantLocationPermission(isPermanent: false);
-          return;
-        }
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        _sendGpsOffStatus(apiToken);
-        await _forceGrantLocationPermission(isPermanent: true);
-        return;
-      }
-
-      if (permission == LocationPermission.whileInUse ||
-          permission == LocationPermission.always) {
-        if (_isPermissionDialogShowing && Get.isDialogOpen == true) {
-          Get.back();
-          _isPermissionDialogShowing = false;
-        }
-      }
-
-      // 3. Sample exact high-accuracy GPS position with an 8s timeout safeguard
-      Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-        timeLimit: const Duration(seconds: 8),
-      );
-
-      // 4. Broadcast live coordinates to backend fleet tracking service
-      final res = await ApiService.updateLocation(
-        token: apiToken,
-        latitude: position.latitude,
-        longitude: position.longitude,
-        gpsEnabled: 1,
-      );
-
-      if (res['success'] == false) {
-        final err = (res['error'] ?? '').toString().toLowerCase();
-        if (err.contains('invalid api token') ||
-            err.contains('session expired') ||
-            err.contains('token is required')) {
-          if (Get.isRegistered<AuthController>()) {
-            Get.find<AuthController>().handleSessionExpired();
-          }
-        }
-      }
-
-      if (kDebugMode) {
-        print(
-          "GPS Update sent successfully: ${position.latitude}, ${position.longitude}",
-        );
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        print("Error in location tracking ping: $e");
-      }
-    } finally {
-      _isSendingLocation = false;
-    }
-  }
-
-  /// Displays an un-dismissible, persistent modal forcing the user to turn ON GPS Location Services.
-  static Future<void> _forceEnableGpsHardware() async {
+  /// Dismissible notice — the rider can keep working (e.g. finish the
+  /// POD) even with GPS off; only the live map is affected.
+  static void _showGpsOffDialog() {
     if (_isGpsDialogShowing) return;
     _isGpsDialogShowing = true;
-
     Get.dialog(
-      PopScope(
-        canPop: false, // Prevent back navigation or dialog dismissal
-        child: AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 24,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          backgroundColor: const Color(0xFF18181B),
-          title: const Column(
-            children: [
-              Icon(
-                Icons.location_off_rounded,
-                color: Color(0xFFEF4444),
-                size: 48,
-              ),
-              SizedBox(height: 12),
-              Text(
-                'GPS Location is Turned OFF',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 20,
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          content: const Text(
-            'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Color(0xFFA1A1AA),
-              fontSize: 14,
-              height: 1.5,
-            ),
-          ),
-          actionsAlignment: MainAxisAlignment.center,
-          actions: [
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () async {
-                  await Geolocator.openLocationSettings();
-                  bool serviceEnabled =
-                      await Geolocator.isLocationServiceEnabled();
-                  if (serviceEnabled) {
-                    _isGpsDialogShowing = false;
-                    if (Get.isDialogOpen == true) Get.back();
-                  }
-                },
-                icon: const Icon(Icons.gps_fixed, color: Colors.white),
-                label: const FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    'TURN ON GPS',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFF4D00),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                    horizontal: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  elevation: 4,
-                ),
-              ),
-            ),
-          ],
+      AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
         ),
+        title: const Text('GPS is turned off'),
+        content: Text(
+          '${AppConstants.companyName} cannot share your live location '
+          'with the customer while GPS is off. Turn location on to '
+          'resume live tracking for this delivery.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              _isGpsDialogShowing = false;
+              Get.back();
+            },
+            child: const Text('Later'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              await Geolocator.openLocationSettings();
+              _isGpsDialogShowing = false;
+              if (Get.isDialogOpen == true) Get.back();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Turn on GPS'),
+          ),
+        ],
       ),
-      barrierDismissible: false,
-    );
-
-    // Automatically trigger system location settings screen after dialog renders
-    Future.delayed(const Duration(milliseconds: 300), () {
-      Geolocator.openLocationSettings();
-    });
+      barrierDismissible: true,
+    ).then((_) => _isGpsDialogShowing = false);
   }
 
-  /// Displays an un-dismissible, persistent modal forcing location permission grant.
-  static Future<void> _forceGrantLocationPermission({
-    required bool isPermanent,
-  }) async {
+  static void _showPermissionDialog({required bool isPermanent}) {
     if (_isPermissionDialogShowing) return;
     _isPermissionDialogShowing = true;
-
     Get.dialog(
-      PopScope(
-        canPop: false, // Prevent back navigation or dialog dismissal
-        child: AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 24,
-          ),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-          ),
-          backgroundColor: const Color(0xFF18181B),
-          title: const Column(
-            children: [
-              Icon(Icons.gavel_rounded, color: Color(0xFFF59E0B), size: 48),
-              SizedBox(height: 12),
-              Text(
-                'Location Access Mandatory',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 20,
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          content: Text(
-            isPermanent
-                ? 'Location permission is permanently blocked in device settings.\n\nPlease tap below to open App Settings and grant "Allow while using the app" permission.'
-                : 'Location permission is required for rider duty and route navigation.\n\nPlease allow Location access to continue.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Color(0xFFA1A1AA),
-              fontSize: 14,
-              height: 1.5,
-            ),
-          ),
-          actionsAlignment: MainAxisAlignment.center,
-          actions: [
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () async {
-                  if (isPermanent) {
-                    await Geolocator.openAppSettings();
-                  } else {
-                    LocationPermission p = await Geolocator.requestPermission();
-                    if (p == LocationPermission.whileInUse ||
-                        p == LocationPermission.always) {
-                      _isPermissionDialogShowing = false;
-                      if (Get.isDialogOpen == true) Get.back();
-                    }
-                  }
-                },
-                icon: const Icon(
-                  Icons.settings_suggest_rounded,
-                  color: Colors.white,
-                ),
-                label: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    isPermanent ? 'OPEN APP SETTINGS' : 'GRANT LOCATION ACCESS',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFF4D00),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                    horizontal: 12,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  elevation: 4,
-                ),
-              ),
-            ),
-          ],
+      AlertDialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
         ),
+        title: const Text('Location permission needed'),
+        content: Text(
+          isPermanent
+              ? 'Location permission is blocked in device settings. '
+                    'Allow location for this app so customers can see '
+                    'your live position during delivery.'
+              : 'Allow location access so customers can see your live '
+                    'position while their parcel is Out for Delivery.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              _isPermissionDialogShowing = false;
+              Get.back();
+            },
+            child: const Text('Later'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (isPermanent) {
+                await Geolocator.openAppSettings();
+              } else {
+                await Geolocator.requestPermission();
+              }
+              _isPermissionDialogShowing = false;
+              if (Get.isDialogOpen == true) Get.back();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(isPermanent ? 'Open app settings' : 'Allow location'),
+          ),
+        ],
       ),
-      barrierDismissible: false,
-    );
-
-    Future.delayed(const Duration(milliseconds: 300), () async {
-      if (isPermanent) {
-        await Geolocator.openAppSettings();
-      } else {
-        await Geolocator.requestPermission();
-      }
-    });
+      barrierDismissible: true,
+    ).then((_) => _isPermissionDialogShowing = false);
   }
 }

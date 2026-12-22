@@ -3,7 +3,7 @@
 [![Flutter Build](https://github.com/ayan2424/cheetah-driver-app/actions/workflows/ios-simulator-build.yml/badge.svg)](https://github.com/ayan2424/cheetah-driver-app/actions/workflows/ios-simulator-build.yml)
 [![Flutter SDK](https://img.shields.io/badge/Flutter-3.x-02569B.svg?logo=flutter)](https://flutter.dev)
 [![Dart SDK](https://img.shields.io/badge/Dart-3.x-0175C2.svg?logo=dart)](https://dart.dev)
-[![iOS Target](https://img.shields.io/badge/iOS-14.0%2B-000000.svg?logo=apple)](https://apple.com/ios)
+[![iOS Target](https://img.shields.io/badge/iOS-15.5%2B-000000.svg?logo=apple)](https://apple.com/ios)
 [![Android Target](https://img.shields.io/badge/Android-5.0%2B%20(API%2021%2B)-3DDC84.svg?logo=android)](https://android.com)
 [![License](https://img.shields.io/badge/License-Proprietary-FF4D00.svg)](https://cheetah.creatsify.tech)
 
@@ -224,7 +224,7 @@ cheetah_driver_app/
 - **Device Support:** 99.4%+ of active global devices (Samsung, Xiaomi, Oppo, Vivo, Realme, OnePlus, Infinix, Tecno, Google Pixel, Zebra rugged industrial scanners).
 
 ### iOS
-- **Minimum OS:** iOS 14.0
+- **Minimum OS:** iOS 15.5
 - **Target OS:** iOS 17.x / iOS 18.x (Xcode 15/16 SDK)
 - **Device Support:** iPhone 6s through iPhone 16 Pro Max, iPad Air, iPad Pro.
 

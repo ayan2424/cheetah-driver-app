@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
+import '../controllers/parcel_controller.dart';
 import '../utils/constants.dart';
 import 'session_store.dart';
 
@@ -14,7 +16,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   try {
     await Firebase.initializeApp();
   } catch (_) {}
-  debugPrint("Handling background FCM push notification: ${message.messageId}");
+  // No payload logging: notification data can contain tracking numbers.
 }
 
 /// [FirebaseService] provides push notification lifecycle management for couriers.
@@ -34,7 +36,6 @@ class FirebaseService {
     try {
       await Firebase.initializeApp();
       isAvailable = true;
-      debugPrint("Firebase Core: Initialized successfully.");
 
       // Register background handler
       FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
@@ -43,7 +44,9 @@ class FirebaseService {
       await _setupFcm();
     } catch (e) {
       isAvailable = false;
-      debugPrint("Firebase Optional Mode: App running in standalone mode ($e)");
+      if (kDebugMode) {
+        debugPrint('Firebase optional mode: standalone ($e)');
+      }
     }
   }
 
@@ -65,37 +68,44 @@ class FirebaseService {
         sound: true,
       );
 
-      debugPrint("FCM Authorization Status: ${settings.authorizationStatus}");
+      if (kDebugMode) {
+        debugPrint('FCM authorization: ${settings.authorizationStatus}');
+      }
 
-      // 2. Fetch unique device registration token
+      // 2. Fetch unique device registration token (never logged)
       fcmToken = await messaging.getToken();
-      debugPrint("FCM Device Token: $fcmToken");
 
       // 3. Foreground Message Listener (Displays in-app floating banner when dispatch alerts arrive)
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-        debugPrint("Foreground FCM Message Received: ${message.notification?.title}");
         _showForegroundNotification(message);
+        _refreshManifest();
       });
 
       // 4. Token Refresh Listener: Automatically updates server when Google FCM rotates the token
       messaging.onTokenRefresh.listen((newToken) {
         fcmToken = newToken;
-        debugPrint("FCM Token Refreshed: $newToken");
         syncTokenWithBackend();
       });
 
-      // 5. Message Opened from OS Notification Bar
-      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-        debugPrint("FCM Notification Clicked by Driver: ${message.data}");
-      });
+      // 5. Message opened from the OS notification bar, or the push
+      // that cold-started the app: refresh the manifest so the new
+      // assignment is visible immediately.
+      FirebaseMessaging.onMessageOpenedApp.listen((_) => _refreshManifest());
+      final initialMessage = await messaging.getInitialMessage();
+      if (initialMessage != null) {
+        _refreshManifest();
+      }
     } catch (e) {
-      debugPrint("FCM Setup Warning: $e");
+      if (kDebugMode) debugPrint('FCM setup warning: $e');
     }
   }
 
   /// Renders a non-intrusive floating toast notification when push arrives while app is in active use.
   static void _showForegroundNotification(RemoteMessage message) {
-    final title = message.notification?.title ?? message.data['title'] ?? 'Cheetah Dispatch Alert';
+    final title =
+        message.notification?.title ??
+        message.data['title'] ??
+        '${AppConstants.companyName} Dispatch Alert';
     final body = message.notification?.body ?? message.data['body'] ?? 'New update received for your route.';
 
     Get.snackbar(
@@ -122,9 +132,32 @@ class FirebaseService {
 
   /// Transmits the driver's active FCM device token to Cheetah backend endpoint `update_fcm_token.php`.
   /// Allows backend event listeners (new order assignment, priority route reordering) to send targeted push messages.
+  static void _refreshManifest() {
+    if (Get.isRegistered<ParcelController>()) {
+      Get.find<ParcelController>().fetchParcels();
+    }
+  }
+
+  /// Deletes the device FCM token on logout so the next rider on this
+  /// phone never receives the previous rider's assignment pushes. The
+  /// server also clears its stored token in logout.php.
+  static Future<void> onLogout() async {
+    if (!isAvailable) return;
+    try {
+      await FirebaseMessaging.instance.deleteToken();
+    } catch (_) {}
+    fcmToken = null;
+  }
+
   static Future<void> syncTokenWithBackend([String? explicitApiToken]) async {
-    if (!isAvailable || fcmToken == null || fcmToken!.isEmpty) {
-      return;
+    if (!isAvailable) return;
+    if (fcmToken == null || fcmToken!.isEmpty) {
+      // Token may not have been ready at startup; try once more now
+      // instead of silently never registering for push.
+      try {
+        fcmToken = await FirebaseMessaging.instance.getToken();
+      } catch (_) {}
+      if (fcmToken == null || fcmToken!.isEmpty) return;
     }
 
     try {
@@ -138,19 +171,16 @@ class FirebaseService {
           'Authorization': 'Bearer $token',
           'Content-Type': 'application/x-www-form-urlencoded',
         },
-        body: {
-          'api_token': token,
-          'fcm_token': fcmToken!,
-        },
+        // Bearer header only — the API token must not also travel in
+        // the form body where server logs could capture it.
+        body: {'fcm_token': fcmToken!},
       ).timeout(const Duration(seconds: 10));
 
-      if (response.statusCode == 200) {
-        debugPrint("FCM Token successfully synced with Cheetah Backend.");
-      } else {
-        debugPrint("FCM Token sync responded with HTTP ${response.statusCode}: ${response.body}");
+      if (kDebugMode && response.statusCode != 200) {
+        debugPrint('FCM token sync HTTP ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint("FCM Token sync error: $e");
+      if (kDebugMode) debugPrint('FCM token sync error: $e');
     }
   }
 }

@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../models/parcel_model.dart';
 import '../services/api_service.dart';
+import '../services/location_service.dart';
 import '../services/offline_sync_service.dart';
 import 'auth_controller.dart';
 import 'dart:convert';
+import 'dart:math';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -58,6 +61,13 @@ class ParcelController extends GetxController {
 
   /// Synchronizes assigned delivery manifest and performance metrics from the server.
   Future<void> fetchParcels() async {
+    // Pickers have no delivery manifest (and on Lite no picker role at
+    // all). Never call the driver parcels endpoint for them — it also
+    // used to block the picking tab behind the parcels shimmer.
+    if (authController.userRole.value == 'picker') {
+      isLoading.value = false;
+      return;
+    }
     isLoading.value = true;
     var token = authController.userToken.value;
 
@@ -79,11 +89,17 @@ class ParcelController extends GetxController {
       parcelsList.value = res['parcels'];
       stats.value = res['stats'];
       _applyFilterAndSearch();
+      // Live location is shared only while a parcel is Out for
+      // Delivery; this also stops it after the last delivery.
+      unawaited(
+        LocationService.updateSharingState(
+          hasOutForDelivery: parcelsList.any((p) => p.isOutForDelivery),
+          token: token,
+          isDriver: authController.userRole.value == 'driver',
+        ),
+      );
     } else {
-      final err = (res['error'] ?? '').toString().toLowerCase();
-      if (err.contains('invalid api token') ||
-          err.contains('session expired') ||
-          err.contains('token is required')) {
+      if (res['http_status'] == 401) {
         authController.handleSessionExpired();
         return;
       }
@@ -135,7 +151,27 @@ class ParcelController extends GetxController {
             p.receiverPhone.toLowerCase().contains(q),
       );
     }
-    filteredParcels.value = result.toList();
+    final sorted = result.toList();
+    // Today's planned route first: active stops in Smart Route order,
+    // then unplanned active parcels, then terminal history. Stable for
+    // parcels without a route (server order is preserved).
+    int rank(ParcelModel p) {
+      if (p.isTerminal) return 2;
+      return p.routeSequence != null ? 0 : 1;
+    }
+
+    final indexed = sorted.asMap().entries.toList()
+      ..sort((a, b) {
+        final byRank = rank(a.value).compareTo(rank(b.value));
+        if (byRank != 0) return byRank;
+        final seqA = a.value.routeSequence;
+        final seqB = b.value.routeSequence;
+        if (seqA != null && seqB != null && seqA != seqB) {
+          return seqA.compareTo(seqB);
+        }
+        return a.key.compareTo(b.key);
+      });
+    filteredParcels.value = indexed.map((e) => e.value).toList();
   }
 
   /// Submits Proof of Delivery (POD) package to the server or stores it in local encrypted queue.
@@ -156,6 +192,7 @@ class ParcelController extends GetxController {
     required String receiverName,
     required String description,
     String? deliveryOtp,
+    bool requiresOtp = false,
     File? photoFile,
     Uint8List? signatureBytes,
     double? cashCollected,
@@ -170,6 +207,19 @@ class ParcelController extends GetxController {
       Get.snackbar(
         'Validation',
         'Cash collected cannot be negative.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      isSubmittingPod.value = false;
+      return false;
+    }
+    if (status == 'Delivered' &&
+        requiresOtp &&
+        (deliveryOtp == null || deliveryOtp.trim().length != 6)) {
+      // Catch a missing/short OTP here, while the customer is still
+      // present — not at offline-sync time when it is too late.
+      Get.snackbar(
+        'Delivery OTP Required',
+        'Enter the 6-digit code sent to the customer to complete delivery.',
         snackPosition: SnackPosition.BOTTOM,
       );
       isSubmittingPod.value = false;
@@ -201,7 +251,15 @@ class ParcelController extends GetxController {
       return false;
     }
 
+    final clientRequestId =
+        '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}-'
+        '${Random.secure().nextInt(1 << 32).toRadixString(36)}';
     final payload = {
+      // Queue ownership + idempotency: a queued POD must only ever sync
+      // under the rider who captured it, and a retry after a lost
+      // response must not record the delivery (or cash) twice.
+      'owner_email': authController.userEmail.value.toLowerCase(),
+      'client_request_id': clientRequestId,
       'parcelId': parcelId.toString(),
       'trackingNumber': trackingNumber,
       'status': status,
@@ -221,8 +279,10 @@ class ParcelController extends GetxController {
 
     // Check connectivity before initiating network upload
     final connectivityResult = await (Connectivity().checkConnectivity());
-    if (!connectivityResult.contains(ConnectivityResult.mobile) &&
-        !connectivityResult.contains(ConnectivityResult.wifi)) {
+    final hasConnection =
+        connectivityResult.isNotEmpty &&
+        connectivityResult.any((r) => r != ConnectivityResult.none);
+    if (!hasConnection) {
       await OfflineSyncService.savePodToQueue(payload);
 
       Get.snackbar(
@@ -247,6 +307,7 @@ class ParcelController extends GetxController {
       deliveryLatitude: deliveryCoordinates?['latitude'],
       deliveryLongitude: deliveryCoordinates?['longitude'],
       cashCollected: cashCollected,
+      clientRequestId: clientRequestId,
     );
 
     isSubmittingPod.value = false;
@@ -271,6 +332,12 @@ class ParcelController extends GetxController {
         snackPosition: SnackPosition.BOTTOM,
       );
       return true;
+    } else if (res['http_status'] == 401) {
+      // Keep the evidence: queue it for the same rider's next login,
+      // then end the dead session.
+      await OfflineSyncService.savePodToQueue(payload);
+      authController.handleSessionExpired();
+      return false;
     } else {
       Get.snackbar(
         'Error',

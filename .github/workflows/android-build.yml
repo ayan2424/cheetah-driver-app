@@ -30,11 +30,22 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Build Android Release APK
-        run: flutter build apk --release
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
-      - name: Build Android App Bundle (.aab for Google Play)
-        run: flutter build appbundle --release
+      - name: Unit Tests
+        run: flutter test
+
+      # BASE_URL comes from the repository variable of the same name
+      # (Settings > Secrets and variables > Actions > Variables).
+      # Without it the artifact is a placeholder build that cannot log
+      # in anywhere — by design, so CI artifacts never point at a
+      # vendor demo server.
+      - name: Build Android Release APK
+        run: flutter build apk --release --dart-define=BASE_URL=${{ vars.BASE_URL || 'https://your-domain.example' }}
+
+      - name: Build Android App Bundle (.aab)
+        run: flutter build appbundle --release --dart-define=BASE_URL=${{ vars.BASE_URL || 'https://your-domain.example' }}
 
       - name: Upload Android Release APK Artifact
         uses: actions/upload-artifact@v4
@@ -46,6 +57,6 @@ jobs:
       - name: Upload Google Play App Bundle (AAB) Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: cheetah-driver-playstore-aab
+          name: cheetah-driver-aab-debug-signed-unless-keystore-configured
           path: build/app/outputs/bundle/release/app-release.aab
           retention-days: 14

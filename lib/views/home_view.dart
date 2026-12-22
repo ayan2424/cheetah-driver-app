@@ -111,7 +111,9 @@ class HomeView extends StatelessWidget {
             ),
           ],
         ),
-        body: parcelController.isLoading.value
+        body:
+            parcelController.isLoading.value &&
+                    authController.userRole.value != 'picker'
             ? _buildShimmerLoadingList(isDark, cardColor, borderColor)
             : Column(
                 children: [
@@ -263,7 +265,6 @@ class HomeView extends StatelessWidget {
                                 textColor,
                                 subtextColor,
                               ),
-                              PickingTab(),
                               _buildProfileTab(
                                 context,
                                 isDark,
@@ -333,8 +334,7 @@ class HomeView extends StatelessWidget {
                           t('Wallet'),
                           isDark,
                         ),
-                        _buildNavItem(3, Icons.inventory, t('Picking'), isDark),
-                        _buildNavItem(4, Icons.person, t('Profile'), isDark),
+                        _buildNavItem(3, Icons.person, t('Profile'), isDark),
                       ],
               ),
             ),
@@ -579,7 +579,7 @@ class HomeView extends StatelessWidget {
         .toList();
     final totalDeliveredCash = deliveredCashParcels.fold<double>(
       0.0,
-      (sum, item) => sum + item.amount,
+      (sum, item) => sum + item.cashInHand,
     );
 
     return ListView(
@@ -743,7 +743,7 @@ class HomeView extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${p.currencyCode} ${p.amount.toStringAsFixed(0)}',
+                    '${p.currencyCode} ${p.cashInHand.toStringAsFixed(0)}',
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
@@ -878,7 +878,29 @@ class HomeView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            if (walletController.history.isEmpty)
+            if (walletController.loadError.value.isNotEmpty &&
+                walletController.history.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 40),
+                child: Center(
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.cloud_off_rounded,
+                        size: 60,
+                        color: Colors.redAccent,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        walletController.loadError.value,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.redAccent),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else if (walletController.history.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 40),
                 child: Center(
@@ -950,7 +972,7 @@ class HomeView extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '+ $_currencyCode ${double.parse(tx['amount'].toString()).toStringAsFixed(2)}',
+                        '+ $_currencyCode ${(double.tryParse(tx['amount']?.toString() ?? '') ?? 0).toStringAsFixed(2)}',
                         style: TextStyle(
                           color: isPaid ? Colors.green : AppColors.primary,
                           fontWeight: FontWeight.bold,
@@ -1339,7 +1361,8 @@ class HomeView extends StatelessWidget {
               _buildProfileTile(
                 icon: Icons.speed_outlined,
                 title: t('App Version'),
-                subtitle: 'v1.0.0 (Cheetah Express Systems)',
+                subtitle:
+                      'v${AppConstants.appVersion} (${AppConstants.companyName})',
                 cardColor: Colors.transparent,
                 borderColor: Colors.transparent,
                 textColor: textColor,
@@ -1699,6 +1722,35 @@ class HomeView extends StatelessWidget {
               ),
             ],
           ),
+          if (p.routeSequence != null && !p.isTerminal) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentBlue.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppColors.accentBlue.withOpacity(0.4),
+                    ),
+                  ),
+                  child: Text(
+                    'Route stop ${p.routeSequence}'
+                    '${p.routeLegKm != null ? ' · ${p.routeLegKm!.toStringAsFixed(1)} km from previous stop' : ''}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.accentBlue,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 10),
 
           Text(
@@ -1737,7 +1789,9 @@ class HomeView extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${p.paymentInstruction} (${p.currencyCode} ${p.amount.toStringAsFixed(0)})',
+                      p.codDue > 0
+                          ? '${p.paymentInstruction} (${p.currencyCode} ${p.codDue.toStringAsFixed(0)})'
+                          : p.paymentInstruction,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1766,7 +1820,7 @@ class HomeView extends StatelessWidget {
                       p.receiverPhone,
                       customerName: p.receiverName,
                       trackingNumber: p.trackingNumber,
-                      codAmount: p.isCod ? p.amount : null,
+                      codAmount: p.isCod ? p.codDue : null,
                       currencyCode: p.currencyCode,
                     ),
                   ),
@@ -1775,7 +1829,7 @@ class HomeView extends StatelessWidget {
                   _buildActionButton(
                     icon: Icons.navigation_outlined,
                     color: AppColors.accentBlue,
-                    onTap: () => _openMap(p.receiverAddress),
+                    onTap: () => _openMap(p.receiverAddress, parcel: p),
                   ),
                 ],
               ),
@@ -1783,7 +1837,10 @@ class HomeView extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // POD Action Button
+          // Status actions follow the server transition map exactly:
+          // Pending -> Picked Up -> Out for Delivery -> Delivered /
+          // Returned. Terminal parcels get no action, and every
+          // customer-visible change asks for confirmation first.
           if (isDelivered)
             ElevatedButton.icon(
               onPressed: null,
@@ -1801,23 +1858,75 @@ class HomeView extends StatelessWidget {
                 ),
               ),
             )
-          else if (p.status != 'Out for Delivery')
+          else if (p.isTerminal)
             ElevatedButton.icon(
-              onPressed: () async {
-                await parcelController.submitPod(
-                  parcelId: p.id,
-                  trackingNumber: p.trackingNumber,
-                  status: 'Out for Delivery',
-                  receiverName: p.receiverName,
-                  description: 'Out for Delivery',
-                );
-              },
+              onPressed: null,
+              icon: const Icon(Icons.assignment_return_outlined, size: 18),
+              label: Text(
+                p.status,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 44),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            )
+          else if (p.canPickUp)
+            ElevatedButton.icon(
+              onPressed: () => _confirmStatusChange(
+                context,
+                p,
+                status: 'Picked Up',
+                title: 'Confirm pickup',
+                message:
+                    'Mark parcel #${p.trackingNumber} as picked up from '
+                    'the branch?',
+                description: 'Picked up by driver',
+              ),
+              icon: const Icon(Icons.inventory_2_outlined, size: 18),
+              label: Text(
+                t('Mark Picked Up'),
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.accentBlue,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(double.infinity, 46),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            )
+          else if (p.canStartDelivery)
+            ElevatedButton.icon(
+              onPressed: () => _confirmStatusChange(
+                context,
+                p,
+                status: 'Out for Delivery',
+                title: 'Start delivery?',
+                message:
+                    'The customer will be notified that parcel '
+                    '#${p.trackingNumber} is out for delivery'
+                    '${p.requiresOtp ? ' and will receive a delivery OTP' : ''}. '
+                    'Your live location will be shared with the customer '
+                    'until this delivery is complete.',
+                description: 'Out for Delivery',
+              ),
               icon: const Icon(Icons.local_shipping_outlined, size: 18),
               label: Text(
                 t('Start Delivery (Out for Delivery)'),
                 overflow: TextOverflow.ellipsis,
-                style:
-                    const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.accentGold,
@@ -1861,17 +1970,41 @@ class HomeView extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (p.otpExpired) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => _confirmStatusChange(
+                      context,
+                      p,
+                      status: 'Out for Delivery',
+                      title: 'Resend delivery OTP?',
+                      message:
+                          'The delivery code for parcel '
+                          '#${p.trackingNumber} has expired. A new '
+                          '6-digit code will be sent to the customer.',
+                      description: 'Out for Delivery (OTP reissued)',
+                    ),
+                    icon: const Icon(Icons.pin_outlined, size: 18),
+                    label: Text(
+                      t('Resend Delivery OTP'),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.accentGold,
+                      side: const BorderSide(color: AppColors.accentGold),
+                      minimumSize: const Size(double.infinity, 42),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
-                  onPressed: () async {
-                    await parcelController.submitPod(
-                      parcelId: p.id,
-                      trackingNumber: p.trackingNumber,
-                      status: 'Returned',
-                      receiverName: p.receiverName,
-                      description: 'Returned by driver',
-                    );
-                  },
+                  onPressed: () => _confirmReturned(context, p),
                   icon: const Icon(Icons.assignment_return_outlined, size: 18),
                   label: Text(
                     t('Mark Returned'),
@@ -1893,6 +2026,99 @@ class HomeView extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+
+  Future<void> _confirmStatusChange(
+    BuildContext context,
+    ParcelModel p, {
+    required String status,
+    required String title,
+    required String message,
+    required String description,
+  }) async {
+    final confirmed = await Get.dialog<bool>(
+      AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Get.back(result: true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await parcelController.submitPod(
+      parcelId: p.id,
+      trackingNumber: p.trackingNumber,
+      status: status,
+      receiverName: p.receiverName,
+      description: description,
+    );
+  }
+
+  /// Returned is terminal and customer-visible, so it needs an explicit
+  /// confirmation and a reason for dispatch.
+  Future<void> _confirmReturned(BuildContext context, ParcelModel p) async {
+    final reasonController = TextEditingController();
+    final confirmed = await Get.dialog<bool>(
+      AlertDialog(
+        title: const Text('Mark as returned?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Parcel #${p.trackingNumber} will be marked Returned and '
+              'the customer will see this status. This cannot be undone '
+              'from the app.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: reasonController,
+              decoration: const InputDecoration(
+                labelText: 'Reason (e.g. customer unavailable)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Get.back(result: true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Mark Returned'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final reason = reasonController.text.trim();
+    await parcelController.submitPod(
+      parcelId: p.id,
+      trackingNumber: p.trackingNumber,
+      status: 'Returned',
+      receiverName: p.receiverName,
+      description: reason.isEmpty
+          ? 'Returned by driver'
+          : 'Returned by driver: $reason',
     );
   }
 
@@ -2414,6 +2640,43 @@ class HomeView extends StatelessWidget {
                             return;
                           }
                         }
+                        if (p.requiresOtp &&
+                            otpController.text.trim().length != 6) {
+                          Get.snackbar(
+                            'Delivery OTP Required',
+                            'Enter the 6-digit code sent to the customer.',
+                            snackPosition: SnackPosition.BOTTOM,
+                          );
+                          return;
+                        }
+                        if (p.isCod &&
+                            cashCollected != null &&
+                            (cashCollected - p.codDue).abs() > 0.009) {
+                          final confirmed = await Get.dialog<bool>(
+                            AlertDialog(
+                              title: const Text('Cash amount differs'),
+                              content: Text(
+                                'Expected ${p.currencyCode} '
+                                '${p.codDue.toStringAsFixed(2)}, you entered '
+                                '${p.currencyCode} '
+                                '${cashCollected.toStringAsFixed(2)}. '
+                                'The difference will be recorded as a '
+                                'settlement variance. Continue?',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Get.back(result: false),
+                                  child: const Text('Recount'),
+                                ),
+                                ElevatedButton(
+                                  onPressed: () => Get.back(result: true),
+                                  child: const Text('Record variance'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirmed != true) return;
+                        }
                         if (signatureController.isEmpty) {
                           Get.snackbar(
                             'Proof of Delivery Required',
@@ -2443,6 +2706,7 @@ class HomeView extends StatelessWidget {
                           receiverName: nameController.text.trim(),
                           description: descController.text.trim(),
                           deliveryOtp: otpController.text.trim(),
+                          requiresOtp: p.requiresOtp,
                           photoFile: selectedPhoto,
                           signatureBytes: signatureBytes,
                           cashCollected: cashCollected,
@@ -2573,7 +2837,7 @@ class HomeView extends StatelessWidget {
           ? ' Cash to collect (COD): $currencyCode ${codAmount.toStringAsFixed(0)}.'
           : '';
       final msg =
-          '$nameGreeting This is your Cheetah Courier rider regarding package #$trackingNumber.$codNote I will be arriving at your delivery address shortly.';
+          '$nameGreeting This is your ${AppConstants.companyName} rider regarding package #$trackingNumber.$codNote I will be arriving at your delivery address shortly.';
       query = '?text=${Uri.encodeComponent(msg)}';
     }
 
@@ -2603,11 +2867,11 @@ class HomeView extends StatelessWidget {
     final rider = authController.userName.value;
     final branch = authController.branchName.value;
     final date = DateTime.now().toLocal().toString().split(' ')[0];
-    final codSum = parcelController.stats.value.codTotal.toStringAsFixed(0);
+    final codSum = totalCash.toStringAsFixed(0);
 
     final summary =
         '''
-📦 *Cheetah Courier — Driver Shift Handover*
+📦 *${AppConstants.companyName} — Driver Shift Handover*
 👤 *Driver:* $rider
 🏢 *Branch:* $branch
 📅 *Date:* $date
@@ -2616,7 +2880,7 @@ class HomeView extends StatelessWidget {
 💵 *Total COD Collected:* $_currencyCode $codSum
 ⏳ *Pending Settlement:* $pendingSettlementCount parcels
 ━━━━━━━━━━━━━━━━━
-_Handover report generated via Cheetah Driver Mobile App_''';
+_Handover report generated via ${AppConstants.appName} Mobile App_''';
 
     final Uri url = Uri.parse(
       'https://wa.me/?text=${Uri.encodeComponent(summary)}',
@@ -2630,10 +2894,15 @@ _Handover report generated via Cheetah Driver Mobile App_''';
     }
   }
 
-  void _openMap(String address) async {
-    if (address.isEmpty) return;
+  void _openMap(String address, {ParcelModel? parcel}) async {
+    // Exact receiver coordinates beat geocoding the address text,
+    // which can pin the wrong street in dense areas.
+    final destination = (parcel != null && parcel.hasReceiverCoordinates)
+        ? '${parcel.receiverLatitude},${parcel.receiverLongitude}'
+        : address;
+    if (destination.isEmpty) return;
     final Uri url = Uri.parse(
-      'https://www.google.com/maps/dir/?api=1&destination=${Uri.encodeComponent(address)}',
+      'https://www.google.com/maps/dir/?api=1&destination=${Uri.encodeComponent(destination)}',
     );
     try {
       final launched = await launchUrl(
@@ -3442,7 +3711,7 @@ _Handover report generated via Cheetah Driver Mobile App_''';
               Expanded(
                 child: Text(
                   t(
-                    'Internet Restored — Syncing queued deliveries with Cheetah server...',
+                    'Internet restored — syncing queued deliveries with the server...',
                   ),
                   style: const TextStyle(
                     color: Colors.white,

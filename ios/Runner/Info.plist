@@ -31,9 +31,15 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Photo Library access is required to upload POD proof photos.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Location is used while you are on duty to update dispatchers and delivery progress.</string>
+	<string>Location is shared with dispatch and the customer only while a parcel is Out for Delivery, and stops after your last delivery.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Location is used while you are on duty to update dispatchers and delivery progress.</string>
+	<string>Location is shared with dispatch and the customer only while a parcel is Out for Delivery, and stops after your last delivery.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<!-- Live location during an active delivery + FCM push -->
+		<string>location</string>
+		<string>remote-notification</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

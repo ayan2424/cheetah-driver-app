@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get/get.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../controllers/parcel_controller.dart';
 import '../controllers/wallet_controller.dart';
 import 'api_service.dart';
@@ -84,8 +85,7 @@ class OfflineSyncService {
     _subscription = Connectivity().onConnectivityChanged.listen((
       List<ConnectivityResult> results,
     ) {
-      if (results.contains(ConnectivityResult.mobile) ||
-          results.contains(ConnectivityResult.wifi)) {
+      if (results.any((r) => r != ConnectivityResult.none)) {
         syncPendingPods();
       }
     });
@@ -128,7 +128,34 @@ class OfflineSyncService {
   /// - `photo_path`: Local disk absolute path to captured evidence photo.
   /// - `signature_base64`: Base64 encoded PNG raster of recipient's vector signature.
   static Future<void> savePodToQueue(Map<String, dynamic> payload) async {
-    await box.add(payload);
+    final stored = Map<String, dynamic>.from(payload);
+    // The image picker hands back a cache/temp file that the OS may
+    // delete before sync. Copy POD photos into app documents so the
+    // evidence survives until the server accepts it.
+    final photoPath = stored['photo_path']?.toString();
+    if (photoPath != null && photoPath.isNotEmpty) {
+      try {
+        final source = File(photoPath);
+        if (await source.exists()) {
+          final docs = await getApplicationDocumentsDirectory();
+          final dir = Directory('${docs.path}/pod_queue_photos');
+          await dir.create(recursive: true);
+          final ext = photoPath.contains('.')
+              ? photoPath.split('.').last
+              : 'jpg';
+          final dest = File(
+            '${dir.path}/pod_${DateTime.now().microsecondsSinceEpoch}.$ext',
+          );
+          await source.copy(dest.path);
+          stored['photo_path'] = dest.path;
+          stored['photo_copied'] = true;
+        }
+      } catch (_) {
+        // Keep the original path; sync will refuse to send a Delivered
+        // POD without its photo rather than silently dropping evidence.
+      }
+    }
+    await box.add(stored);
   }
 
   /// Number of deliveries currently waiting for network connectivity to sync.
@@ -149,6 +176,11 @@ class OfflineSyncService {
     final token = await SessionStore.readToken();
     if (token.isEmpty) return;
 
+    final prefs = await SharedPreferences.getInstance();
+    final currentOwner = (prefs.getString('user_email') ?? '')
+        .trim()
+        .toLowerCase();
+
     _isSyncing = true;
     bool anySynced = false;
     final keys = box.keys.toList();
@@ -156,15 +188,42 @@ class OfflineSyncService {
     for (var key in keys) {
       final payload = box.get(key) as Map<dynamic, dynamic>?;
       if (payload != null) {
+        // Cross-driver guard: queued evidence belongs to the rider who
+        // captured it. If a different rider is signed in on this phone,
+        // leave the item queued for its owner — never submit COD cash
+        // or commission under the wrong account. Legacy items without
+        // an owner (queued before this guard existed) still sync.
+        final owner = (payload['owner_email'] ?? '')
+            .toString()
+            .trim()
+            .toLowerCase();
+        if (owner.isNotEmpty && owner != currentOwner) {
+          continue;
+        }
         try {
           File? photoFile;
           Uint8List? signatureBytes;
 
           if (payload['photo_path'] != null) {
-            final file = File(payload['photo_path']);
+            final file = File(payload['photo_path'].toString());
             if (await file.exists()) {
               photoFile = file;
             }
+          }
+          if (payload['status'] == 'Delivered' && photoFile == null) {
+            // Never send a Delivered POD without its photo evidence;
+            // keep it queued and visible for manual review instead.
+            final updatedPayload = Map<String, dynamic>.from(payload);
+            updatedPayload['sync_attempts'] =
+                ((payload['sync_attempts'] as num?)?.toInt() ?? 0) + 1;
+            updatedPayload['last_sync_error'] =
+                'Delivery photo is missing on this device. '
+                'Please contact dispatch before discarding.';
+            updatedPayload['last_sync_attempt_at'] = DateTime.now()
+                .toUtc()
+                .toIso8601String();
+            await box.put(key, updatedPayload);
+            continue;
           }
           if (payload['signature_base64'] != null) {
             signatureBytes = base64Decode(payload['signature_base64']);
@@ -183,6 +242,7 @@ class OfflineSyncService {
             deliveryLatitude: _readDouble(payload['delivery_latitude']),
             deliveryLongitude: _readDouble(payload['delivery_longitude']),
             cashCollected: _readDouble(payload['cash_collected']),
+            clientRequestId: payload['client_request_id']?.toString(),
           );
 
           // Retain every rejected record for review/retry. An expired session,
@@ -190,6 +250,11 @@ class OfflineSyncService {
           // legal delivery evidence from the courier's device.
           if (res['success'] == true) {
             await box.delete(key);
+            if (payload['photo_copied'] == true && photoFile != null) {
+              try {
+                await photoFile.delete();
+              } catch (_) {}
+            }
             anySynced = true;
           } else {
             final updatedPayload = Map<String, dynamic>.from(payload);

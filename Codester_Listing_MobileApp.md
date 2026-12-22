@@ -17,7 +17,7 @@ Cheetah - Delivery Driver & Warehouse Picker Mobile App with Standalone PHP REST
 *(Copy & paste into the **Short description** input box — Max 150-160 characters)*
 
 ```text
-Complete Flutter app for delivery drivers & pickers — Includes standalone PHP REST API, ready MySQL DB, Postman collection, ePOD & live GPS tracking.
+Complete Flutter app for delivery drivers & pickers — companion app for the Cheetah Courier Management System (Enterprise & Lite), with Postman collection, ePOD, COD ledger & live GPS tracking during delivery.
 ```
 
 ### Description
@@ -28,7 +28,7 @@ Complete Flutter app for delivery drivers & pickers — Includes standalone PHP 
 
 <p>The <strong>Cheetah Driver & Warehouse Picker Mobile App</strong> is an enterprise-grade, high-performance cross-platform application developed with <strong>Flutter 3.x</strong> and <strong>Dart 3.x</strong>. It provides a complete, turnkey mobile solution for both <strong>Courier Delivery Drivers / Riders</strong> and <strong>WMS Warehouse Pickers</strong>.</p>
 
-<p><strong>🔥 100% SELF-CONTAINED FULL-STACK SOLUTION:</strong> Unlike typical client-only mobile apps that require expensive proprietary software, this package <strong>includes a complete standalone PHP REST API backend, ready-to-import MySQL database, and official Postman collection</strong>. You can host and run this system independently on any standard cPanel, shared hosting, Apache, LiteSpeed, Nginx, or cloud VPS within 5 minutes!</p>
+<p><strong>Companion app for the Cheetah Courier Management System:</strong> this Flutter app connects to your own Cheetah server (Enterprise or Lite edition) through its built-in driver/picker REST API — no extra backend to install. Point the app at your server at build time with one flag (<code>--dart-define=BASE_URL=https://your-domain</code>), add your own Firebase project for push notifications, and your riders are ready. Official Postman collection for the driver API is included.</p>
 
 <hr>
 
@@ -36,7 +36,7 @@ Complete Flutter app for delivery drivers & pickers — Includes standalone PHP 
 
 <h4>1. 🛵 Delivery Driver / Courier Rider Portal</h4>
 <ul>
-  <li><strong>Smart Delivery Pipeline:</strong> View assigned shipments categorized by status (<em>Assigned</em>, <em>Out for Delivery</em>, <em>Delivered</em>, <em>Failed / Returned</em>).</li>
+  <li><strong>Smart Delivery Pipeline:</strong> Assigned shipments in planned Smart Route stop order, filtered by status (<em>Out for Delivery</em>, <em>In Transit</em>, <em>Delivered</em>), with pickup, delivery and return actions that follow the server workflow.</li>
   <li><strong>Branded CHT- Tracking Compatibility:</strong> Natively parses, detects, and displays branded <code>CHT-{ORIGIN_CODE}-{SERIAL}</code> tracking numbers (e.g. <code>CHT-KHI-000001</code>) with instant barcode scanner recognition.</li>
   <li><strong>Turn-by-Turn GPS Navigation:</strong> One-tap routing integration with Google Maps, Apple Maps, and Waze directly from parcel destination addresses.</li>
   <li><strong>Instant Customer Contact:</strong> 1-tap phone calls and direct WhatsApp chat integration to connect with senders and receivers.</li>
@@ -49,13 +49,13 @@ Complete Flutter app for delivery drivers & pickers — Includes standalone PHP 
     </ul>
   </li>
   <li><strong>Cash on Delivery (COD) Wallet Ledger:</strong> Real-time tracking of collected COD cash, pending branch vault deposits, and driver payout transaction history with double-spend idempotency key protection.</li>
-  <li><strong>Live Background GPS Telemetry:</strong> Transmits real-time coordinates, speed, and heading to the central dispatcher fleet map with anti-tampering hardware detection.</li>
+  <li><strong>Live GPS During Delivery:</strong> While a parcel is Out for Delivery, the app shares the rider's live coordinates with dispatch and the customer live-map — including in the background via a foreground-service notification — and stops automatically after the last delivery. Pickers are never tracked.</li>
 </ul>
 
 <h4>2. 🏭 Warehouse Picker Portal (WMS Fulfillment)</h4>
 <ul>
   <li><strong>Real-Time WMS Pick Queue:</strong> Instant synchronization of pending sales order fulfillment batches dispatched by warehouse managers.</li>
-  <li><strong>5-Tier Spatial Navigation:</strong> Visual warehouse shelf hierarchy (<em>Warehouse &rarr; Zone &rarr; Aisle &rarr; Shelf &rarr; Bin</em>) to minimize picker walking time and eliminate pick errors.</li>
+  <li><strong>Warehouse Pick Guidance (Enterprise):</strong> Pick tasks show every line item with SKU, barcode, quantity and its Zone/Aisle/Shelf/Bin location label from the WMS.</li>
   <li><strong>High-Speed Camera Barcode & QR Scanner:</strong> Instant SKU barcode detection powered by <code>mobile_scanner</code> with flashlight toggle and haptic vibration feedback.</li>
   <li><strong>Fulfillment Pipeline:</strong> 1-tap status toggling (<em>In Progress</em>, <em>Completed</em>) automatically transitions sales orders to <code>Prepared</code> in Cheetah WMS.</li>
 </ul>
@@ -148,7 +148,7 @@ Complete Flutter app for delivery drivers & pickers — Includes standalone PHP 
 • Server-side non-repudiation watermarking on all delivery proof photos
 • Customer delivery OTP (One-Time Password) verification engine
 • High-speed camera barcode and QR code scanner for SKU item verification
-• 5-Tier WMS spatial picking hierarchy (Warehouse -> Zone -> Aisle -> Shelf -> Bin)
+• WMS pick tasks with item SKU/barcode/quantity and Zone/Aisle/Shelf/Bin location labels (Enterprise)
 • Real-time Cash on Delivery (COD) collection wallet & settlement ledger with idempotency protection
 • AES-256 encrypted offline queue via Hive with automatic background sync
 • Hardware-level GPS anti-tampering telemetry guard & central map broadcasting
@@ -182,23 +182,28 @@ Complete Flutter app for delivery drivers & pickers — Includes standalone PHP 
 
 ```text
 1. Extract the downloaded cheetah_driver_app.zip package.
-2. BACKEND SETUP (5 Minutes):
-   a. Open phpMyAdmin / cPanel and import "backend/database/driver_app.sql".
-   b. Open "backend/config.php" and enter your MySQL database credentials.
-   c. Upload the "backend/" folder to your hosting server (e.g. https://api.yourdomain.com/).
+2. SERVER: This app is the mobile companion for the Cheetah Courier
+   Management System (Enterprise or Lite). Install/point it at your own
+   Cheetah server — the driver/picker API is built into that system,
+   there is no separate backend folder to upload.
 3. MOBILE APP SETUP:
    a. Open the Flutter project in Visual Studio Code or Android Studio.
-   b. Open "lib/utils/constants.dart" and update baseUrl with your live backend domain:
-      static const String baseUrl = 'https://api.yourdomain.com/';
-   c. Run: flutter pub get
-4. TO TEST ON EMULATOR / DEVICE:
-   Run: flutter run
-5. TO TEST APIS DIRECTLY WITH POSTMAN:
-   Import "postman/Cheetah_Driver_App_API.postman_collection.json" and "postman/Cheetah_Driver_App_Environment.postman_environment.json".
-6. FOR PRODUCTION BUILDS:
-   - Android App Bundle (Google Play): flutter build appbundle --release
-   - Android Standalone APK: flutter build apk --release
-   - Apple iOS Release IPA: flutter build ipa --release
+   b. Run: flutter pub get
+   c. Build/run with your server address (HTTPS required):
+      flutter run --dart-define=BASE_URL=https://courier.yourdomain.com
+      Optional branding: --dart-define=APP_NAME="Your Driver App"
+                         --dart-define=COMPANY_NAME="Your Courier"
+   d. For push notifications, add YOUR OWN Firebase project files
+      (android/app/google-services.json, ios/Runner/GoogleService-Info.plist)
+      — see FIREBASE_SETUP.md. Without them the app runs in standalone
+      mode with push disabled.
+4. TO TEST APIS DIRECTLY WITH POSTMAN:
+   Import "postman/Cheetah_Driver_App_API.postman_collection.json" and
+   set your server URL + a test driver login in the environment.
+5. FOR PRODUCTION BUILDS (always pass BASE_URL):
+   - Android App Bundle (Google Play): flutter build appbundle --release --dart-define=BASE_URL=https://courier.yourdomain.com
+   - Android APK: flutter build apk --release --dart-define=BASE_URL=https://courier.yourdomain.com
+   - Apple iOS IPA: flutter build ipa --release --dart-define=BASE_URL=https://courier.yourdomain.com
 7. For complete step-by-step branding, custom icons, and app store publishing instructions, open "Documentation.html" included in the root folder.
 ```
 

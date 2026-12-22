@@ -18,6 +18,7 @@ class PickingController extends GetxController {
   
   var isLoading = false.obs;
   var tasks = <Map<String, dynamic>>[].obs;
+  var loadError = ''.obs;
   
   @override
   void onInit() {
@@ -31,11 +32,26 @@ class PickingController extends GetxController {
     if (token.isEmpty) return;
     
     isLoading.value = true;
+    loadError.value = '';
     final res = await ApiService.fetchPickTasks(token);
     isLoading.value = false;
-    
+
+    if (res['http_status'] == 401) {
+      await authController.handleSessionExpired();
+      return;
+    }
     if (res['success'] == true) {
-      tasks.value = List<Map<String, dynamic>>.from(res['tasks'] ?? []);
+      final raw = res['tasks'];
+      tasks.value = raw is List
+          ? raw
+                .whereType<Map>()
+                .map((t) => Map<String, dynamic>.from(t))
+                .toList()
+          : <Map<String, dynamic>>[];
+    } else {
+      loadError.value =
+          res['error']?.toString() ??
+          'Could not load pick tasks. Pull to retry.';
     }
   }
 

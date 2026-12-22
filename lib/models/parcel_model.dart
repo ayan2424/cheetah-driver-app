@@ -24,6 +24,24 @@ class ParcelModel {
   final String createdAt;
   final bool requiresOtp;
 
+  /// True when a delivery OTP is required but the issued code has
+  /// expired (or attempts ran out). The rider must reissue it by
+  /// sending Out for Delivery again before POD can succeed.
+  final bool otpExpired;
+
+  /// Stop number in today's approved Smart Route plan, when the server
+  /// planned one. Enterprise sends `route_sequence`, Lite sends
+  /// `route_order`; both are read so one app build works on either edition.
+  final int? routeSequence;
+
+  /// Straight-line distance from the previous stop in km, when planned.
+  final double? routeLegKm;
+
+  /// Receiver coordinates when the booking captured them. Used for exact
+  /// map navigation instead of geocoding the address text.
+  final double? receiverLatitude;
+  final double? receiverLongitude;
+
   ParcelModel({
     required this.id,
     required this.trackingNumber,
@@ -42,7 +60,19 @@ class ParcelModel {
     required this.originBranchName,
     required this.createdAt,
     required this.requiresOtp,
+    this.otpExpired = false,
+    this.routeSequence,
+    this.routeLegKm,
+    this.receiverLatitude,
+    this.receiverLongitude,
   });
+
+  static double? _validCoordinate(dynamic value, double bound) {
+    final parsed = double.tryParse(value?.toString() ?? '');
+    if (parsed == null || !parsed.isFinite || parsed == 0) return null;
+    if (parsed < -bound || parsed > bound) return null;
+    return parsed;
+  }
 
   factory ParcelModel.fromJson(Map<String, dynamic> json) {
     final rawCurrency = (json['currency_code'] ?? '').toString().trim();
@@ -64,6 +94,18 @@ class ParcelModel {
       originBranchName: json['origin_branch_name'] ?? 'Central Hub',
       createdAt: json['created_at'] ?? '',
       requiresOtp: json['requires_otp'] == true,
+      otpExpired: json['otp_expired'] == true,
+      routeSequence: int.tryParse(
+        (json['route_sequence'] ?? json['route_order']).toString(),
+      ),
+      routeLegKm: double.tryParse(
+        (json['route_leg_km'] ??
+                json['leg_km'] ??
+                json['distance_from_prev_km'])
+            .toString(),
+      ),
+      receiverLatitude: _validCoordinate(json['receiver_latitude'], 90),
+      receiverLongitude: _validCoordinate(json['receiver_longitude'], 180),
     );
   }
 
@@ -94,17 +136,39 @@ class ParcelModel {
   }
 
   bool get isDelivered => status == 'Delivered';
+
+  /// Terminal statuses can never move again (server transition guard).
+  bool get isTerminal =>
+      status == 'Delivered' || status == 'Returned' || status == 'Cancelled';
+
+  /// The server only allows Out for Delivery from Picked Up / In Transit.
+  bool get canStartDelivery =>
+      status == 'Picked Up' || status == 'In Transit';
+
+  bool get canPickUp => status == 'Pending';
+
+  bool get isOutForDelivery => status == 'Out for Delivery';
+
+  /// Cash actually in the rider's hand for this parcel: the counted
+  /// `cash_collected` after delivery, otherwise the amount still due.
+  /// Settlement displays must use this, never the legacy `amount` mirror.
+  double get cashInHand => cashCollected ?? codDue;
+
+  bool get hasReceiverCoordinates =>
+      receiverLatitude != null && receiverLongitude != null;
 }
 
 class ParcelStats {
   final int outForDelivery;
   final int inTransit;
+  final int pendingPickups;
   final int deliveredToday;
   final double codTotal;
 
   ParcelStats({
     required this.outForDelivery,
     required this.inTransit,
+    this.pendingPickups = 0,
     required this.deliveredToday,
     required this.codTotal,
   });
@@ -113,6 +177,7 @@ class ParcelStats {
     return ParcelStats(
       outForDelivery: int.tryParse(json['out_for_delivery'].toString()) ?? 0,
       inTransit: int.tryParse(json['in_transit'].toString()) ?? 0,
+      pendingPickups: int.tryParse(json['pending_pickups'].toString()) ?? 0,
       deliveredToday: int.tryParse(json['delivered_today'].toString()) ?? 0,
       codTotal: double.tryParse(json['cod_total'].toString()) ?? 0.0,
     );

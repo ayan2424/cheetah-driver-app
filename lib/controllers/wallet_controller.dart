@@ -15,6 +15,7 @@ class WalletController extends GetxController {
   var totalEarned = 0.0.obs;
   var totalPaid = 0.0.obs;
   var history = [].obs;
+  var loadError = ''.obs;
 
   final AuthController authController = Get.find<AuthController>();
 
@@ -39,8 +40,14 @@ class WalletController extends GetxController {
     }
 
     isLoading.value = true;
+    loadError.value = '';
     final res = await ApiService.fetchDriverWallet(token: token);
-    
+    if (res['http_status'] == 401) {
+      isLoading.value = false;
+      await authController.handleSessionExpired();
+      return;
+    }
+
     if (res['success'] == true && res['wallet'] != null) {
       final w = res['wallet'];
       pendingBalance.value = (w['pending_balance'] is num)
@@ -53,8 +60,12 @@ class WalletController extends GetxController {
           ? (w['total_paid'] as num).toDouble()
           : (double.tryParse(w['total_paid']?.toString() ?? '0') ?? 0.0);
       history.value = w['history'] ?? [];
+    } else {
+      // Error state must not look like an empty wallet.
+      loadError.value =
+          res['error']?.toString() ?? 'Could not load wallet. Pull to retry.';
     }
-    
+
     isLoading.value = false;
   }
 }

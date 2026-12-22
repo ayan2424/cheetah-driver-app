@@ -39,9 +39,47 @@ class AppConstants {
     defaultValue: 'https://your-domain.example',
   );
 
-  /// True only when a real server was supplied via --dart-define=BASE_URL.
-  static bool get isServerConfigured =>
-      !_envBaseUrl.contains('your-domain.example');
+  /// White-label branding, overridable at build time so a buyer does not
+  /// have to edit Dart source to rebrand the app:
+  ///   --dart-define=APP_NAME="Acme Driver" --dart-define=COMPANY_NAME="Acme Courier"
+  static const String appName = String.fromEnvironment(
+    'APP_NAME',
+    defaultValue: 'Cheetah Driver',
+  );
+  static const String companyName = String.fromEnvironment(
+    'COMPANY_NAME',
+    defaultValue: 'Cheetah Courier',
+  );
+
+  /// Keep in sync with `version:` in pubspec.yaml.
+  static const String appVersion = '1.1.0';
+
+  /// True only when a real HTTPS server was supplied via
+  /// --dart-define=BASE_URL. Plain HTTP is rejected (except localhost for
+  /// development) so driver credentials, tokens, GPS and POD evidence are
+  /// never sent in clear text to a buyer server that forgot TLS.
+  static bool get isServerConfigured {
+    if (_envBaseUrl.contains('your-domain.example')) return false;
+    final uri = Uri.tryParse(_envBaseUrl);
+    if (uri == null || uri.host.isEmpty) return false;
+    if (uri.scheme == 'https') return true;
+    return uri.scheme == 'http' &&
+        (uri.host == 'localhost' || uri.host == '127.0.0.1');
+  }
+
+  /// Human-readable reason the build cannot talk to a server yet, or null
+  /// when [isServerConfigured] is true. Shown on the login screen instead
+  /// of a generic network error.
+  static String? get serverConfigError {
+    if (isServerConfigured) return null;
+    if (_envBaseUrl.contains('your-domain.example')) {
+      return 'This build is not connected to a server yet. '
+          'Rebuild with --dart-define=BASE_URL=https://your-server-domain '
+          '(see SETUP.md).';
+    }
+    return 'BASE_URL must be an https:// address so credentials and '
+        'delivery data stay encrypted. Rebuild with an HTTPS server URL.';
+  }
 
   /// Normalized base domain URL with guaranteed trailing slash
   static String get baseUrl =>

@@ -52,10 +52,10 @@ class AuthController extends GetxController with WidgetsBindingObserver {
 
   void _initConnectivityWatcher() async {
     final initial = await Connectivity().checkConnectivity();
-    isOffline.value = initial.contains(ConnectivityResult.none);
+    isOffline.value = _hasNoConnection(initial);
 
     _connectivitySub = Connectivity().onConnectivityChanged.listen((results) {
-      final none = results.contains(ConnectivityResult.none);
+      final none = _hasNoConnection(results);
       if (none) {
         isOffline.value = true;
         showReconnectedBanner.value = false;
@@ -70,6 +70,12 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       }
     });
   }
+
+  /// Offline only when every interface is `none` (ethernet/VPN count as
+  /// online, not just mobile/wifi).
+  static bool _hasNoConnection(List<ConnectivityResult> results) =>
+      results.isEmpty ||
+      results.every((r) => r == ConnectivityResult.none);
 
   @override
   void onClose() {
@@ -91,8 +97,11 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
-      // Re-verify that hardware GPS was not disabled while minimized
-      LocationService.checkAndEnforceLocationState();
+      // Re-verify GPS only while a delivery is actively sharing location;
+      // idle riders and pickers must never see a location dialog.
+      if (LocationService.isSharingActive) {
+        LocationService.checkAndEnforceLocationState();
+      }
       if (themePreference.value == 'system') {
         _applyThemePreference('system');
       }
@@ -128,10 +137,11 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     themePreference.value = prefs.getString('theme_preference') ?? 'system';
     _applyThemePreference(themePreference.value);
 
-    // If an authenticated session exists, bootstrap fleet telemetry and push sync
+    // If an authenticated session exists, refresh profile and push sync.
+    // Location sharing is NOT started here: it begins only when the
+    // manifest shows a parcel Out for Delivery (see ParcelController).
     if (userToken.value.isNotEmpty) {
       fetchUserProfile();
-      LocationService.startLiveLocationTracking(userToken.value);
       FirebaseService.syncTokenWithBackend(userToken.value);
     }
   }
@@ -169,16 +179,25 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   Future<void> fetchUserProfile() async {
     if (userToken.value.isEmpty) return;
     final res = await ApiService.fetchProfile(userToken.value);
-    if (res['success'] == true && res['user'] != null) {
-      final u = res['user'];
-      userName.value = u['name'] ?? userName.value;
-      userEmail.value = u['email'] ?? userEmail.value;
-      userPhone.value = u['phone'] ?? '';
-      userAvatarUrl.value = u['profile_image'] ?? '';
+    if (res['http_status'] == 401) {
+      await handleSessionExpired();
+      return;
+    }
+    if (res['success'] == true && res['user'] is Map) {
+      final u = Map<String, dynamic>.from(res['user'] as Map);
+      userName.value = u['name']?.toString() ?? userName.value;
+      userEmail.value = u['email']?.toString() ?? userEmail.value;
+      userPhone.value = u['phone']?.toString() ?? '';
+      userAvatarUrl.value = u['profile_image']?.toString() ?? '';
+      final role = u['role']?.toString();
+      if (role == 'driver' || role == 'picker') {
+        userRole.value = role!;
+      }
 
-      if (u['branch'] != null) {
-        branchName.value = u['branch']['name'] ?? 'Main Hub';
-        branchCity.value = u['branch']['city'] ?? 'Headquarters';
+      if (u['branch'] is Map) {
+        final branch = Map<String, dynamic>.from(u['branch'] as Map);
+        branchName.value = branch['name']?.toString() ?? branchName.value;
+        branchCity.value = branch['city']?.toString() ?? branchCity.value;
       }
 
       final prefs = await SharedPreferences.getInstance();
@@ -188,6 +207,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       await prefs.setString('user_avatar', userAvatarUrl.value);
       await prefs.setString('branch_name', branchName.value);
       await prefs.setString('branch_city', branchCity.value);
+      await prefs.setString('user_role', userRole.value);
     }
   }
 
@@ -221,16 +241,39 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       );
       return;
     }
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      Get.snackbar(
+        'Error',
+        'Please enter a valid email address',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+    final configError = AppConstants.serverConfigError;
+    if (configError != null) {
+      Get.snackbar(
+        'Server not configured',
+        configError,
+        snackPosition: SnackPosition.BOTTOM,
+        duration: const Duration(seconds: 6),
+      );
+      return;
+    }
 
     isLoading.value = true;
     final res = await ApiService.login(email, password);
     isLoading.value = false;
 
-    if (res['success'] == true) {
-      final token = res['token'] ?? res['api_token'] ?? '';
-      final name = res['user']['name'] ?? 'Rider';
-      final userEmailVal = res['user']['email'] ?? email;
-      final role = res['user']['role'] ?? 'driver';
+    final user = res['user'] is Map
+        ? Map<String, dynamic>.from(res['user'] as Map)
+        : const <String, dynamic>{};
+    final token = (res['token'] ?? res['api_token'] ?? '').toString();
+    final role = (user['role'] ?? '').toString();
+    if (res['success'] == true &&
+        token.isNotEmpty &&
+        (role == 'driver' || role == 'picker')) {
+      final name = user['name']?.toString() ?? 'Rider';
+      final userEmailVal = user['email']?.toString() ?? email;
 
       final prefs = await SharedPreferences.getInstance();
       await SessionStore.writeToken(token);
@@ -244,7 +287,8 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       userRole.value = role;
 
       fetchUserProfile();
-      LocationService.startLiveLocationTracking(token);
+      // Location sharing starts from the manifest, only while a parcel
+      // is Out for Delivery — never unconditionally at login.
       FirebaseService.syncTokenWithBackend(token);
 
       Get.offAllNamed(AppRoutes.HOME);
@@ -256,7 +300,10 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     } else {
       Get.snackbar(
         'Login Failed',
-        res['error'] ?? 'Invalid credentials',
+        res['success'] == true
+            ? 'This account cannot use the driver app. '
+                  'Please use a driver or picker account.'
+            : (res['error'] ?? 'Invalid credentials'),
         snackPosition: SnackPosition.BOTTOM,
       );
     }
@@ -301,32 +348,51 @@ class AuthController extends GetxController with WidgetsBindingObserver {
 
   /// Terminates active session, shuts down background telemetry, revokes server token, and flushes local credentials.
   Future<void> logout() async {
-    LocationService.stopLiveLocationTracking();
+    await LocationService.stopLiveLocationTracking();
     final token = userToken.value;
     if (token.isNotEmpty) {
       try {
+        // Server revokes the API token and clears the FCM token so this
+        // device stops receiving the previous rider's assignments.
         await ApiService.logout(token);
       } catch (_) {}
     }
+    await FirebaseService.onLogout();
+    await _clearSessionPrefs();
+    Get.offAllNamed(AppRoutes.LOGIN);
+  }
+
+  /// Removes only session identity. Language/theme preferences and any
+  /// queued offline POD evidence (owned by the previous rider, guarded
+  /// in OfflineSyncService) survive logout.
+  Future<void> _clearSessionPrefs() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
+    for (final key in [
+      'user_name',
+      'user_email',
+      'user_phone',
+      'user_role',
+      'user_avatar',
+      'branch_name',
+      'branch_city',
+    ]) {
+      await prefs.remove(key);
+    }
     await SessionStore.clearToken();
     userToken.value = '';
     userName.value = '';
+    userEmail.value = '';
+    userPhone.value = '';
+    userRole.value = 'driver';
     userAvatarUrl.value = '';
-    Get.offAllNamed(AppRoutes.LOGIN);
   }
 
   /// Automatically triggered upon receiving HTTP 401 Unauthorized from backend.
   /// Protects against stale session data or account revocation on the web portal.
   Future<void> handleSessionExpired() async {
-    LocationService.stopLiveLocationTracking();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
-    await SessionStore.clearToken();
-    userToken.value = '';
-    userName.value = '';
-    userAvatarUrl.value = '';
+    if (userToken.value.isEmpty) return;
+    await LocationService.stopLiveLocationTracking();
+    await _clearSessionPrefs();
     Get.offAllNamed(AppRoutes.LOGIN);
     Get.snackbar(
       'Session Expired ⚠️',
@@ -386,6 +452,14 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     isLoading.value = false;
 
     if (res['success'] == true) {
+      // The server rotates the API token on password change and kills
+      // the old one immediately — persist the new token or the very
+      // next request would look like a session expiry.
+      final newToken = (res['token'] ?? res['api_token'] ?? '').toString();
+      if (newToken.isNotEmpty) {
+        userToken.value = newToken;
+        await SessionStore.writeToken(newToken);
+      }
       Get.snackbar(
         'Success',
         'Password updated successfully!',

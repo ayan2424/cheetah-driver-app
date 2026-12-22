@@ -51,7 +51,7 @@ class CheetahDriverApp extends StatelessWidget {
       final currentLang = authController.appLanguage.value;
 
       return GetMaterialApp(
-        title: 'Cheetah Driver App',
+        title: AppConstants.appName,
         debugShowCheckedModeBanner: false,
         locale: _getLocale(currentLang),
         fallbackLocale: const Locale('en'),
