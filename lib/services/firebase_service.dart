@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
-import '../controllers/parcel_controller.dart';
+import '../controllers/auth_controller.dart';
 import '../utils/constants.dart';
 import 'session_store.dart';
 
@@ -133,8 +133,8 @@ class FirebaseService {
   /// Transmits the driver's active FCM device token to Cheetah backend endpoint `update_fcm_token.php`.
   /// Allows backend event listeners (new order assignment, priority route reordering) to send targeted push messages.
   static void _refreshManifest() {
-    if (Get.isRegistered<ParcelController>()) {
-      Get.find<ParcelController>().fetchParcels();
+    if (Get.isRegistered<AuthController>()) {
+      Get.find<AuthController>().refreshRoleData();
     }
   }
 

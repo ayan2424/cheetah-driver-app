@@ -71,8 +71,12 @@ class PickingController extends GetxController {
       status: status,
     );
     
-    Get.back(); // Dismiss loading indicator
-    
+    if (Get.isDialogOpen == true) Get.back();
+    if (res['http_status'] == 401) {
+      await authController.handleSessionExpired();
+      return;
+    }
+
     if (res['success'] == true) {
       Get.snackbar('Success', 'WMS Task updated to $status');
       fetchTasks();

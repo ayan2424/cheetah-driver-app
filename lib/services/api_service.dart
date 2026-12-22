@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -224,7 +225,13 @@ class ApiService {
         final ParcelStats stats = ParcelStats.fromJson(
           Map<String, dynamic>.from(rawStats),
         );
-        return {'success': true, 'parcels': parcels, 'stats': stats};
+        return {
+          'success': true,
+          'parcels': parcels,
+          'stats': stats,
+          'total_assigned': data['total_assigned'],
+          'has_more': data['has_more'] == true,
+        };
       }
       return {
         'success': false,
@@ -318,8 +325,24 @@ class ApiService {
       }
 
       var streamedResponse = await request.send().timeout(_requestTimeout);
-      var response = await http.Response.fromStream(streamedResponse);
+      var response = await http.Response.fromStream(
+        streamedResponse,
+      ).timeout(_requestTimeout);
       return _decodeResponse(response);
+    } on TimeoutException {
+      return {
+        'success': false,
+        'error': 'The server took too long to respond. '
+            'Saved to offline queue if offline.',
+        'retryable': true,
+      };
+    } on HandshakeException {
+      return {
+        'success': false,
+        'error': 'Secure connection failed. The server SSL certificate '
+            'may be invalid — contact dispatch.',
+        'retryable': false,
+      };
     } catch (_) {
       return {
         'success': false,
@@ -357,7 +380,9 @@ class ApiService {
       }
 
       var streamedResponse = await request.send().timeout(_requestTimeout);
-      var response = await http.Response.fromStream(streamedResponse);
+      var response = await http.Response.fromStream(
+        streamedResponse,
+      ).timeout(_requestTimeout);
       return _decodeResponse(response);
     } catch (_) {
       return {

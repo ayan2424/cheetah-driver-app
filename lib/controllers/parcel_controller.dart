@@ -8,6 +8,7 @@ import '../services/api_service.dart';
 import '../services/location_service.dart';
 import '../services/offline_sync_service.dart';
 import 'auth_controller.dart';
+import 'wallet_controller.dart';
 import 'dart:convert';
 import 'dart:math';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -28,6 +29,8 @@ class ParcelController extends GetxController {
   var parcelsList = <ParcelModel>[].obs;
   var filteredParcels = <ParcelModel>[].obs;
   var activeFilter = 'all'.obs;
+  var totalAssigned = 0.obs;
+  int _fetchSequence = 0;
   var searchQuery = ''.obs;
 
   final TextEditingController searchController = TextEditingController();
@@ -82,12 +85,17 @@ class ParcelController extends GetxController {
       return;
     }
 
+    final sequence = ++_fetchSequence;
     final res = await ApiService.fetchParcels(token);
+    // A slow older response must not overwrite a newer manifest.
+    if (sequence != _fetchSequence) return;
     isLoading.value = false;
 
     if (res['success'] == true) {
       parcelsList.value = res['parcels'];
       stats.value = res['stats'];
+      totalAssigned.value = (res['total_assigned'] as num?)?.toInt() ??
+          parcelsList.length;
       _applyFilterAndSearch();
       // Live location is shared only while a parcel is Out for
       // Delivery; this also stops it after the last delivery.
@@ -197,13 +205,14 @@ class ParcelController extends GetxController {
     Uint8List? signatureBytes,
     double? cashCollected,
   }) async {
+    if (isSubmittingPod.value) return false;
     isSubmittingPod.value = true;
     final token = authController.userToken.value;
 
     // A delivery record is a legal handover, not merely a status change. Keep
     // the same evidence contract online and offline so a courier cannot create
     // a delivered parcel that lacks a recipient acknowledgement or location.
-    if (cashCollected != null && cashCollected < 0) {
+    if (cashCollected != null && (!cashCollected.isFinite || cashCollected < 0)) {
       Get.snackbar(
         'Validation',
         'Cash collected cannot be negative.',
@@ -287,8 +296,13 @@ class ParcelController extends GetxController {
 
       Get.snackbar(
         'Offline Mode 📦',
-        'No internet connection. Delivery saved locally and will auto-sync when online.',
+        requiresOtp
+            ? 'No internet connection. Delivery saved locally — sync '
+                  'within 15 minutes or the customer OTP will expire.'
+            : 'No internet connection. Delivery saved locally and will '
+                  'auto-sync when online.',
         snackPosition: SnackPosition.BOTTOM,
+        duration: const Duration(seconds: 6),
       );
       isSubmittingPod.value = false;
       return true;
@@ -318,8 +332,12 @@ class ParcelController extends GetxController {
         'Proof of Delivery Submitted & Status Updated!',
         snackPosition: SnackPosition.BOTTOM,
       );
-      // Synchronize manifest and COD totals so UI updates before bottom sheet dismisses
+      // Synchronize manifest, COD totals and commission wallet so the
+      // Wallet tab is never stale after a delivery.
       await fetchParcels();
+      if (Get.isRegistered<WalletController>()) {
+        Get.find<WalletController>().fetchWallet();
+      }
       return true;
     } else if (res['retryable'] == true) {
       // A timeout or 5xx response may happen after the device has already

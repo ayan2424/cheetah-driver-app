@@ -2,6 +2,13 @@ class ParcelModel {
   final int id;
   final String trackingNumber;
   final String senderName;
+  final String senderPhone;
+  final String senderAddress;
+  final String serviceType;
+  final String parcelDescription;
+  final String expectedDeliveryDate;
+  final double? weightKg;
+  final bool isCodFlag;
   final String receiverName;
   final String receiverPhone;
   final String receiverAddress;
@@ -46,6 +53,13 @@ class ParcelModel {
     required this.id,
     required this.trackingNumber,
     required this.senderName,
+    this.senderPhone = '',
+    this.senderAddress = '',
+    this.serviceType = '',
+    this.parcelDescription = '',
+    this.expectedDeliveryDate = '',
+    this.weightKg,
+    this.isCodFlag = false,
     required this.receiverName,
     required this.receiverPhone,
     required this.receiverAddress,
@@ -67,6 +81,9 @@ class ParcelModel {
     this.receiverLongitude,
   });
 
+  static bool _truthy(dynamic value) =>
+      value == true || value == 1 || value == '1' || value == 'true';
+
   static double? _validCoordinate(dynamic value, double bound) {
     final parsed = double.tryParse(value?.toString() ?? '');
     if (parsed == null || !parsed.isFinite || parsed == 0) return null;
@@ -78,23 +95,36 @@ class ParcelModel {
     final rawCurrency = (json['currency_code'] ?? '').toString().trim();
     return ParcelModel(
       id: int.tryParse(json['id'].toString()) ?? 0,
-      trackingNumber: json['tracking_number'] ?? '',
-      senderName: json['sender_name'] ?? 'N/A',
-      receiverName: json['receiver_name'] ?? 'N/A',
-      receiverPhone: json['receiver_phone'] ?? '',
-      receiverAddress: json['receiver_address'] ?? 'N/A',
-      status: json['status'] ?? 'Pending',
-      paymentStatus: json['payment_status'] ?? 'Unpaid',
+      trackingNumber: json['tracking_number']?.toString() ?? '',
+      senderName: json['sender_name']?.toString() ?? 'N/A',
+      senderPhone: json['sender_phone']?.toString() ?? '',
+      senderAddress: json['sender_address']?.toString() ?? '',
+      serviceType: json['service_type']?.toString() ?? '',
+      parcelDescription:
+          (json['parcel_description'] ?? json['description'])
+              ?.toString() ??
+          '',
+      expectedDeliveryDate:
+          json['expected_delivery_date']?.toString() ?? '',
+      weightKg: double.tryParse(json['weight'].toString()),
+      isCodFlag:
+          json['is_cod'].toString() == '1' ||
+          json['payment_method']?.toString() == 'COD',
+      receiverName: json['receiver_name']?.toString() ?? 'N/A',
+      receiverPhone: json['receiver_phone']?.toString() ?? '',
+      receiverAddress: json['receiver_address']?.toString() ?? 'N/A',
+      status: json['status']?.toString() ?? 'Pending',
+      paymentStatus: json['payment_status']?.toString() ?? 'Unpaid',
       codSettled: json['cod_settled'].toString() == '1',
       amount: double.tryParse(json['amount'].toString()) ?? 0.0,
       codAmount: double.tryParse(json['cod_amount'].toString()) ?? 0.0,
       expectedCash: double.tryParse(json['expected_cash'].toString()) ?? 0.0,
       cashCollected: double.tryParse(json['cash_collected'].toString()),
       currencyCode: rawCurrency.isNotEmpty ? rawCurrency : 'USD',
-      originBranchName: json['origin_branch_name'] ?? 'Central Hub',
-      createdAt: json['created_at'] ?? '',
-      requiresOtp: json['requires_otp'] == true,
-      otpExpired: json['otp_expired'] == true,
+      originBranchName: json['origin_branch_name']?.toString() ?? 'Central Hub',
+      createdAt: json['created_at']?.toString() ?? '',
+      requiresOtp: _truthy(json['requires_otp']),
+      otpExpired: _truthy(json['otp_expired']),
       routeSequence: int.tryParse(
         (json['route_sequence'] ?? json['route_order']).toString(),
       ),
@@ -112,13 +142,15 @@ class ParcelModel {
   /// COD is the only delivery payment the rider collects from the receiver.
   /// Unpaid means the sender/account invoice remains outstanding; it is not
   /// rider cash and must never enter the COD settlement flow.
-  bool get isCod => paymentStatus == 'COD';
+  /// COD parcels stay COD after settlement flips payment_status to
+  /// Paid — the cash log must keep showing them as settled, not vanish.
+  bool get isCod => paymentStatus == 'COD' || isCodFlag;
 
   /// Amount the rider should collect on a COD delivery. Prefers the
   /// server's expected_cash, then cod_amount, then the legacy amount
   /// mirror (which equals the COD cash for COD parcels).
   double get codDue {
-    if (!isCod) return 0.0;
+    if (!isCod || codSettled) return 0.0;
     if (expectedCash > 0) return expectedCash;
     if (codAmount > 0) return codAmount;
     return amount;
@@ -172,6 +204,13 @@ class ParcelStats {
     required this.deliveredToday,
     required this.codTotal,
   });
+
+  ParcelStats copyWithZero() => ParcelStats(
+    outForDelivery: 0,
+    inTransit: 0,
+    deliveredToday: 0,
+    codTotal: 0,
+  );
 
   factory ParcelStats.fromJson(Map<String, dynamic> json) {
     return ParcelStats(

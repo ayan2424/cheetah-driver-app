@@ -16,6 +16,8 @@ class WalletController extends GetxController {
   var totalPaid = 0.0.obs;
   var history = [].obs;
   var loadError = ''.obs;
+  var commissionRate = RxnDouble();
+  var currencyCode = ''.obs;
 
   final AuthController authController = Get.find<AuthController>();
 
@@ -59,7 +61,14 @@ class WalletController extends GetxController {
       totalPaid.value = (w['total_paid'] is num)
           ? (w['total_paid'] as num).toDouble()
           : (double.tryParse(w['total_paid']?.toString() ?? '0') ?? 0.0);
-      history.value = w['history'] ?? [];
+      commissionRate.value = (w['commission_rate'] is num)
+          ? (w['commission_rate'] as num).toDouble()
+          : double.tryParse(w['commission_rate']?.toString() ?? '');
+      currencyCode.value = w['currency_code']?.toString() ?? '';
+      final rawHistory = w['history'];
+      history.value = rawHistory is List
+          ? rawHistory.whereType<Map>().toList()
+          : [];
     } else {
       // Error state must not look like an empty wallet.
       loadError.value =

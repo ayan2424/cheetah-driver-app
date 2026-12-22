@@ -27,16 +27,24 @@ class HomeView extends StatelessWidget {
   final ParcelController parcelController = Get.put(ParcelController());
   final WalletController walletController = Get.put(WalletController());
   final RxInt selectedNavIndex = 0.obs;
+  final RxBool _qrScanHandled = false.obs;
 
   HomeView({super.key});
 
   String t(String text) => text.localize(authController.selectedLanguage.value);
 
-  String get _currencyCode =>
-      parcelController.parcelsList.isNotEmpty &&
-              parcelController.parcelsList.first.currencyCode.isNotEmpty
-          ? parcelController.parcelsList.first.currencyCode
-          : 'USD';
+  String get _currencyCode {
+    // System currency from wallet API first; parcel currency next;
+    // USD only as last-resort label for old servers.
+    if (walletController.currencyCode.value.isNotEmpty) {
+      return walletController.currencyCode.value;
+    }
+    if (parcelController.parcelsList.isNotEmpty &&
+        parcelController.parcelsList.first.currencyCode.isNotEmpty) {
+      return parcelController.parcelsList.first.currencyCode;
+    }
+    return 'USD';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,10 +104,12 @@ class HomeView extends StatelessWidget {
             IconButton(
               icon: Icon(Icons.refresh, color: subtextColor),
               onPressed: () {
-                parcelController.fetchParcels();
+                authController.refreshRoleData();
                 Get.snackbar(
                   'Refreshing',
-                  'Fetching latest parcels...',
+                  authController.userRole.value == 'picker'
+                      ? 'Fetching latest pick tasks...'
+                      : 'Fetching latest parcels...',
                   snackPosition: SnackPosition.BOTTOM,
                   duration: const Duration(seconds: 1),
                 );
@@ -113,6 +123,7 @@ class HomeView extends StatelessWidget {
         ),
         body:
             parcelController.isLoading.value &&
+                    parcelController.parcelsList.isEmpty &&
                     authController.userRole.value != 'picker'
             ? _buildShimmerLoadingList(isDark, cardColor, borderColor)
             : Column(
@@ -128,7 +139,10 @@ class HomeView extends StatelessWidget {
                       dynamic failedKey;
                       String? lastError;
                       for (final key in box.keys) {
-                        final item = box.get(key) as Map<dynamic, dynamic>?;
+                        final rawItem = box.get(key);
+                        final item = rawItem is Map
+                            ? Map<dynamic, dynamic>.from(rawItem)
+                            : null;
                         if (item != null &&
                             ((item['sync_attempts'] as num?)?.toInt() ?? 0) > 0 &&
                             item['last_sync_error'] != null) {
@@ -175,7 +189,40 @@ class HomeView extends StatelessWidget {
                                 ),
                               ),
                               TextButton(
-                                onPressed: () => box.delete(failedKey),
+                                onPressed: () async {
+                                  final confirmed = await Get.dialog<bool>(
+                                    AlertDialog(
+                                      title: const Text(
+                                        'Discard queued delivery?',
+                                      ),
+                                      content: const Text(
+                                        'This delivery proof will be '
+                                        'deleted from the device and never '
+                                        'sent to the server. Only discard '
+                                        'if dispatch told you to.',
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () =>
+                                              Get.back(result: false),
+                                          child: const Text('Keep'),
+                                        ),
+                                        ElevatedButton(
+                                          onPressed: () =>
+                                              Get.back(result: true),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Colors.redAccent,
+                                            foregroundColor: Colors.white,
+                                          ),
+                                          child: const Text('Discard'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  if (confirmed == true) {
+                                    await box.delete(failedKey);
+                                  }
+                                },
                                 child: Text(
                                   t('Discard'),
                                   style: const TextStyle(
@@ -213,12 +260,16 @@ class HomeView extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(
-                              width: 12,
-                              height: 12,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppColors.accentGold,
+                            TextButton(
+                              onPressed: () =>
+                                  OfflineSyncService.syncPendingPods(),
+                              child: Text(
+                                t('Sync now'),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary,
+                                ),
                               ),
                             ),
                           ],
@@ -228,7 +279,10 @@ class HomeView extends StatelessWidget {
                   ),
                   Expanded(
                     child: IndexedStack(
-                      index: selectedNavIndex.value,
+                      index: selectedNavIndex.value.clamp(
+                        0,
+                        authController.userRole.value == 'picker' ? 1 : 3,
+                      ),
                       children: authController.userRole.value == 'picker'
                           ? [
                               PickingTab(),
@@ -517,7 +571,28 @@ class HomeView extends StatelessWidget {
                   subtextColor,
                 ),
                 _buildFilterPill(
-                  t('Delivered Today'),
+                  t('Pending Pickup'),
+                  'Pending',
+                  cardColor,
+                  borderColor,
+                  subtextColor,
+                ),
+                _buildFilterPill(
+                  t('Picked Up'),
+                  'Picked Up',
+                  cardColor,
+                  borderColor,
+                  subtextColor,
+                ),
+                _buildFilterPill(
+                  t('Returned'),
+                  'Returned',
+                  cardColor,
+                  borderColor,
+                  subtextColor,
+                ),
+                _buildFilterPill(
+                  t('Delivered'),
                   'Delivered',
                   cardColor,
                   borderColor,
@@ -528,6 +603,17 @@ class HomeView extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
+          if (parcelController.totalAssigned.value >
+              parcelController.parcelsList.length)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Showing ${parcelController.parcelsList.length} of '
+                '${parcelController.totalAssigned.value} assigned parcels '
+                '(active first). Ask dispatch if a parcel is missing.',
+                style: TextStyle(color: subtextColor, fontSize: 12),
+              ),
+            ),
           // Parcel List
           if (parcelController.filteredParcels.isEmpty)
             Padding(
@@ -582,7 +668,11 @@ class HomeView extends StatelessWidget {
       (sum, item) => sum + item.cashInHand,
     );
 
-    return ListView(
+    return RefreshIndicator(
+      onRefresh: () async => parcelController.fetchParcels(),
+      color: AppColors.primary,
+      child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 24),
       children: [
         Text(
@@ -659,7 +749,12 @@ class HomeView extends StatelessWidget {
         // 1-Tap WhatsApp Shift Handover Share Button
         ElevatedButton.icon(
           onPressed: () => _shareCodShiftSummary(
-            totalDeliveredCash,
+            // Handover is cash still in hand: unsettled only, never
+            // cash already settled at the branch.
+            unsettledCashParcels.fold<double>(
+              0.0,
+              (sum, item) => sum + item.cashInHand,
+            ),
             deliveredCashParcels.length,
             unsettledCashParcels.length,
           ),
@@ -757,6 +852,7 @@ class HomeView extends StatelessWidget {
             ),
           ),
       ],
+      ),
     );
   }
 
@@ -819,6 +915,16 @@ class HomeView extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+                  if (walletController.commissionRate.value != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '$_currencyCode ${walletController.commissionRate.value!.toStringAsFixed(2)} per delivered parcel · paid by branch admin',
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -870,7 +976,7 @@ class HomeView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              t('Recent Payouts'),
+              t('Commission History'),
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
@@ -953,7 +1059,7 @@ class HomeView extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              tx['tracking_number'] ?? 'Delivery',
+                              tx['tracking_number']?.toString() ?? 'Delivery',
                               style: TextStyle(
                                 color: textColor,
                                 fontWeight: FontWeight.bold,
@@ -962,7 +1068,9 @@ class HomeView extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              tx['date'] ?? '',
+                              isPaid
+                                  ? 'Paid ${tx['paid_at'] ?? tx['date'] ?? ''}'
+                                  : 'Pending since ${tx['date'] ?? ''}',
                               style: TextStyle(
                                 color: subtextColor,
                                 fontSize: 12,
@@ -1199,6 +1307,20 @@ class HomeView extends StatelessWidget {
                   subtextColor: subtextColor,
                 ),
               ),
+              Obx(
+                () => _buildProfileTile(
+                  icon: Icons.badge_outlined,
+                  title: t('Name & Phone'),
+                  subtitle:
+                      '${authController.userName.value}'
+                      '${authController.userPhone.value.isNotEmpty ? ' · ${authController.userPhone.value}' : ''}',
+                  cardColor: Colors.transparent,
+                  borderColor: Colors.transparent,
+                  textColor: textColor,
+                  subtextColor: subtextColor,
+                  onTap: () => _openNamePhoneDialog(context, isDark),
+                ),
+              ),
               _buildProfileTile(
                 icon: Icons.lock_reset_outlined,
                 title: t('Update Password'),
@@ -1410,7 +1532,7 @@ class HomeView extends StatelessWidget {
 
         const SizedBox(height: 24),
         ElevatedButton.icon(
-          onPressed: () => authController.logout(),
+          onPressed: () => _confirmLogout(context, isDark),
           icon: const Icon(Icons.logout, color: Colors.white),
           label: Text(
             t('Sign Out of Device'),
@@ -1434,7 +1556,22 @@ class HomeView extends StatelessWidget {
   }
 
   // Camera QR Scanner Modal Sheet Function
+  String _extractTrackingCode(String raw) {
+    final value = raw.trim();
+    final uri = Uri.tryParse(value);
+    if (uri != null && uri.hasScheme) {
+      final segments = uri.pathSegments.where((e) => e.isNotEmpty).toList();
+      if (segments.isNotEmpty) return segments.last;
+      final q = uri.queryParameters['tracking'] ??
+          uri.queryParameters['tracking_number'] ??
+          uri.queryParameters['code'];
+      if (q != null && q.isNotEmpty) return q;
+    }
+    return value;
+  }
+
   void _openCameraQrScanner(BuildContext context, bool isDark) {
+    _qrScanHandled.value = false;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1476,10 +1613,15 @@ class HomeView extends StatelessWidget {
                     children: [
                       MobileScanner(
                         onDetect: (capture) {
+                          if (_qrScanHandled.value) return;
                           final List<Barcode> barcodes = capture.barcodes;
                           for (final barcode in barcodes) {
-                            final code = barcode.rawValue;
-                            if (code != null && code.isNotEmpty) {
+                            final raw = barcode.rawValue;
+                            if (raw != null && raw.isNotEmpty) {
+                              _qrScanHandled.value = true;
+                              // AWB labels encode a tracking URL; extract
+                              // the tracking number from it.
+                              final code = _extractTrackingCode(raw);
                               parcelController.searchParcels(code);
                               selectedNavIndex.value =
                                   0; // Switch to Deliveries
@@ -1774,6 +1916,45 @@ class HomeView extends StatelessWidget {
               ),
             ],
           ),
+          if (p.status == 'Pending' &&
+              (p.senderAddress.isNotEmpty || p.senderPhone.isNotEmpty)) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                const Icon(
+                  Icons.storefront_outlined,
+                  size: 16,
+                  color: AppColors.accentBlue,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Pickup: ${p.senderName}'
+                    '${p.senderAddress.isNotEmpty ? ' · ${p.senderAddress}' : ''}'
+                    '${p.senderPhone.isNotEmpty ? ' · ${p.senderPhone}' : ''}',
+                    style: TextStyle(fontSize: 13, color: subtextColor),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (p.serviceType.isNotEmpty ||
+              p.weightKg != null ||
+              p.expectedDeliveryDate.isNotEmpty ||
+              p.parcelDescription.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              [
+                if (p.serviceType.isNotEmpty) p.serviceType,
+                if (p.weightKg != null)
+                  '${p.weightKg!.toStringAsFixed(1)} kg',
+                if (p.expectedDeliveryDate.isNotEmpty)
+                  'Expected: ${p.expectedDeliveryDate}',
+                if (p.parcelDescription.isNotEmpty) p.parcelDescription,
+              ].join(' · '),
+              style: TextStyle(fontSize: 12, color: subtextColor),
+            ),
+          ],
           const SizedBox(height: 14),
 
           Row(
@@ -1881,8 +2062,8 @@ class HomeView extends StatelessWidget {
                 status: 'Picked Up',
                 title: 'Confirm pickup',
                 message:
-                    'Mark parcel #${p.trackingNumber} as picked up from '
-                    'the branch?',
+                    'Mark parcel #${p.trackingNumber} as picked up'
+                    '${p.senderAddress.isNotEmpty ? ' from ${p.senderName} (${p.senderAddress})' : ' from the branch'}?',
                 description: 'Picked up by driver',
               ),
               icon: const Icon(Icons.inventory_2_outlined, size: 18),
@@ -1905,6 +2086,9 @@ class HomeView extends StatelessWidget {
               ),
             )
           else if (p.canStartDelivery)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
             ElevatedButton.icon(
               onPressed: () => _confirmStatusChange(
                 context,
@@ -1933,6 +2117,44 @@ class HomeView extends StatelessWidget {
                 foregroundColor: Colors.white,
                 minimumSize: const Size(double.infinity, 46),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () => _confirmReturned(context, p),
+                  icon: const Icon(Icons.assignment_return_outlined, size: 18),
+                  label: Text(
+                    t('Mark Returned'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.redAccent,
+                    side: const BorderSide(color: Colors.redAccent),
+                    minimumSize: const Size(double.infinity, 42),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else if (!p.isOutForDelivery)
+            // Unknown/other status: never offer POD the server will reject.
+            ElevatedButton.icon(
+              onPressed: null,
+              icon: const Icon(Icons.info_outline, size: 18),
+              label: Text(
+                p.status,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(double.infinity, 44),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
@@ -2185,6 +2407,7 @@ class HomeView extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
+        final isDark = cardColor.computeLuminance() < 0.5;
         return StatefulBuilder(
           builder: (context, setState) {
             return Padding(
@@ -2232,7 +2455,7 @@ class HomeView extends StatelessWidget {
                       style: TextStyle(color: textColor),
                       decoration: InputDecoration(
                         filled: true,
-                        fillColor: AppColors.background,
+                        fillColor: isDark ? AppColors.background : AppColorsLight.background,
                         contentPadding: const EdgeInsets.all(16),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -2265,6 +2488,8 @@ class HomeView extends StatelessWidget {
                               final XFile? photo = await picker.pickImage(
                                 source: ImageSource.camera,
                                 imageQuality: 80,
+                                maxWidth: 1600,
+                                maxHeight: 1600,
                               );
                               if (photo != null) {
                                 setState(() {
@@ -2310,6 +2535,8 @@ class HomeView extends StatelessWidget {
                               final XFile? photo = await picker.pickImage(
                                 source: ImageSource.gallery,
                                 imageQuality: 80,
+                                maxWidth: 1600,
+                                maxHeight: 1600,
                               );
                               if (photo != null) {
                                 setState(() {
@@ -2425,7 +2652,7 @@ class HomeView extends StatelessWidget {
                                   if (data != null &&
                                       data.text != null &&
                                       data.text!.isNotEmpty) {
-                                    otpController.text = data.text!.trim();
+                                    otpController.text = data.text!.replaceAll(RegExp(r'[^0-9]'), '');
                                     Get.snackbar(
                                       'OTP',
                                       'Pasted OTP from clipboard',
@@ -2461,12 +2688,8 @@ class HomeView extends StatelessWidget {
                                   );
                                   if (scanned != null) {
                                     String code = scanned.toString().trim();
-                                    if (code.startsWith('OTP:')) {
-                                      code = code
-                                          .replaceFirst('OTP:', '')
-                                          .trim();
-                                    }
-                                    otpController.text = code;
+                                    otpController.text =
+                                        code.replaceAll(RegExp(r'[^0-9]'), '');
                                   }
                                 },
                                 child: Row(
@@ -2496,6 +2719,10 @@ class HomeView extends StatelessWidget {
                       TextField(
                         controller: otpController,
                         keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: textColor,
@@ -2505,13 +2732,13 @@ class HomeView extends StatelessWidget {
                           fontFamily: 'monospace',
                         ),
                         decoration: InputDecoration(
-                          hintText: '• • • •',
+                          hintText: '• • • • • •',
                           hintStyle: TextStyle(
                             color: subtextColor,
                             letterSpacing: 6,
                           ),
                           filled: true,
-                          fillColor: AppColors.background,
+                          fillColor: isDark ? AppColors.background : AppColorsLight.background,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 14,
@@ -2554,7 +2781,7 @@ class HomeView extends StatelessWidget {
                           suffixText: p.currencyCode,
                           suffixStyle: TextStyle(color: subtextColor),
                           filled: true,
-                          fillColor: AppColors.background,
+                          fillColor: isDark ? AppColors.background : AppColorsLight.background,
                           contentPadding: const EdgeInsets.all(16),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -2592,7 +2819,7 @@ class HomeView extends StatelessWidget {
                         hintText: 'e.g. Handed over to recipient in person',
                         hintStyle: TextStyle(color: subtextColor),
                         filled: true,
-                        fillColor: AppColors.background,
+                        fillColor: isDark ? AppColors.background : AppColorsLight.background,
                         contentPadding: const EdgeInsets.all(16),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -2631,7 +2858,7 @@ class HomeView extends StatelessWidget {
                           cashCollected = double.tryParse(
                             cashController.text.trim(),
                           );
-                          if (cashCollected == null || cashCollected < 0) {
+                          if (cashCollected == null || !cashCollected.isFinite || cashCollected < 0) {
                             Get.snackbar(
                               'Validation',
                               'Enter the cash collected from the receiver (0 or more).',
@@ -2739,6 +2966,64 @@ class HomeView extends StatelessWidget {
     );
   }
 
+  void _openNamePhoneDialog(BuildContext context, bool isDark) {
+    final nameController = TextEditingController(
+      text: authController.userName.value,
+    );
+    final phoneController = TextEditingController(
+      text: authController.userPhone.value,
+    );
+    Get.dialog(
+      AlertDialog(
+        title: const Text('Name & Phone'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameController,
+              maxLength: 100,
+              decoration: const InputDecoration(labelText: 'Name'),
+            ),
+            TextField(
+              controller: phoneController,
+              keyboardType: TextInputType.phone,
+              maxLength: 30,
+              decoration: const InputDecoration(labelText: 'Phone'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (nameController.text.trim().isEmpty) {
+                Get.snackbar(
+                  'Validation',
+                  'Name cannot be empty.',
+                  snackPosition: SnackPosition.BOTTOM,
+                );
+                return;
+              }
+              Get.back();
+              await authController.updateNamePhone(
+                nameController.text,
+                phoneController.text,
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _confirmLogout(BuildContext context, bool isDark) {
     showDialog(
       context: context,
@@ -2822,8 +3107,23 @@ class HomeView extends StatelessWidget {
     double? codAmount,
     String currencyCode = 'USD',
   }) async {
-    final cleanPhone = phone.replaceAll(RegExp(r'[^\d]'), '');
-    if (cleanPhone.isEmpty) return;
+    var cleanPhone = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (cleanPhone.startsWith('00')) cleanPhone = cleanPhone.substring(2);
+    // Local format (leading 0) needs a country code for wa.me; buyers
+    // set DEFAULT_COUNTRY_CODE at build time (e.g. 92, 971, 44).
+    if (cleanPhone.startsWith('0') &&
+        AppConstants.defaultCountryCode.isNotEmpty) {
+      cleanPhone =
+          '${AppConstants.defaultCountryCode}${cleanPhone.substring(1)}';
+    }
+    if (cleanPhone.isEmpty) {
+      Get.snackbar(
+        'WhatsApp',
+        'No phone number on this parcel.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
 
     String query = '';
     if (trackingNumber != null && trackingNumber.isNotEmpty) {
@@ -2876,8 +3176,8 @@ class HomeView extends StatelessWidget {
 🏢 *Branch:* $branch
 📅 *Date:* $date
 ━━━━━━━━━━━━━━━━━
-✅ *Delivered Parcels:* $deliveredCount
-💵 *Total COD Collected:* $_currencyCode $codSum
+✅ *COD Delivered Parcels:* $deliveredCount
+💵 *COD Cash In Hand (unsettled):* $_currencyCode $codSum
 ⏳ *Pending Settlement:* $pendingSettlementCount parcels
 ━━━━━━━━━━━━━━━━━
 _Handover report generated via ${AppConstants.appName} Mobile App_''';

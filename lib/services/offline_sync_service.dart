@@ -52,6 +52,26 @@ class OfflineSyncService {
 
   /// Initializes encrypted Hive storage and registers real-time network transition listeners.
   static Future<void> init() async {
+    try {
+      await _initEncrypted();
+    } catch (_) {
+      // Corrupt box / lost encryption key must not brick the app. Fall
+      // back to a fresh box so new PODs can queue and sync; previously
+      // encrypted items stay on disk untouched for support recovery.
+      final dir = await getApplicationDocumentsDirectory();
+      await Hive.initFlutter(dir.path);
+      box = await Hive.openBox('${boxName}_fallback');
+      _subscription = Connectivity().onConnectivityChanged.listen((
+        List<ConnectivityResult> results,
+      ) {
+        if (results.any((r) => r != ConnectivityResult.none)) {
+          syncPendingPods();
+        }
+      });
+    }
+  }
+
+  static Future<void> _initEncrypted() async {
     final dir = await getApplicationDocumentsDirectory();
     await Hive.initFlutter(dir.path);
 
@@ -155,6 +175,16 @@ class OfflineSyncService {
         // POD without its photo rather than silently dropping evidence.
       }
     }
+    // Dedupe: same rider + parcel + status already queued (double-tap,
+    // retry after lost response) must not create a second entry that
+    // later fails transition checks and sticks in the banner.
+    for (final existing in box.values.whereType<Map>()) {
+      if (existing['trackingNumber'] == stored['trackingNumber'] &&
+          existing['status'] == stored['status'] &&
+          (existing['owner_email'] ?? '') == (stored['owner_email'] ?? '')) {
+        return;
+      }
+    }
     await box.add(stored);
   }
 
@@ -183,10 +213,14 @@ class OfflineSyncService {
 
     _isSyncing = true;
     bool anySynced = false;
+    try {
     final keys = box.keys.toList();
 
     for (var key in keys) {
-      final payload = box.get(key) as Map<dynamic, dynamic>?;
+      final rawPayload = box.get(key);
+      final payload = rawPayload is Map
+          ? Map<dynamic, dynamic>.from(rawPayload)
+          : null;
       if (payload != null) {
         // Cross-driver guard: queued evidence belongs to the rider who
         // captured it. If a different rider is signed in on this phone,
@@ -226,7 +260,23 @@ class OfflineSyncService {
             continue;
           }
           if (payload['signature_base64'] != null) {
-            signatureBytes = base64Decode(payload['signature_base64']);
+            try {
+              signatureBytes = base64Decode(
+                payload['signature_base64'].toString(),
+              );
+            } catch (_) {
+              final updatedPayload = Map<String, dynamic>.from(payload);
+              updatedPayload['sync_attempts'] =
+                  ((payload['sync_attempts'] as num?)?.toInt() ?? 0) + 1;
+              updatedPayload['last_sync_error'] =
+                  'Stored signature is corrupted on this device. '
+                  'Please contact dispatch before discarding.';
+              updatedPayload['last_sync_attempt_at'] = DateTime.now()
+                  .toUtc()
+                  .toIso8601String();
+              await box.put(key, updatedPayload);
+              continue;
+            }
           }
 
           final res = await ApiService.updateStatusWithPod(
@@ -273,7 +323,9 @@ class OfflineSyncService {
         }
       }
     }
-    _isSyncing = false;
+    } finally {
+      _isSyncing = false;
+    }
     if (anySynced) {
       if (Get.isRegistered<ParcelController>()) {
         unawaited(Get.find<ParcelController>().fetchParcels());

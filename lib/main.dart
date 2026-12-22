@@ -17,8 +17,15 @@ import 'services/firebase_service.dart';
 /// 4. Permanent Auth Controller: Injects reactive identity and theme state into GetX dependency graph.
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await OfflineSyncService.init();
-  await FirebaseService.init();
+  // Startup must never brick on storage/Firebase errors: a rider with a
+  // corrupt queue box still needs to log in and work. OfflineSyncService
+  // falls back internally; Firebase is optional by design.
+  try {
+    await OfflineSyncService.init();
+  } catch (_) {}
+  try {
+    await FirebaseService.init();
+  } catch (_) {}
   Get.put(AuthController(), permanent: true);
   runApp(const CheetahDriverApp());
 }

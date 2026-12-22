@@ -32,6 +32,8 @@ class LocationService {
   static bool _isGpsDialogShowing = false;
   static bool _isPermissionDialogShowing = false;
   static bool _consentDeclinedThisSession = false;
+  static bool _consentDialogShowing = false;
+  static Timer? _heartbeatTimer;
   static String _activeToken = '';
   static DateTime? _lastSentAt;
 
@@ -39,6 +41,11 @@ class LocationService {
   static const Duration _minSendInterval = Duration(seconds: 20);
 
   static bool get isSharingActive => _sharingActive;
+
+  /// Keeps the sharing token current after password-change rotation.
+  static void updateToken(String token) {
+    if (_sharingActive && token.isNotEmpty) _activeToken = token;
+  }
 
   /// Single entry point used by the parcel/auth flow whenever the
   /// rider's manifest or session changes. Safe to call repeatedly.
@@ -72,6 +79,13 @@ class LocationService {
     _listenToGpsHardware();
     await _sendCurrentLocation();
     _startPositionStream();
+    // Heartbeat: a stationary rider produces no position-stream events
+    // (25m distance filter), so re-send every 60s to keep the customer
+    // map fresh instead of frozen-but-"live".
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (_sharingActive) _sendCurrentLocation();
+    });
   }
 
   /// Stops sharing (logout / session expiry). Sends `gps_enabled = 0`
@@ -86,6 +100,8 @@ class LocationService {
     final token = _activeToken;
     _sharingActive = false;
     _activeToken = '';
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
     _lastSentAt = null;
     await _positionSubscription?.cancel();
     _positionSubscription = null;
@@ -103,6 +119,8 @@ class LocationService {
   static Future<bool> _ensureConsent() async {
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(_consentPrefsKey) == true) return true;
+    if (_consentDialogShowing) return false;
+    _consentDialogShowing = true;
 
     final accepted = await Get.dialog<bool>(
       AlertDialog(
@@ -136,6 +154,7 @@ class LocationService {
       barrierDismissible: true,
     );
 
+    _consentDialogShowing = false;
     if (accepted == true) {
       await prefs.setBool(_consentPrefsKey, true);
       return true;
@@ -286,7 +305,7 @@ class LocationService {
         longitude: position.longitude,
         gpsEnabled: 1,
       );
-      _lastSentAt = now;
+      if (res['success'] == true) _lastSentAt = now;
       if (res['http_status'] == 401 &&
           Get.isRegistered<AuthController>()) {
         await Get.find<AuthController>().handleSessionExpired();

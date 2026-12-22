@@ -84,6 +84,33 @@ class PickingTab extends StatelessWidget {
     });
   }
 
+  Future<void> _confirmComplete(Map<String, dynamic> task) async {
+    final confirmed = await Get.dialog<bool>(
+      AlertDialog(
+        title: const Text('Complete pick task?'),
+        content: const Text(
+          'All items will be marked picked in full and the order moves '
+          'to Prepared. This cannot be undone from the app.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Get.back(result: true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.green,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Complete Task'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) _updateTask(task, 'Completed');
+  }
+
   void _updateTask(Map<String, dynamic> task, String status) {
     final id = int.tryParse(task['id'].toString());
     if (id == null) {
@@ -240,7 +267,7 @@ class PickingTab extends StatelessWidget {
             )
           else if (rawStatus == 'In Progress')
             ElevatedButton(
-              onPressed: () => _updateTask(task, 'Completed'),
+              onPressed: () => _confirmComplete(task),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.green,
                 foregroundColor: Colors.white,

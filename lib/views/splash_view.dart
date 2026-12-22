@@ -37,8 +37,13 @@ class _SplashViewState extends State<SplashView> with SingleTickerProviderStateM
 
   Future<void> _checkAuthentication() async {
     await Future.delayed(const Duration(milliseconds: 1200));
-    final token = await SessionStore.readToken();
-
+    String token = '';
+    try {
+      token = await SessionStore.readToken();
+    } catch (_) {
+      token = '';
+    }
+    if (!mounted) return;
     if (token.isNotEmpty) {
       Get.offAllNamed(AppRoutes.HOME);
     } else {

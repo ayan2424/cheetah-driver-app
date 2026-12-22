@@ -51,8 +51,17 @@ class AppConstants {
     defaultValue: 'Cheetah Courier',
   );
 
+  /// Country calling code (digits only, e.g. '92') used to turn local
+  /// receiver numbers (03xx…) into WhatsApp-ready international format.
+  /// Set with --dart-define=DEFAULT_COUNTRY_CODE=92. Empty = numbers
+  /// must already be stored in international format.
+  static const String defaultCountryCode = String.fromEnvironment(
+    'DEFAULT_COUNTRY_CODE',
+    defaultValue: '',
+  );
+
   /// Keep in sync with `version:` in pubspec.yaml.
-  static const String appVersion = '1.1.0';
+  static const String appVersion = '1.2.0';
 
   /// True only when a real HTTPS server was supplied via
   /// --dart-define=BASE_URL. Plain HTTP is rejected (except localhost for

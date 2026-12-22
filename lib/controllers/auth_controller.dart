@@ -8,6 +8,10 @@ import '../services/api_service.dart';
 import '../services/location_service.dart';
 import '../services/session_store.dart';
 import '../services/firebase_service.dart';
+import '../services/offline_sync_service.dart';
+import 'parcel_controller.dart';
+import 'picking_controller.dart';
+import 'wallet_controller.dart';
 import '../utils/constants.dart';
 
 /// [AuthController] manages authentication state, user identity observables, theme preferences,
@@ -41,6 +45,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   var isOffline = false.obs;
   var showReconnectedBanner = false.obs;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+  Timer? _refreshTimer;
 
   @override
   void onInit() {
@@ -48,6 +53,12 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _initConnectivityWatcher();
     loadUserSession();
+    // Assignment safety net: FCM is optional in white-label builds and
+    // several server assignment paths send no push, so poll the
+    // manifest/tasks every 90s while signed in.
+    _refreshTimer = Timer.periodic(const Duration(seconds: 90), (_) {
+      if (userToken.value.isNotEmpty) refreshRoleData();
+    });
   }
 
   void _initConnectivityWatcher() async {
@@ -79,6 +90,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
 
   @override
   void onClose() {
+    _refreshTimer?.cancel();
     _connectivitySub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.onClose();
@@ -102,10 +114,61 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       if (LocationService.isSharingActive) {
         LocationService.checkAndEnforceLocationState();
       }
+      if (userToken.value.isNotEmpty) refreshRoleData();
       if (themePreference.value == 'system') {
         _applyThemePreference('system');
       }
     }
+  }
+
+  /// Refreshes whichever role data is registered (parcels/wallet for
+  /// drivers, pick tasks for pickers). Used by polling, app resume,
+  /// FCM and the app-bar refresh button.
+  void refreshRoleData() {
+    if (userRole.value == 'picker') {
+      if (Get.isRegistered<PickingController>()) {
+        Get.find<PickingController>().fetchTasks();
+      }
+      return;
+    }
+    if (Get.isRegistered<ParcelController>()) {
+      Get.find<ParcelController>().fetchParcels();
+    }
+    if (Get.isRegistered<WalletController>()) {
+      Get.find<WalletController>().fetchWallet();
+    }
+  }
+
+  /// Wipes the previous rider's in-memory data so a shared phone never
+  /// shows their parcels, receiver details, COD cash or wallet to the
+  /// next rider (especially offline, where fresh fetch may fail).
+  void clearRoleData() {
+    if (Get.isRegistered<ParcelController>()) {
+      final c = Get.find<ParcelController>();
+      c.parcelsList.clear();
+      c.filteredParcels.clear();
+      c.searchQuery.value = '';
+      c.activeFilter.value = 'all';
+      c.searchController.clear();
+      c.stats.value = c.stats.value.copyWithZero();
+    }
+    if (Get.isRegistered<WalletController>()) {
+      final w = Get.find<WalletController>();
+      w.pendingBalance.value = 0;
+      w.totalEarned.value = 0;
+      w.totalPaid.value = 0;
+      w.history.clear();
+      w.loadError.value = '';
+      w.commissionRate.value = null;
+      w.currencyCode.value = '';
+    }
+    if (Get.isRegistered<PickingController>()) {
+      final t = Get.find<PickingController>();
+      t.tasks.clear();
+      t.loadError.value = '';
+    }
+    branchName.value = '';
+    branchCity.value = '';
   }
 
   /// Hydrates the reactive session from secure storage and cached preferences on cold start.
@@ -127,7 +190,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       // Auto-detect mobile device operating system locale on first cold boot
       final deviceLocale =
           WidgetsBinding.instance.platformDispatcher.locale.languageCode.toLowerCase();
-      const supported = ['en', 'sw', 'ur', 'ar', 'fr', 'es', 'de', 'tr', 'zh'];
+      const supported = ['en', 'sw', 'ur', 'ar', 'fr', 'es', 'de', 'tr', 'zh', 'hi', 'pt', 'ru', 'id', 'nl', 'ko', 'vi', 'ja', 'ro'];
       if (supported.contains(deviceLocale)) {
         selectedLanguage.value = deviceLocale;
       } else {
@@ -143,6 +206,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     if (userToken.value.isNotEmpty) {
       fetchUserProfile();
       FirebaseService.syncTokenWithBackend(userToken.value);
+      OfflineSyncService.syncPendingPods();
     }
   }
 
@@ -286,10 +350,14 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       userEmail.value = userEmailVal;
       userRole.value = role;
 
+      clearRoleData();
       fetchUserProfile();
       // Location sharing starts from the manifest, only while a parcel
       // is Out for Delivery — never unconditionally at login.
       FirebaseService.syncTokenWithBackend(token);
+      // Queued PODs from this rider's earlier session sync now, even
+      // though no connectivity-change event will fire.
+      OfflineSyncService.syncPendingPods();
 
       Get.offAllNamed(AppRoutes.HOME);
       Get.snackbar(
@@ -311,7 +379,18 @@ class AuthController extends GetxController with WidgetsBindingObserver {
 
   /// Initiates password reset dispatch flow for forgotten courier credentials.
   Future<void> requestPasswordReset(String email) async {
-    if (email.isEmpty || !email.contains('@')) {
+    final configError = AppConstants.serverConfigError;
+    if (configError != null) {
+      Get.snackbar(
+        'Server not configured',
+        configError,
+        snackPosition: SnackPosition.BOTTOM,
+        duration: const Duration(seconds: 6),
+      );
+      return;
+    }
+    if (email.isEmpty ||
+        !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
       Get.snackbar(
         'Error',
         'Please enter a valid email address',
@@ -366,6 +445,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   /// queued offline POD evidence (owned by the previous rider, guarded
   /// in OfflineSyncService) survive logout.
   Future<void> _clearSessionPrefs() async {
+    clearRoleData();
     final prefs = await SharedPreferences.getInstance();
     for (final key in [
       'user_name',
@@ -415,9 +495,14 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     );
     isLoading.value = false;
 
-    if (res['success'] == true && res['user'] != null) {
-      if (res['user']['profile_image'] != null) {
-        userAvatarUrl.value = res['user']['profile_image'];
+    if (res['http_status'] == 401) {
+      await handleSessionExpired();
+      return false;
+    }
+    if (res['success'] == true && res['user'] is Map) {
+      final profileImage = (res['user'] as Map)['profile_image'];
+      if (profileImage != null) {
+        userAvatarUrl.value = profileImage.toString();
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('user_avatar', userAvatarUrl.value);
       }
@@ -435,6 +520,35 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       );
       return false;
     }
+  }
+
+  /// Updates display name / phone via update_profile.php.
+  Future<bool> updateNamePhone(String name, String phone) async {
+    if (userToken.value.isEmpty) return false;
+    isLoading.value = true;
+    final res = await ApiService.updateProfile(
+      token: userToken.value,
+      name: name.trim(),
+      phone: phone.trim(),
+    );
+    isLoading.value = false;
+    if (res['http_status'] == 401) {
+      await handleSessionExpired();
+      return false;
+    }
+    if (res['success'] == true) {
+      userName.value = name.trim();
+      userPhone.value = phone.trim();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('user_name', userName.value);
+      await prefs.setString('user_phone', userPhone.value);
+      Get.snackbar('Profile Updated', 'Your details have been saved.',
+          snackPosition: SnackPosition.BOTTOM);
+      return true;
+    }
+    Get.snackbar('Update Failed', res['error'] ?? 'Could not update profile',
+        snackPosition: SnackPosition.BOTTOM);
+    return false;
   }
 
   /// Validates existing password and applies newly entered credential.
@@ -459,6 +573,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       if (newToken.isNotEmpty) {
         userToken.value = newToken;
         await SessionStore.writeToken(newToken);
+        // Live location must not keep sending the dead old token —
+        // its 401 would log the rider out mid-delivery.
+        LocationService.updateToken(newToken);
       }
       Get.snackbar(
         'Success',
@@ -466,6 +583,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
         snackPosition: SnackPosition.BOTTOM,
       );
       return true;
+    } else if (res['http_status'] == 401) {
+      await handleSessionExpired();
+      return false;
     } else {
       Get.snackbar(
         'Error',
