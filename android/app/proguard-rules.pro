@@ -36,3 +36,8 @@
 # Geolocator foreground service is started by class name from the
 # manifest / notification intent.
 -keep class com.baseflow.geolocator.** { *; }
+
+# Optional plugin dependencies reference classes that are not on the
+# release classpath (other platforms / optional integrations). R8
+# treats those as errors by default; they are not used at runtime.
+-dontwarn **
