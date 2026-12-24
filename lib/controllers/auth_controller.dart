@@ -172,7 +172,17 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   }
 
   /// Hydrates the reactive session from secure storage and cached preferences on cold start.
+  /// Never throws: a storage failure leaves the rider signed out on the
+  /// login screen instead of bricking startup.
   Future<void> loadUserSession() async {
+    try {
+      await _loadUserSession();
+    } catch (_) {
+      userToken.value = '';
+    }
+  }
+
+  Future<void> _loadUserSession() async {
     final prefs = await SharedPreferences.getInstance();
     userToken.value = await SessionStore.readToken();
     userName.value = prefs.getString('user_name') ?? 'Rider';
@@ -325,55 +335,80 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     }
 
     isLoading.value = true;
-    final res = await ApiService.login(email, password);
-    isLoading.value = false;
+    try {
+      final res = await ApiService.login(email, password);
 
-    final user = res['user'] is Map
-        ? Map<String, dynamic>.from(res['user'] as Map)
-        : const <String, dynamic>{};
-    final token = (res['token'] ?? res['api_token'] ?? '').toString();
-    final role = (user['role'] ?? '').toString();
-    if (res['success'] == true &&
-        token.isNotEmpty &&
-        (role == 'driver' || role == 'picker')) {
-      final name = user['name']?.toString() ?? 'Rider';
-      final userEmailVal = user['email']?.toString() ?? email;
+      final user = res['user'] is Map
+          ? Map<String, dynamic>.from(res['user'] as Map)
+          : const <String, dynamic>{};
+      final token = (res['token'] ?? res['api_token'] ?? '').toString();
+      final role = (user['role'] ?? '').toString();
+      if (res['success'] == true &&
+          token.isNotEmpty &&
+          (role == 'driver' || role == 'picker')) {
+        final name = user['name']?.toString() ?? 'Rider';
+        final userEmailVal = user['email']?.toString() ?? email;
 
-      final prefs = await SharedPreferences.getInstance();
-      await SessionStore.writeToken(token);
-      await prefs.setString('user_name', name);
-      await prefs.setString('user_email', userEmailVal);
-      await prefs.setString('user_role', role);
+        // Secure storage can fail (e.g. unsigned iOS simulator build
+        // without Keychain entitlement). That must never kill login
+        // silently: keep the session in memory only — never downgrade
+        // the token to plaintext — and warn the rider below.
+        final persisted = await SessionStore.writeToken(token);
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('user_name', name);
+          await prefs.setString('user_email', userEmailVal);
+          await prefs.setString('user_role', role);
+        } catch (_) {
+          // Cached profile fields are a convenience only; the live
+          // session below does not depend on them.
+        }
 
-      userToken.value = token;
-      userName.value = name;
-      userEmail.value = userEmailVal;
-      userRole.value = role;
+        userToken.value = token;
+        userName.value = name;
+        userEmail.value = userEmailVal;
+        userRole.value = role;
 
-      clearRoleData();
-      fetchUserProfile();
-      // Location sharing starts from the manifest, only while a parcel
-      // is Out for Delivery — never unconditionally at login.
-      FirebaseService.syncTokenWithBackend(token);
-      // Queued PODs from this rider's earlier session sync now, even
-      // though no connectivity-change event will fire.
-      OfflineSyncService.syncPendingPods();
+        clearRoleData();
+        fetchUserProfile();
+        // Location sharing starts from the manifest, only while a parcel
+        // is Out for Delivery — never unconditionally at login.
+        FirebaseService.syncTokenWithBackend(token);
+        // Queued PODs from this rider's earlier session sync now, even
+        // though no connectivity-change event will fire.
+        OfflineSyncService.syncPendingPods();
 
-      Get.offAllNamed(AppRoutes.HOME);
-      Get.snackbar(
-        'Success',
-        'Welcome back, $name!',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-    } else {
+        Get.offAllNamed(AppRoutes.HOME);
+        Get.snackbar(
+          'Success',
+          persisted
+              ? 'Welcome back, $name!'
+              : 'Welcome back, $name! Your session could not be saved '
+                    'securely on this device, so you will need to sign '
+                    'in again after closing the app.',
+          snackPosition: SnackPosition.BOTTOM,
+          duration: Duration(seconds: persisted ? 3 : 6),
+        );
+      } else {
+        Get.snackbar(
+          'Login Failed',
+          res['success'] == true
+              ? 'This account cannot use the driver app. '
+                    'Please use a driver or picker account.'
+              : (res['error'] ?? 'Invalid credentials'),
+          snackPosition: SnackPosition.BOTTOM,
+        );
+      }
+    } catch (_) {
+      // No login step may fail silently — the rider always gets a
+      // clear message instead of a dead Sign In button.
       Get.snackbar(
         'Login Failed',
-        res['success'] == true
-            ? 'This account cannot use the driver app. '
-                  'Please use a driver or picker account.'
-            : (res['error'] ?? 'Invalid credentials'),
+        'Something went wrong while signing in. Please try again.',
         snackPosition: SnackPosition.BOTTOM,
       );
+    } finally {
+      isLoading.value = false;
     }
   }
 
@@ -427,7 +462,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
 
   /// Terminates active session, shuts down background telemetry, revokes server token, and flushes local credentials.
   Future<void> logout() async {
-    await LocationService.stopLiveLocationTracking();
+    try {
+      await LocationService.stopLiveLocationTracking();
+    } catch (_) {}
     final token = userToken.value;
     if (token.isNotEmpty) {
       try {
@@ -436,7 +473,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
         await ApiService.logout(token);
       } catch (_) {}
     }
-    await FirebaseService.onLogout();
+    try {
+      await FirebaseService.onLogout();
+    } catch (_) {}
     await _clearSessionPrefs();
     Get.offAllNamed(AppRoutes.LOGIN);
   }
@@ -446,17 +485,22 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   /// in OfflineSyncService) survive logout.
   Future<void> _clearSessionPrefs() async {
     clearRoleData();
-    final prefs = await SharedPreferences.getInstance();
-    for (final key in [
-      'user_name',
-      'user_email',
-      'user_phone',
-      'user_role',
-      'user_avatar',
-      'branch_name',
-      'branch_city',
-    ]) {
-      await prefs.remove(key);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final key in [
+        'user_name',
+        'user_email',
+        'user_phone',
+        'user_role',
+        'user_avatar',
+        'branch_name',
+        'branch_city',
+      ]) {
+        await prefs.remove(key);
+      }
+    } catch (_) {
+      // In-memory identity below is cleared regardless, so logout
+      // always finishes even if local storage is unreachable.
     }
     await SessionStore.clearToken();
     userToken.value = '';
@@ -572,6 +616,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
       final newToken = (res['token'] ?? res['api_token'] ?? '').toString();
       if (newToken.isNotEmpty) {
         userToken.value = newToken;
+        // If secure storage is unavailable the new token lives in
+        // memory only; the rider signs in again after closing the app
+        // instead of the change failing silently.
         await SessionStore.writeToken(newToken);
         // Live location must not keep sending the dead old token —
         // its 401 would log the rider out mid-delivery.
