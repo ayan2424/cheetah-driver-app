@@ -522,6 +522,69 @@ class ApiService {
       return {
         'success': false,
         'error': 'Failed to update WMS task status. Please retry.',
+        'retryable': true,
+        'network_error': true,
+      };
+    }
+  }
+
+  /// Records one line item's picked quantity via `wms_pick_item.php`.
+  ///
+  /// Item-level picking contract:
+  /// - `quantity_picked` may be less than required only with a
+  ///   `short_reason` (item_missing / damaged / wrong_location /
+  ///   insufficient_stock); the server then marks the item
+  ///   `Short Picked`, otherwise `Picked`.
+  /// - `scanned_code`, when sent, must match the item barcode/SKU or
+  ///   its shelf/bin code; the server rejects a mismatch with
+  ///   `error_code: wrong_scan`.
+  /// - `client_event_id` makes an offline retry idempotent: if the
+  ///   first response was lost, resending the same event must not
+  ///   record the pick twice.
+  /// - Success returns the updated `item` and `task_progress`.
+  ///
+  /// Network/timeout failures carry `network_error: true` and
+  /// `retryable: true` (no `http_status`) so the controller can put
+  /// the pick in the encrypted offline queue instead of losing it.
+  static Future<Map<String, dynamic>> pickItem({
+    required String token,
+    required int taskId,
+    required int itemId,
+    required int quantityPicked,
+    String? shortReason,
+    String? scannedCode,
+    String? clientEventId,
+  }) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('${AppConstants.pickerApiUrl}wms_pick_item.php'),
+            headers: {
+              ..._authHeaders(token),
+              'Content-Type': 'application/json',
+            },
+            body: json.encode({
+              'task_id': taskId,
+              'item_id': itemId,
+              'quantity_picked': quantityPicked,
+              if (shortReason != null && shortReason.isNotEmpty)
+                'short_reason': shortReason,
+              if (scannedCode != null && scannedCode.isNotEmpty)
+                'scanned_code': scannedCode,
+              if (clientEventId != null && clientEventId.isNotEmpty)
+                'client_event_id': clientEventId,
+            }),
+          )
+          .timeout(_requestTimeout);
+      return _decodeResponse(response);
+    } catch (_) {
+      return {
+        'success': false,
+        'error':
+            'Could not reach the server. The pick will be saved '
+            'offline and synced when internet returns.',
+        'retryable': true,
+        'network_error': true,
       };
     }
   }

@@ -64,6 +64,8 @@ Flutter driver & picker companion for Cheetah Courier (Enterprise & Lite): ePOD 
   <li><strong>Pick Task Queue:</strong> Warehouse pick tasks assigned from the Cheetah WMS.</li>
   <li><strong>Item Guidance:</strong> Every line item with SKU, barcode, quantity and Zone/Aisle/Shelf/Bin location label.</li>
   <li><strong>Camera Barcode & QR Scanner:</strong> Fast SKU scanning with flashlight toggle.</li>
+  <li><strong>Item-Level Picking:</strong> Confirm every line item on its own with its picked quantity — scan the product barcode, SKU or shelf/bin code to verify you are at the right item (a wrong scan is rejected), or confirm manually. Picking less than required asks for a short-pick reason (item missing, damaged, wrong location, not enough stock), task progress (e.g. 3/7 items) is always visible, and a task can only be completed once every item is picked or short-picked.</li>
+  <li><strong>Offline Picks:</strong> Picks confirmed without internet are kept in the same AES-256 encrypted on-device queue, shown as sync-pending, and sync automatically when connectivity returns.</li>
   <li><strong>Pick Progress:</strong> Mark tasks In Progress / Completed; completed picks update the sales order in Cheetah WMS.</li>
 </ul>
 
@@ -125,6 +127,7 @@ Flutter driver & picker companion for Cheetah Courier (Enterprise & Lite): ePOD 
 • Automatic assignment refresh even without push notifications
 • Camera barcode & QR scanner for parcel labels and warehouse SKUs
 • Warehouse pick tasks with SKU/barcode/quantity and Zone/Aisle/Shelf/Bin labels (Enterprise edition)
+• Item-level picking: per-item quantity confirmation, scan-to-verify (product/SKU/shelf/bin), short-pick reasons, task progress, offline pick queue with auto-sync
 • One-tap Google Maps directions, phone calls and WhatsApp chat
 • Official Postman collection for the driver/picker API included
 • Secure token storage (Android Keystore / iOS Keychain), driver data isolation, clean logout

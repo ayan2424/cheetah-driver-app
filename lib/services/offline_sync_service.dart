@@ -10,6 +10,8 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../controllers/parcel_controller.dart';
+import '../controllers/picking_controller.dart';
+import '../utils/pick_item_logic.dart';
 import '../controllers/wallet_controller.dart';
 import 'api_service.dart';
 import 'session_store.dart';
@@ -35,6 +37,11 @@ class QueuedPodItem {
   int get syncAttempts => (payload['sync_attempts'] as num?)?.toInt() ?? 0;
   String? get lastSyncError => payload['last_sync_error']?.toString();
 
+  /// Queue entry kind: 'pick_item' for an offline warehouse pick,
+  /// anything else (including legacy entries with no type) is a POD.
+  String get type => (payload['type'] ?? 'pod').toString();
+  bool get isPickItem => isQueuedPick(payload);
+
   /// True once the item exhausted its automatic retries (or is corrupt)
   /// and is waiting for the rider/dispatch to act. It is never deleted
   /// automatically.
@@ -42,7 +49,9 @@ class QueuedPodItem {
 }
 
 /// [OfflineSyncService] manages offline-first Proof of Delivery (POD)
-/// capture and synchronization.
+/// capture and warehouse item picks, and their synchronization.
+/// Both kinds share the one encrypted queue, told apart by the
+/// payload `type` field ('pick_item'; legacy POD entries have none).
 ///
 /// Security rules (audit C-1/C-5/C-8, M-3/M-5):
 /// 1. Queued payloads (OTP, signature, GPS, receiver, cash) are ONLY
@@ -142,7 +151,7 @@ class OfflineSyncService {
       _box = null;
       _queueUnavailableReason =
           'Secure offline storage is unavailable on this device. '
-          'Deliveries captured offline are kept in app memory only — '
+          'Work captured offline is kept in app memory only — '
           'sync them before closing the app and contact dispatch.';
     }
     _subscription ??= Connectivity().onConnectivityChanged.listen((
@@ -220,6 +229,21 @@ class OfflineSyncService {
 
   static bool _isDuplicate(Map<dynamic, dynamic> candidate) {
     bool sameItem(Map<dynamic, dynamic> existing) {
+      if (isQueuedPick(candidate)) {
+        // One queued pick per task item per picker: a double-tap or a
+        // retry after a lost response must not queue the pick twice.
+        if (!isQueuedPick(existing)) return false;
+        final eventId = candidate['client_event_id']?.toString();
+        if (eventId != null &&
+            eventId.isNotEmpty &&
+            existing['client_event_id']?.toString() == eventId) {
+          return true;
+        }
+        return existing['task_id'] == candidate['task_id'] &&
+            existing['item_id'] == candidate['item_id'] &&
+            (existing['owner_email'] ?? '') == (candidate['owner_email'] ?? '');
+      }
+      if (isQueuedPick(existing)) return false;
       final candidateId = candidate['client_request_id']?.toString();
       if (candidateId != null && candidateId.isNotEmpty) {
         return existing['client_request_id']?.toString() == candidateId;
@@ -263,7 +287,7 @@ class OfflineSyncService {
   /// unavailable — never throws (audit C-8). The banner must pass the
   /// signed-in rider's email so another rider's items/errors are
   /// never shown or discarded (audit C-2).
-  static List<QueuedPodItem> queuedItems({String? ownerEmail}) {
+  static List<QueuedPodItem> queuedItems({String? ownerEmail, String? type}) {
     final items = <QueuedPodItem>[];
     final box = _box;
     if (box != null) {
@@ -289,10 +313,16 @@ class OfflineSyncService {
         ),
       );
     }
-    if (ownerEmail == null) return items;
-    final owner = ownerEmail.trim().toLowerCase();
-    return items
-        .where((i) => i.ownerEmail.isEmpty || i.ownerEmail == owner)
+    var result = items;
+    if (type != null) {
+      result = result.where((i) => i.type == type).toList();
+    }
+    if (ownerEmail == null) return result;
+    // Ownership rule (audit C-2 + item picking): another account's
+    // entries are never shown; an ownerless pick is corrupt and is
+    // shown to nobody, while legacy ownerless PODs keep working.
+    return result
+        .where((i) => queuedEntryBelongsTo(i.payload, ownerEmail))
         .toList();
   }
 
@@ -302,7 +332,17 @@ class OfflineSyncService {
   /// Persists an offline POD to the encrypted queue. If the encrypted
   /// box is unavailable the item is held in memory only and the rider
   /// is warned — it is NEVER written to a plaintext box (audit C-1).
-  static Future<void> savePodToQueue(Map<String, dynamic> payload) async {
+  static Future<void> savePodToQueue(Map<String, dynamic> payload) =>
+      _saveToQueue(payload);
+
+  /// Persists an offline item pick to the same encrypted queue
+  /// (payload `type: pick_item`, with the picker's `owner_email` and
+  /// a unique `client_event_id`). Same rules as PODs: encrypted box
+  /// or memory only, never plaintext (audit C-1).
+  static Future<void> savePickToQueue(Map<String, dynamic> payload) =>
+      _saveToQueue(payload);
+
+  static Future<void> _saveToQueue(Map<String, dynamic> payload) async {
     await init();
     if (_box == null) {
       // Secure storage may have recovered since startup: retry the
@@ -368,14 +408,18 @@ class OfflineSyncService {
     _memoryQueue.add(stored);
     _queueUnavailableReason ??=
         'Secure offline storage is unavailable on this device. '
-        'Deliveries captured offline are kept in app memory only — '
+        'Work captured offline is kept in app memory only — '
         'sync them before closing the app and contact dispatch.';
     _notifyQueueChanged();
     Get.snackbar(
       'Secure storage unavailable',
-      'This delivery is kept in app memory only and will be lost if '
-          'the app closes before it syncs. Please reconnect and sync '
-          'now, or contact dispatch.',
+      isQueuedPick(stored)
+          ? 'This pick is kept in app memory only and will be lost if '
+                'the app closes before it syncs. Please reconnect and '
+                'sync now, or contact dispatch.'
+          : 'This delivery is kept in app memory only and will be lost if '
+                'the app closes before it syncs. Please reconnect and sync '
+                'now, or contact dispatch.',
       snackPosition: SnackPosition.BOTTOM,
       duration: const Duration(seconds: 8),
     );
@@ -387,13 +431,8 @@ class OfflineSyncService {
   /// Returns true when an item was removed.
   static Future<bool> discardItem(dynamic key) async {
     final session = await _resolveSession();
-    bool ownerAllowed(Map<dynamic, dynamic> payload) {
-      final owner = (payload['owner_email'] ?? '')
-          .toString()
-          .trim()
-          .toLowerCase();
-      return owner.isEmpty || owner == session.email;
-    }
+    bool ownerAllowed(Map<dynamic, dynamic> payload) =>
+        queuedEntryBelongsTo(payload, session.email);
 
     if (key is String && key.startsWith('memory:')) {
       final id = int.tryParse(key.substring('memory:'.length));
@@ -514,12 +553,14 @@ class OfflineSyncService {
     if (session.token.isEmpty) return;
 
     var anySynced = false;
+    var anyPickSynced = false;
     var changed = false;
     for (final item in queuedItems()) {
       final payload = item.payload;
-      // Cross-driver guard: queued evidence belongs to the rider who
-      // captured it. Leave another rider's item queued for its owner.
-      if (item.ownerEmail.isNotEmpty && item.ownerEmail != session.email) {
+      // Cross-account guard: a queued POD/pick belongs to the rider
+      // or picker who captured it. Leave another account's item
+      // queued for its owner; never sync it under this session.
+      if (!queuedEntryBelongsTo(payload, session.email)) {
         continue;
       }
       if (item.isFailed) continue;
@@ -532,9 +573,17 @@ class OfflineSyncService {
 
       final outcome = await _attemptUpload(item, session.token);
       changed = true;
-      if (outcome == _UploadOutcome.synced) anySynced = true;
+      if (outcome == _UploadOutcome.synced) {
+        anySynced = true;
+        if (item.isPickItem) anyPickSynced = true;
+      }
     }
     if (changed) _notifyQueueChanged();
+    if (anyPickSynced && Get.isRegistered<PickingController>()) {
+      // Server now has the queued picks: refresh tasks/progress so
+      // the picker sees confirmed state instead of "sync pending".
+      unawaited(Get.find<PickingController>().fetchTasks());
+    }
     if (anySynced) {
       if (Get.isRegistered<ParcelController>()) {
         unawaited(Get.find<ParcelController>().fetchParcels());
@@ -549,6 +598,7 @@ class OfflineSyncService {
     QueuedPodItem item,
     String token,
   ) async {
+    if (item.isPickItem) return _attemptPickUpload(item, token);
     final payload = item.payload;
     try {
       // Coerce/validate required fields: a corrupt item (wrong types
@@ -657,6 +707,93 @@ class OfflineSyncService {
       await _recordFailure(
         item,
         'Sync failed on this device (${e.runtimeType}). '
+        'It will retry automatically; contact dispatch if it '
+        'keeps failing.',
+      );
+      return _UploadOutcome.failed;
+    }
+  }
+
+  /// Uploads one queued item pick with its original
+  /// `client_event_id`, so a retry after a lost response is
+  /// idempotent on the server. A definitive server rejection
+  /// (wrong scan, unresolved/invalid pick — any 4xx except
+  /// 408/429) parks the entry in `failed` for the picker to see
+  /// and discard/re-pick; it is never retried in a loop and never
+  /// silently dropped.
+  static Future<_UploadOutcome> _attemptPickUpload(
+    QueuedPodItem item,
+    String token,
+  ) async {
+    final payload = item.payload;
+    try {
+      final taskId = pickInt(payload['task_id']);
+      final itemId = pickInt(payload['item_id']);
+      final quantityToPick = pickInt(payload['quantity_to_pick']);
+      final quantityPicked = pickInt(payload['quantity_picked']);
+      final shortReason = payload['short_reason']?.toString();
+      if (taskId <= 0 ||
+          itemId <= 0 ||
+          validatePick(
+                quantityToPick: quantityToPick,
+                quantityPicked: quantityPicked,
+                shortReason: shortReason,
+              ) !=
+              null) {
+        await _recordFailure(
+          item,
+          'This queued pick is corrupted on the device and cannot '
+          'be sent. Please contact dispatch before discarding.',
+          permanent: true,
+        );
+        return _UploadOutcome.failed;
+      }
+
+      final res = await ApiService.pickItem(
+        token: token,
+        taskId: taskId,
+        itemId: itemId,
+        quantityPicked: quantityPicked,
+        shortReason: shortReason,
+        scannedCode: payload['scanned_code']?.toString(),
+        clientEventId: payload['client_event_id']?.toString(),
+      );
+
+      if (res['success'] == true) {
+        await _remove(item.key);
+        return _UploadOutcome.synced;
+      }
+
+      if (res['http_status'] == 401) {
+        // Session died, not the pick: keep it ready for the same
+        // picker's next login without burning retry attempts.
+        final updated = Map<String, dynamic>.from(payload);
+        updated['last_sync_error'] =
+            'Session expired. Sign in again to sync this pick.';
+        updated['last_sync_attempt_at'] = DateTime.now()
+            .toUtc()
+            .toIso8601String();
+        updated.remove('next_retry_at');
+        await _persist(item.key, updated);
+        return _UploadOutcome.failed;
+      }
+
+      final httpStatus = pickInt(res['http_status']);
+      final definitiveRejection =
+          httpStatus >= 400 &&
+          httpStatus < 500 &&
+          httpStatus != 408 &&
+          httpStatus != 429;
+      await _recordFailure(
+        item,
+        (res['error'] ?? 'The server rejected this pick.').toString(),
+        permanent: definitiveRejection,
+      );
+      return _UploadOutcome.failed;
+    } catch (e) {
+      await _recordFailure(
+        item,
+        'Pick sync failed on this device (${e.runtimeType}). '
         'It will retry automatically; contact dispatch if it '
         'keeps failing.',
       );

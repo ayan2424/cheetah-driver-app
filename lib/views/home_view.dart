@@ -178,8 +178,12 @@ class HomeView extends StatelessWidget {
                       // and only they can be discarded. The service
                       // applies the same email match as its sync guard
                       // and re-checks ownership inside discardItem.
+                      // POD entries only: queued warehouse picks have
+                      // their own banner/count in the Picking tab, so
+                      // they must not inflate the deliveries banner.
                       final items = OfflineSyncService.queuedItems(
                         ownerEmail: authController.userEmail.value,
+                        type: 'pod',
                       );
                       final count = items.length;
                       final unavailableReason =

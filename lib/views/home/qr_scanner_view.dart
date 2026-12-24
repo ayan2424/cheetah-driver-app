@@ -13,7 +13,16 @@ import '../../utils/constants.dart';
 /// - Flashlight/Torch toggle for low-light cargo trucks and warehouse basements.
 /// - Visual viewfinder overlay with high-visibility target reticle.
 class QrScannerView extends StatefulWidget {
-  const QrScannerView({super.key});
+  /// English source strings, localized inside the view. Defaults keep
+  /// the parcel AWB wording; item picking passes its own title/hint.
+  final String title;
+  final String hint;
+
+  const QrScannerView({
+    super.key,
+    this.title = 'Scan AWB Barcode',
+    this.hint = 'Align AWB Barcode or QR Code within frame',
+  });
 
   @override
   State<QrScannerView> createState() => _QrScannerViewState();
@@ -40,7 +49,7 @@ class _QrScannerViewState extends State<QrScannerView> {
       backgroundColor: Colors.black,
       appBar: AppBar(
         title: Text(
-          'Scan AWB Barcode'.localize(lang),
+          widget.title.localize(lang),
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
         ),
         backgroundColor: Colors.black,
@@ -184,7 +193,10 @@ class _QrScannerViewState extends State<QrScannerView> {
             right: 20,
             child: Center(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.black.withValues(alpha: 0.75),
                   borderRadius: BorderRadius.circular(30),
@@ -193,13 +205,21 @@ class _QrScannerViewState extends State<QrScannerView> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.qr_code_scanner, color: AppColors.primary, size: 20),
+                    const Icon(
+                      Icons.qr_code_scanner,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
                     const SizedBox(width: 10),
                     Flexible(
                       child: Text(
-                        'Align AWB Barcode or QR Code within frame'.localize(lang),
+                        widget.hint.localize(lang),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
