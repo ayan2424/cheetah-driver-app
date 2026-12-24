@@ -31,24 +31,84 @@ class LocationService {
   static bool _isSendingLocation = false;
   static bool _isGpsDialogShowing = false;
   static bool _isPermissionDialogShowing = false;
-  static bool _consentDeclinedThisSession = false;
   static bool _consentDialogShowing = false;
   static Timer? _heartbeatTimer;
   static String _activeToken = '';
   static DateTime? _lastSentAt;
 
-  static const String _consentPrefsKey = 'location_sharing_consent_v1';
+  /// Generation guard (audit C-7): bumped on every stop/logout. A
+  /// start that was awaiting consent/permission while logout ran
+  /// sees a stale generation and must not begin sharing with the
+  /// old rider's token.
+  static int _generation = 0;
+
+  /// In-flight start, so concurrent calls (90s poll + resume +
+  /// fetch) join one start instead of opening two streams/dialogs.
+  static Future<void>? _starting;
+
+  /// Rider who declined consent this session (rider-level, not
+  /// device-level: the next rider on this phone still gets the
+  /// disclosure). Cleared on logout.
+  static String _declinedOwnerEmail = '';
+
+  /// Legacy device-level consent key. Ignored on purpose: it cannot
+  /// prove WHICH rider consented, so every rider sees the disclosure
+  /// once under their own per-rider key.
+  static const String _legacyConsentPrefsKey = 'location_sharing_consent_v1';
   static const Duration _minSendInterval = Duration(seconds: 20);
+
+  static String _consentPrefsKeyFor(String email) =>
+      'location_sharing_consent_v2_$email';
+
+  static String _currentRiderEmail() {
+    if (Get.isRegistered<AuthController>()) {
+      return Get.find<AuthController>().userEmail.value.trim().toLowerCase();
+    }
+    return '';
+  }
 
   static bool get isSharingActive => _sharingActive;
 
   /// Keeps the sharing token current after password-change rotation.
   static void updateToken(String token) {
-    if (_sharingActive && token.isNotEmpty) _activeToken = token;
+    if ((_sharingActive || _starting != null) && token.isNotEmpty) {
+      _activeToken = token;
+    }
+  }
+
+  /// Whether the signed-in rider has consented to live-location
+  /// sharing. For the Profile settings toggle.
+  static Future<bool> hasConsent() async {
+    final email = _currentRiderEmail();
+    if (email.isEmpty) return false;
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_consentPrefsKeyFor(email)) == true;
+  }
+
+  /// Settings toggle handler: grant or revoke this rider's consent.
+  /// Revoking stops sharing immediately (with the gps_enabled=0
+  /// ping) and prevents re-asking until the rider turns it back on
+  /// or signs in again. Granting persists consent; sharing itself
+  /// resumes on the next manifest refresh while Out for Delivery.
+  static Future<void> setSharingConsent(bool enabled) async {
+    final email = _currentRiderEmail();
+    if (email.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (enabled) {
+      await prefs.setBool(_consentPrefsKeyFor(email), true);
+      if (_declinedOwnerEmail == email) _declinedOwnerEmail = '';
+    } else {
+      await prefs.remove(_consentPrefsKeyFor(email));
+      _declinedOwnerEmail = email;
+      await _stopSharing();
+    }
   }
 
   /// Single entry point used by the parcel/auth flow whenever the
-  /// rider's manifest or session changes. Safe to call repeatedly.
+  /// rider's manifest or session changes. Safe to call repeatedly
+  /// and concurrently: concurrent starts join one in-flight start,
+  /// and a stop/logout during the consent/permission awaits cancels
+  /// the pending start via the generation guard (audit C-7).
   static Future<void> updateSharingState({
     required bool hasOutForDelivery,
     required String token,
@@ -60,31 +120,61 @@ class LocationService {
     }
     _activeToken = token;
     if (_sharingActive) return;
-    if (_consentDeclinedThisSession) {
-      _activeToken = '';
+    final inFlight = _starting;
+    if (inFlight != null) return inFlight;
+    final generation = _generation;
+    final start = _startSharing(generation);
+    _starting = start;
+    try {
+      await start;
+    } finally {
+      if (identical(_starting, start)) _starting = null;
+    }
+  }
+
+  static Future<void> _startSharing(int generation) async {
+    bool isCurrent() => generation == _generation && _activeToken.isNotEmpty;
+
+    if (_declinedOwnerEmail.isNotEmpty &&
+        _declinedOwnerEmail == _currentRiderEmail()) {
+      if (isCurrent()) _activeToken = '';
       return;
     }
     if (!await _ensureConsent()) {
-      _activeToken = '';
+      if (isCurrent()) _activeToken = '';
       return;
     }
+    if (!isCurrent()) return;
     if (!await checkAndEnforceLocationState()) {
       // GPS/permission problem: the rider saw a dismissible notice.
       // Sharing stays off until the next manifest refresh retries.
-      await _sendGpsOffStatus(token);
-      _activeToken = '';
+      if (isCurrent()) {
+        await _sendGpsOffStatus(_activeToken);
+        _activeToken = '';
+      }
       return;
     }
+    if (!isCurrent()) return;
     _sharingActive = true;
-    _listenToGpsHardware();
-    await _sendCurrentLocation();
-    _startPositionStream();
+    _listenToGpsHardware(generation);
+    await _sendCurrentLocation(generation);
+    if (!isCurrent()) {
+      // Logout/stop raced the first fix: tear down anything this
+      // start created so no stream outlives the session.
+      _sharingActive = false;
+      await _serviceStatusSubscription?.cancel();
+      _serviceStatusSubscription = null;
+      return;
+    }
+    _startPositionStream(generation);
     // Heartbeat: a stationary rider produces no position-stream events
     // (25m distance filter), so re-send every 60s to keep the customer
     // map fresh instead of frozen-but-"live".
     _heartbeatTimer?.cancel();
     _heartbeatTimer = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (_sharingActive) _sendCurrentLocation();
+      if (_sharingActive && generation == _generation) {
+        _sendCurrentLocation(generation);
+      }
     });
   }
 
@@ -92,10 +182,13 @@ class LocationService {
   /// first when a session token is still available.
   static Future<void> stopLiveLocationTracking() async {
     await _stopSharing();
-    _consentDeclinedThisSession = false;
+    _declinedOwnerEmail = '';
   }
 
   static Future<void> _stopSharing() async {
+    // Invalidate any in-flight start FIRST, synchronously, so it
+    // cannot resurrect sharing after this stop completes.
+    _generation++;
     final wasActive = _sharingActive;
     final token = _activeToken;
     _sharingActive = false;
@@ -117,16 +210,21 @@ class LocationService {
   /// Play Store / App Store require for background location. The rider
   /// can decline; the customer map then simply shows no live position.
   static Future<bool> _ensureConsent() async {
+    final email = _currentRiderEmail();
     final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool(_consentPrefsKey) == true) return true;
+    // Drop the legacy device-level flag: it does not identify which
+    // rider consented (audit C-7).
+    await prefs.remove(_legacyConsentPrefsKey);
+    if (email.isNotEmpty && prefs.getBool(_consentPrefsKeyFor(email)) == true) {
+      return true;
+    }
     if (_consentDialogShowing) return false;
     _consentDialogShowing = true;
+    final generationAtDialog = _generation;
 
     final accepted = await Get.dialog<bool>(
       AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: const Text('Share live location during delivery?'),
         content: Text(
           'While a parcel is Out for Delivery, ${AppConstants.companyName} '
@@ -155,28 +253,34 @@ class LocationService {
     );
 
     _consentDialogShowing = false;
+    if (generationAtDialog != _generation) {
+      // Logout/stop dismissed the disclosure: that is not a decline
+      // by this rider, and must not block their next session.
+      return false;
+    }
     if (accepted == true) {
-      await prefs.setBool(_consentPrefsKey, true);
+      if (email.isNotEmpty) {
+        await prefs.setBool(_consentPrefsKeyFor(email), true);
+      }
       return true;
     }
-    _consentDeclinedThisSession = true;
+    _declinedOwnerEmail = email;
     Get.snackbar(
       'Live location off',
       'Customers will not see your live position on the map. '
-          'You can enable sharing by restarting the app and accepting '
-          'the location notice.',
+          'You can enable sharing later from Profile settings.',
       snackPosition: SnackPosition.BOTTOM,
       duration: const Duration(seconds: 5),
     );
     return false;
   }
 
-  static void _listenToGpsHardware() {
+  static void _listenToGpsHardware(int generation) {
     _serviceStatusSubscription?.cancel();
     _serviceStatusSubscription = Geolocator.getServiceStatusStream().listen((
       ServiceStatus status,
     ) {
-      if (!_sharingActive) return;
+      if (!_sharingActive || generation != _generation) return;
       if (status == ServiceStatus.disabled) {
         _sendGpsOffStatus(_activeToken);
         _showGpsOffDialog();
@@ -185,7 +289,7 @@ class LocationService {
           Get.back();
           _isGpsDialogShowing = false;
         }
-        _sendCurrentLocation();
+        _sendCurrentLocation(generation);
       }
     });
   }
@@ -258,38 +362,43 @@ class LocationService {
     );
   }
 
-  static void _startPositionStream() {
+  static void _startPositionStream(int generation) {
     _positionSubscription?.cancel();
     _positionSubscription =
         Geolocator.getPositionStream(
           locationSettings: _locationSettings(),
         ).listen(
-          (position) => _sendPosition(position),
+          (position) => _sendPosition(position, generation),
           onError: (Object e) {
             if (kDebugMode) print('Location stream error: $e');
           },
         );
   }
 
-  static Future<void> _sendCurrentLocation() async {
+  static Future<void> _sendCurrentLocation(int generation) async {
     try {
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
         timeLimit: const Duration(seconds: 8),
       );
-      await _sendPosition(position, force: true);
+      await _sendPosition(position, generation, force: true);
     } catch (e) {
       if (kDebugMode) print('Could not sample current location: $e');
     }
   }
 
   static Future<void> _sendPosition(
-    Position position, {
+    Position position,
+    int generation, {
     bool force = false,
   }) async {
-    if (!_sharingActive || _activeToken.isEmpty || _isSendingLocation) {
+    if (!_sharingActive ||
+        generation != _generation ||
+        _activeToken.isEmpty ||
+        _isSendingLocation) {
       return;
     }
+    final token = _activeToken;
     if (position.latitude == 0 && position.longitude == 0) return;
     final now = DateTime.now();
     if (!force &&
@@ -300,13 +409,16 @@ class LocationService {
     _isSendingLocation = true;
     try {
       final res = await ApiService.updateLocation(
-        token: _activeToken,
+        token: token,
         latitude: position.latitude,
         longitude: position.longitude,
         gpsEnabled: 1,
       );
       if (res['success'] == true) _lastSentAt = now;
+      // A 401 for a PREVIOUS rider's token must never log out the
+      // rider who signed in after them.
       if (res['http_status'] == 401 &&
+          generation == _generation &&
           Get.isRegistered<AuthController>()) {
         await Get.find<AuthController>().handleSessionExpired();
       }
@@ -329,12 +441,15 @@ class LocationService {
   }
 
   static void _dismissDialogs() {
-    if ((_isGpsDialogShowing || _isPermissionDialogShowing) &&
+    if ((_isGpsDialogShowing ||
+            _isPermissionDialogShowing ||
+            _consentDialogShowing) &&
         Get.isDialogOpen == true) {
       Get.back();
     }
     _isGpsDialogShowing = false;
     _isPermissionDialogShowing = false;
+    _consentDialogShowing = false;
   }
 
   /// Dismissible notice — the rider can keep working (e.g. finish the
@@ -344,9 +459,7 @@ class LocationService {
     _isGpsDialogShowing = true;
     Get.dialog(
       AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: const Text('GPS is turned off'),
         content: Text(
           '${AppConstants.companyName} cannot share your live location '
@@ -384,9 +497,7 @@ class LocationService {
     _isPermissionDialogShowing = true;
     Get.dialog(
       AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: const Text('Location permission needed'),
         content: Text(
           isPermanent

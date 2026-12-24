@@ -13,6 +13,7 @@ import 'parcel_controller.dart';
 import 'picking_controller.dart';
 import 'wallet_controller.dart';
 import '../utils/constants.dart';
+import '../utils/app_translations.dart';
 
 /// [AuthController] manages authentication state, user identity observables, theme preferences,
 /// localized language settings, and active session lifecycles across the mobile application.
@@ -47,10 +48,21 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   Timer? _refreshTimer;
 
+  /// Stale-response guard for profile fetches (audit C-6) and
+  /// re-entrancy guards for logout/session-expiry (M-15/M-16).
+  int _profileFetchSequence = 0;
+  bool _isLoggingOut = false;
+  bool _handlingSessionExpiry = false;
+
   @override
   void onInit() {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
+    // Offline queue sync must work for memory-only sessions too
+    // (secure storage failed at login): give it the live session
+    // instead of only SessionStore (audit M-3).
+    OfflineSyncService.sessionProvider = () =>
+        (token: userToken.value, email: userEmail.value);
     _initConnectivityWatcher();
     loadUserSession();
     // Assignment safety net: FCM is optional in white-label builds and
@@ -85,8 +97,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   /// Offline only when every interface is `none` (ethernet/VPN count as
   /// online, not just mobile/wifi).
   static bool _hasNoConnection(List<ConnectivityResult> results) =>
-      results.isEmpty ||
-      results.every((r) => r == ConnectivityResult.none);
+      results.isEmpty || results.every((r) => r == ConnectivityResult.none);
 
   @override
   void onClose() {
@@ -154,6 +165,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     }
     if (Get.isRegistered<WalletController>()) {
       final w = Get.find<WalletController>();
+      w.invalidatePendingFetch();
       w.pendingBalance.value = 0;
       w.totalEarned.value = 0;
       w.totalPaid.value = 0;
@@ -164,6 +176,7 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     }
     if (Get.isRegistered<PickingController>()) {
       final t = Get.find<PickingController>();
+      t.invalidatePendingFetch();
       t.tasks.clear();
       t.loadError.value = '';
     }
@@ -195,14 +208,18 @@ class AuthController extends GetxController with WidgetsBindingObserver {
 
     final savedLang = prefs.getString('selected_language');
     if (savedLang != null && savedLang.isNotEmpty) {
-      selectedLanguage.value = savedLang;
+      selectedLanguage.value = AppTranslations.resolveLanguageCode(savedLang);
     } else {
       // Auto-detect mobile device operating system locale on first cold boot
-      final deviceLocale =
-          WidgetsBinding.instance.platformDispatcher.locale.languageCode.toLowerCase();
-      const supported = ['en', 'sw', 'ur', 'ar', 'fr', 'es', 'de', 'tr', 'zh', 'hi', 'pt', 'ru', 'id', 'nl', 'ko', 'vi', 'ja', 'ro'];
-      if (supported.contains(deviceLocale)) {
-        selectedLanguage.value = deviceLocale;
+      final deviceLocale = WidgetsBinding
+          .instance
+          .platformDispatcher
+          .locale
+          .languageCode
+          .toLowerCase();
+      final resolved = AppTranslations.resolveLanguageCode(deviceLocale);
+      if (AppTranslations.supportedLanguageCodes.contains(resolved)) {
+        selectedLanguage.value = resolved;
       } else {
         selectedLanguage.value = 'en';
       }
@@ -215,6 +232,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     // manifest shows a parcel Out for Delivery (see ParcelController).
     if (userToken.value.isNotEmpty) {
       fetchUserProfile();
+      // Restored session: register the token, but do not ask for
+      // notification permission on cold start — that ask happens
+      // once, with an explanation, right after manual login.
       FirebaseService.syncTokenWithBackend(userToken.value);
       OfflineSyncService.syncPendingPods();
     }
@@ -251,8 +271,16 @@ class AuthController extends GetxController with WidgetsBindingObserver {
 
   /// Synchronizes latest courier profile, branch assignment, and avatar from server.
   Future<void> fetchUserProfile() async {
-    if (userToken.value.isEmpty) return;
-    final res = await ApiService.fetchProfile(userToken.value);
+    final token = userToken.value;
+    if (token.isEmpty) return;
+    final sequence = ++_profileFetchSequence;
+    final res = await ApiService.fetchProfile(token);
+    // A slow profile response for a previous rider must never
+    // overwrite (or persist) over the current rider (audit C-6),
+    // and its 401 must not log the new rider out.
+    if (sequence != _profileFetchSequence || token != userToken.value) {
+      return;
+    }
     if (res['http_status'] == 401) {
       await handleSessionExpired();
       return;
@@ -274,7 +302,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
         branchCity.value = branch['city']?.toString() ?? branchCity.value;
       }
 
+      if (token != userToken.value) return;
       final prefs = await SharedPreferences.getInstance();
+      if (token != userToken.value) return;
       await prefs.setString('user_name', userName.value);
       await prefs.setString('user_email', userEmail.value);
       await prefs.setString('user_phone', userPhone.value);
@@ -373,12 +403,14 @@ class AuthController extends GetxController with WidgetsBindingObserver {
         fetchUserProfile();
         // Location sharing starts from the manifest, only while a parcel
         // is Out for Delivery — never unconditionally at login.
-        FirebaseService.syncTokenWithBackend(token);
         // Queued PODs from this rider's earlier session sync now, even
         // though no connectivity-change event will fire.
         OfflineSyncService.syncPendingPods();
 
         Get.offAllNamed(AppRoutes.HOME);
+        // Notification permission is asked only now — after login,
+        // with an explanation — never before the login screen.
+        unawaited(FirebaseService.onLogin(token));
         Get.snackbar(
           'Success',
           persisted
@@ -443,7 +475,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     if (res['success'] == true) {
       Get.snackbar(
         'Email Sent',
-        res['message'],
+        res['message']?.toString() ??
+            'If an account exists for this email, a reset link has '
+                'been sent.',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.green,
         colorText: Colors.white,
@@ -452,7 +486,9 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     } else {
       Get.snackbar(
         'Error',
-        res['message'],
+        res['message']?.toString() ??
+            res['error']?.toString() ??
+            'Could not send the reset email. Please try again.',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.redAccent,
         colorText: Colors.white,
@@ -462,22 +498,31 @@ class AuthController extends GetxController with WidgetsBindingObserver {
 
   /// Terminates active session, shuts down background telemetry, revokes server token, and flushes local credentials.
   Future<void> logout() async {
+    if (_isLoggingOut) return;
+    _isLoggingOut = true;
     try {
-      await LocationService.stopLiveLocationTracking();
-    } catch (_) {}
-    final token = userToken.value;
-    if (token.isNotEmpty) {
+      // Block FCM re-registration FIRST, synchronously, so a token
+      // refresh during the awaits below cannot re-register this
+      // device for the signed-out rider (audit M-15).
       try {
-        // Server revokes the API token and clears the FCM token so this
-        // device stops receiving the previous rider's assignments.
-        await ApiService.logout(token);
+        await FirebaseService.onLogout();
       } catch (_) {}
+      try {
+        await LocationService.stopLiveLocationTracking();
+      } catch (_) {}
+      final token = userToken.value;
+      if (token.isNotEmpty) {
+        try {
+          // Server revokes the API token and clears the FCM token so
+          // this device stops receiving the previous rider's pushes.
+          await ApiService.logout(token);
+        } catch (_) {}
+      }
+      await _clearSessionPrefs();
+      Get.offAllNamed(AppRoutes.LOGIN);
+    } finally {
+      _isLoggingOut = false;
     }
-    try {
-      await FirebaseService.onLogout();
-    } catch (_) {}
-    await _clearSessionPrefs();
-    Get.offAllNamed(AppRoutes.LOGIN);
   }
 
   /// Removes only session identity. Language/theme preferences and any
@@ -514,9 +559,14 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   /// Automatically triggered upon receiving HTTP 401 Unauthorized from backend.
   /// Protects against stale session data or account revocation on the web portal.
   Future<void> handleSessionExpired() async {
-    if (userToken.value.isEmpty) return;
+    if (userToken.value.isEmpty || _handlingSessionExpiry) return;
+    _handlingSessionExpiry = true;
+    try {
+      await FirebaseService.onLogout();
+    } catch (_) {}
     await LocationService.stopLiveLocationTracking();
     await _clearSessionPrefs();
+    _handlingSessionExpiry = false;
     Get.offAllNamed(AppRoutes.LOGIN);
     Get.snackbar(
       'Session Expired ⚠️',
@@ -530,14 +580,16 @@ class AuthController extends GetxController with WidgetsBindingObserver {
 
   /// Uploads custom camera photo or assigns a pre-rendered 3D courier avatar.
   Future<bool> updateAvatar({File? avatarFile, String? presetAvatar}) async {
-    if (userToken.value.isEmpty) return false;
+    final token = userToken.value;
+    if (token.isEmpty) return false;
     isLoading.value = true;
     final res = await ApiService.updateProfile(
-      token: userToken.value,
+      token: token,
       avatarFile: avatarFile,
       presetAvatar: presetAvatar,
     );
     isLoading.value = false;
+    if (token != userToken.value) return false;
 
     if (res['http_status'] == 401) {
       await handleSessionExpired();
@@ -568,14 +620,16 @@ class AuthController extends GetxController with WidgetsBindingObserver {
 
   /// Updates display name / phone via update_profile.php.
   Future<bool> updateNamePhone(String name, String phone) async {
-    if (userToken.value.isEmpty) return false;
+    final token = userToken.value;
+    if (token.isEmpty) return false;
     isLoading.value = true;
     final res = await ApiService.updateProfile(
-      token: userToken.value,
+      token: token,
       name: name.trim(),
       phone: phone.trim(),
     );
     isLoading.value = false;
+    if (token != userToken.value) return false;
     if (res['http_status'] == 401) {
       await handleSessionExpired();
       return false;
@@ -583,15 +637,23 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     if (res['success'] == true) {
       userName.value = name.trim();
       userPhone.value = phone.trim();
+      if (token != userToken.value) return false;
       final prefs = await SharedPreferences.getInstance();
+      if (token != userToken.value) return false;
       await prefs.setString('user_name', userName.value);
       await prefs.setString('user_phone', userPhone.value);
-      Get.snackbar('Profile Updated', 'Your details have been saved.',
-          snackPosition: SnackPosition.BOTTOM);
+      Get.snackbar(
+        'Profile Updated',
+        'Your details have been saved.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
       return true;
     }
-    Get.snackbar('Update Failed', res['error'] ?? 'Could not update profile',
-        snackPosition: SnackPosition.BOTTOM);
+    Get.snackbar(
+      'Update Failed',
+      res['error'] ?? 'Could not update profile',
+      snackPosition: SnackPosition.BOTTOM,
+    );
     return false;
   }
 
@@ -600,14 +662,18 @@ class AuthController extends GetxController with WidgetsBindingObserver {
     String currentPassword,
     String newPassword,
   ) async {
-    if (userToken.value.isEmpty) return false;
+    final token = userToken.value;
+    if (token.isEmpty) return false;
     isLoading.value = true;
     final res = await ApiService.changePassword(
-      token: userToken.value,
+      token: token,
       currentPassword: currentPassword,
       newPassword: newPassword,
     );
     isLoading.value = false;
+    // Session changed mid-request: never apply token rotation or a
+    // 401 logout to a different rider's session.
+    if (token != userToken.value) return false;
 
     if (res['success'] == true) {
       // The server rotates the API token on password change and kills

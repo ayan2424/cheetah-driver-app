@@ -135,7 +135,7 @@ a:hover { text-decoration: underline; }
     <p><strong>Why Location Data is Required:</strong></p>
     <ul>
       <li><strong>Navigation:</strong> Provides one-tap turn-by-turn routing via Google Maps, Apple Maps, and Waze to customer delivery addresses.</li>
-      <li><strong>Live Dispatcher Tracking:</strong> Broadcasts periodic GPS coordinates (latitude, longitude, speed, and heading) to central logistics dispatchers while shipments are marked "Out for Delivery".</li>
+      <li><strong>Live Dispatcher Tracking:</strong> Broadcasts periodic GPS coordinates (latitude and longitude, only while a parcel is Out for Delivery and after rider consent) to central logistics dispatchers while shipments are marked "Out for Delivery".</li>
       <li><strong>ePOD Geostamping:</strong> Records legal delivery location coordinates on consignee Proof of Delivery (ePOD) receipts.</li>
     </ul>
     <p><strong>Background Location:</strong> Background tracking occurs only during active driver shifts when assigned parcels are en route. A persistent notification is displayed in the Android status bar whenever tracking is active. Drivers may disable tracking by logging out.</p>
@@ -145,14 +145,14 @@ a:hover { text-decoration: underline; }
   <div class="card">
     <ul>
       <li><strong>Barcode & QR Scanning:</strong> The device camera is accessed to scan parcel tracking numbers (<code>CHT-</code> format) and warehouse bin shelf barcodes. No video or camera streams are permanently stored on device.</li>
-      <li><strong>Drop-off Proof Photos:</strong> Photos taken upon parcel delivery are compressed, watermarked with tracking details on the server, and transmitted securely via HTTPS.</li>
+      <li><strong>Drop-off Proof Photos:</strong> Photos taken upon parcel delivery are compressed and transmitted securely via HTTPS to the operator server.</li>
       <li><strong>Touchscreen Signatures:</strong> Recipient signatures are exported as PNG graphics and attached to the digital delivery receipt.</li>
     </ul>
   </div>
 
   <h2><i class="fa-solid fa-lock"></i> 3. Security & Data Storage</h2>
   <p>
-    All network traffic is encrypted via <strong>TLS 1.3 / HTTPS</strong>. Authentication credentials and offline delivery records are protected with <strong>AES-256</strong> hardware-backed encryption using the Android Keystore and Apple iOS Keychain.
+    All network traffic uses <strong>HTTPS</strong> (TLS version depends on the operator server). Authentication credentials and offline delivery records are protected with <strong>AES-256</strong> hardware-backed encryption using the Android Keystore and Apple iOS Keychain.
   </p>
 
   <h2><i class="fa-solid fa-ban"></i> 4. Zero Advertising Policy</h2>
@@ -197,8 +197,8 @@ a:hover { text-decoration: underline; }
   <p>
     For technical support, privacy compliance, or account deletion inquiries:<br>
     <strong>Developer:</strong> Cheetah Logistics Solutions<br>
-    <strong>Email:</strong> <a href="mailto:support@example.com">support@example.com</a><br>
-    <strong>Platform Portal:</strong> <a href="https://yourdomain.com" target="_blank">https://yourdomain.com</a>
+    <strong>Email:</strong> [operator: insert your privacy/support email before publishing]<br>
+    <strong>Platform Portal:</strong> [operator: insert your hosted privacy-policy URL before publishing]
   </p>
 
   <div class="footer">

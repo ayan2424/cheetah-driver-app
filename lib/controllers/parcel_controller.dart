@@ -30,6 +30,17 @@ class ParcelController extends GetxController {
   var filteredParcels = <ParcelModel>[].obs;
   var activeFilter = 'all'.obs;
   var totalAssigned = 0.obs;
+  // Pagination (M-11): the server returns one page plus has_more/total.
+  // _currentPage is how many pages are currently loaded; a refresh
+  // re-fetches that many pages so loaded parcels never disappear.
+  var hasMore = false.obs;
+  var isLoadingMore = false.obs;
+  static const int parcelsPerPage = 100;
+  int _currentPage = 1;
+  int _loadMoreToken = 0;
+  // Last POD failure, shown inside the POD sheet (M-1) so the rider
+  // sees why submission failed without losing the captured evidence.
+  var lastPodError = ''.obs;
   int _fetchSequence = 0;
   var searchQuery = ''.obs;
 
@@ -63,39 +74,88 @@ class ParcelController extends GetxController {
   }
 
   /// Synchronizes assigned delivery manifest and performance metrics from the server.
+  ///
+  /// Refresh re-fetches every page the rider has already loaded
+  /// (page 1.._currentPage) and swaps the list atomically, so polling
+  /// never drops parcels loaded via "Load more" (M-11). A generation +
+  /// owner (token/email) guard discards responses that arrive after a
+  /// logout/login or a newer fetch started (C-6 stale-response guard).
   Future<void> fetchParcels() async {
+    final sequence = ++_fetchSequence;
     // Pickers have no delivery manifest (and on Lite no picker role at
     // all). Never call the driver parcels endpoint for them — it also
-    // used to block the picking tab behind the parcels shimmer.
+    // used to block the picking tab behind the parcels shimmer. The
+    // sequence bump above also invalidates any in-flight driver fetch.
     if (authController.userRole.value == 'picker') {
       isLoading.value = false;
       return;
     }
     isLoading.value = true;
-    var token = authController.userToken.value;
+    try {
+      var token = authController.userToken.value;
 
-    // If token is empty, await session load first
-    if (token.isEmpty) {
-      await authController.loadUserSession();
-      token = authController.userToken.value;
-    }
+      // If token is empty, await session load first
+      if (token.isEmpty) {
+        await authController.loadUserSession();
+        token = authController.userToken.value;
+      }
 
-    if (token.isEmpty) {
-      isLoading.value = false;
-      return;
-    }
+      if (token.isEmpty || sequence != _fetchSequence) {
+        return;
+      }
+      final ownerEmail = authController.userEmail.value.trim().toLowerCase();
+      bool stillCurrent() =>
+          sequence == _fetchSequence &&
+          authController.userToken.value == token &&
+          authController.userEmail.value.trim().toLowerCase() == ownerEmail;
 
-    final sequence = ++_fetchSequence;
-    final res = await ApiService.fetchParcels(token);
-    // A slow older response must not overwrite a newer manifest.
-    if (sequence != _fetchSequence) return;
-    isLoading.value = false;
+      final targetPages = _currentPage < 1 ? 1 : _currentPage;
+      final collected = <ParcelModel>[];
+      final seenIds = <int>{};
+      Map<String, dynamic>? firstPage;
+      var moreAvailable = false;
+      var pagesFetched = 0;
 
-    if (res['success'] == true) {
-      parcelsList.value = res['parcels'];
-      stats.value = res['stats'];
-      totalAssigned.value = (res['total_assigned'] as num?)?.toInt() ??
-          parcelsList.length;
+      for (var page = 1; page <= targetPages; page++) {
+        final res = await ApiService.fetchParcels(
+          token,
+          page: page,
+          perPage: parcelsPerPage,
+        );
+        // A slow older response, or one captured under a previous
+        // rider's session, must not overwrite the current manifest.
+        if (!stillCurrent()) return;
+        if (res['success'] != true) {
+          if (res['http_status'] == 401) {
+            authController.handleSessionExpired();
+            return;
+          }
+          // Keep the previously loaded list untouched on failure —
+          // applying a partial refresh would drop loaded parcels.
+          Get.snackbar(
+            'Error',
+            res['error'] ?? 'Failed to load parcels',
+            snackPosition: SnackPosition.BOTTOM,
+          );
+          return;
+        }
+        firstPage ??= res;
+        pagesFetched = page;
+        for (final parcel in (res['parcels'] as List<ParcelModel>)) {
+          if (seenIds.add(parcel.id)) collected.add(parcel);
+        }
+        moreAvailable = res['has_more'] == true;
+        if (!moreAvailable) break;
+      }
+
+      if (!stillCurrent() || firstPage == null) return;
+      parcelsList.value = collected;
+      stats.value = firstPage['stats'];
+      totalAssigned.value =
+          _parseCount(firstPage['total'] ?? firstPage['total_assigned']) ??
+          collected.length;
+      hasMore.value = moreAvailable;
+      _currentPage = pagesFetched < 1 ? 1 : pagesFetched;
       _applyFilterAndSearch();
       // Live location is shared only while a parcel is Out for
       // Delivery; this also stops it after the last delivery.
@@ -106,17 +166,72 @@ class ParcelController extends GetxController {
           isDriver: authController.userRole.value == 'driver',
         ),
       );
-    } else {
-      if (res['http_status'] == 401) {
-        authController.handleSessionExpired();
+    } finally {
+      if (sequence == _fetchSequence) {
+        isLoading.value = false;
+      }
+    }
+  }
+
+  /// Loads and appends the next page of assigned parcels (M-11).
+  /// Search/filter then run over everything loaded so far.
+  Future<void> loadMoreParcels() async {
+    if (!hasMore.value || isLoadingMore.value || isLoading.value) return;
+    if (authController.userRole.value == 'picker') return;
+    final token = authController.userToken.value;
+    if (token.isEmpty) return;
+    final ownerEmail = authController.userEmail.value.trim().toLowerCase();
+    final sequence = _fetchSequence;
+    final loadToken = ++_loadMoreToken;
+    isLoadingMore.value = true;
+    try {
+      final nextPage = _currentPage + 1;
+      final res = await ApiService.fetchParcels(
+        token,
+        page: nextPage,
+        perPage: parcelsPerPage,
+      );
+      // Discard if a refresh/logout/login superseded this request.
+      if (sequence != _fetchSequence ||
+          authController.userToken.value != token ||
+          authController.userEmail.value.trim().toLowerCase() != ownerEmail) {
         return;
       }
-      Get.snackbar(
-        'Error',
-        res['error'] ?? 'Failed to load parcels',
-        snackPosition: SnackPosition.BOTTOM,
-      );
+      if (res['success'] != true) {
+        if (res['http_status'] == 401) {
+          authController.handleSessionExpired();
+          return;
+        }
+        Get.snackbar(
+          'Error',
+          res['error'] ?? 'Failed to load more parcels',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+      final seenIds = parcelsList.map((p) => p.id).toSet();
+      final additions = (res['parcels'] as List<ParcelModel>)
+          .where((p) => seenIds.add(p.id))
+          .toList();
+      parcelsList.value = [...parcelsList, ...additions];
+      totalAssigned.value =
+          _parseCount(res['total'] ?? res['total_assigned']) ??
+          totalAssigned.value;
+      hasMore.value = res['has_more'] == true;
+      _currentPage = nextPage;
+      _applyFilterAndSearch();
+    } finally {
+      if (loadToken == _loadMoreToken) {
+        isLoadingMore.value = false;
+      }
     }
+  }
+
+  /// Server counts may arrive as int, double or numeric string (M-7).
+  static int? _parseCount(dynamic value) {
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value.trim());
+    return null;
   }
 
   /// Filters parcels by tracking number, recipient name, delivery street, or phone number.
@@ -205,6 +320,55 @@ class ParcelController extends GetxController {
     Uint8List? signatureBytes,
     double? cashCollected,
   }) async {
+    if (isSubmittingPod.value) {
+      lastPodError.value =
+          'Another update is already in progress. Please wait.';
+      return false;
+    }
+    lastPodError.value = '';
+    // try/finally (M-2): the submitting flag must reset even when
+    // connectivity checks, GPS capture or queue saving throw —
+    // otherwise every later POD silently fails until app restart.
+    try {
+      return await _submitPodInner(
+        parcelId: parcelId,
+        trackingNumber: trackingNumber,
+        status: status,
+        receiverName: receiverName,
+        description: description,
+        deliveryOtp: deliveryOtp,
+        requiresOtp: requiresOtp,
+        photoFile: photoFile,
+        signatureBytes: signatureBytes,
+        cashCollected: cashCollected,
+      );
+    } catch (_) {
+      lastPodError.value =
+          'Something went wrong while submitting. Your photo, '
+          'signature and entries are still here — please try again.';
+      Get.snackbar(
+        'Error',
+        lastPodError.value,
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return false;
+    } finally {
+      isSubmittingPod.value = false;
+    }
+  }
+
+  Future<bool> _submitPodInner({
+    required int parcelId,
+    required String trackingNumber,
+    required String status,
+    required String receiverName,
+    required String description,
+    String? deliveryOtp,
+    bool requiresOtp = false,
+    File? photoFile,
+    Uint8List? signatureBytes,
+    double? cashCollected,
+  }) async {
     if (isSubmittingPod.value) return false;
     isSubmittingPod.value = true;
     final token = authController.userToken.value;
@@ -212,13 +376,14 @@ class ParcelController extends GetxController {
     // A delivery record is a legal handover, not merely a status change. Keep
     // the same evidence contract online and offline so a courier cannot create
     // a delivered parcel that lacks a recipient acknowledgement or location.
-    if (cashCollected != null && (!cashCollected.isFinite || cashCollected < 0)) {
+    if (cashCollected != null &&
+        (!cashCollected.isFinite || cashCollected < 0)) {
       Get.snackbar(
         'Validation',
         'Cash collected cannot be negative.',
         snackPosition: SnackPosition.BOTTOM,
       );
-      isSubmittingPod.value = false;
+      lastPodError.value = 'Cash collected cannot be negative.';
       return false;
     }
     if (status == 'Delivered' &&
@@ -231,7 +396,8 @@ class ParcelController extends GetxController {
         'Enter the 6-digit code sent to the customer to complete delivery.',
         snackPosition: SnackPosition.BOTTOM,
       );
-      isSubmittingPod.value = false;
+      lastPodError.value =
+          'Enter the 6-digit code sent to the customer to complete delivery.';
       return false;
     }
     if (status == 'Delivered' &&
@@ -243,7 +409,8 @@ class ParcelController extends GetxController {
         'Capture a delivery photo and the recipient signature before completing delivery.',
         snackPosition: SnackPosition.BOTTOM,
       );
-      isSubmittingPod.value = false;
+      lastPodError.value =
+          'Capture a delivery photo and the recipient signature before completing delivery.';
       return false;
     }
 
@@ -256,7 +423,8 @@ class ParcelController extends GetxController {
         'Turn on location and try again so the delivery can be geostamped.',
         snackPosition: SnackPosition.BOTTOM,
       );
-      isSubmittingPod.value = false;
+      lastPodError.value =
+          'Turn on location and try again so the delivery can be geostamped.';
       return false;
     }
 
@@ -304,7 +472,6 @@ class ParcelController extends GetxController {
         snackPosition: SnackPosition.BOTTOM,
         duration: const Duration(seconds: 6),
       );
-      isSubmittingPod.value = false;
       return true;
     }
 
@@ -324,8 +491,6 @@ class ParcelController extends GetxController {
       clientRequestId: clientRequestId,
     );
 
-    isSubmittingPod.value = false;
-
     if (res['success'] == true) {
       Get.snackbar(
         'Success 🎉',
@@ -334,7 +499,12 @@ class ParcelController extends GetxController {
       );
       // Synchronize manifest, COD totals and commission wallet so the
       // Wallet tab is never stale after a delivery.
-      await fetchParcels();
+      try {
+        await fetchParcels();
+      } catch (_) {
+        // The delivery is recorded; a refresh failure only means the
+        // list catches up on the next poll.
+      }
       if (Get.isRegistered<WalletController>()) {
         Get.find<WalletController>().fetchWallet();
       }
@@ -354,12 +524,17 @@ class ParcelController extends GetxController {
       // Keep the evidence: queue it for the same rider's next login,
       // then end the dead session.
       await OfflineSyncService.savePodToQueue(payload);
+      lastPodError.value =
+          'Your session expired. This delivery proof is saved on the '
+          'device and will sync after you sign in again.';
       authController.handleSessionExpired();
       return false;
     } else {
+      lastPodError.value = (res['error'] ?? 'Failed to update status')
+          .toString();
       Get.snackbar(
         'Error',
-        res['error'] ?? 'Failed to update status',
+        lastPodError.value,
         snackPosition: SnackPosition.BOTTOM,
       );
       return false;

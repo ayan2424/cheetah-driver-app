@@ -74,8 +74,17 @@ android {
             } else {
                 signingConfigs.getByName("debug")
             }
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 minify + resource shrinking (audit part 3, P-2).
+            // Keep rules in proguard-rules.pro cover Flutter,
+            // Firebase, ML Kit, secure storage and the geolocator
+            // foreground service; verify a release build on a real
+            // device before store submission.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

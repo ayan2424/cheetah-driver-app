@@ -4,7 +4,7 @@
 [![Flutter SDK](https://img.shields.io/badge/Flutter-3.x-02569B.svg?logo=flutter)](https://flutter.dev)
 [![Dart SDK](https://img.shields.io/badge/Dart-3.x-0175C2.svg?logo=dart)](https://dart.dev)
 [![iOS Target](https://img.shields.io/badge/iOS-15.5%2B-000000.svg?logo=apple)](https://apple.com/ios)
-[![Android Target](https://img.shields.io/badge/Android-5.0%2B%20(API%2021%2B)-3DDC84.svg?logo=android)](https://android.com)
+[![Android Target](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%2B)-3DDC84.svg?logo=android)](https://android.com)
 [![License](https://img.shields.io/badge/License-Proprietary-FF4D00.svg)](https://cheetah.creatsify.tech)
 
 **Cheetah Driver App** is an enterprise-grade, offline-resilient mobile companion for the **Cheetah Courier Management System & WMS SaaS** (live at [https://cheetah.creatsify.tech](https://cheetah.creatsify.tech)). Engineered specifically for courier riders on the road and fulfillment staff on the warehouse floor, the app delivers sub-second barcode manifest intake, hardware-backed offline Proof of Delivery (POD) capture, battery-optimized live GPS fleet telemetry, and real-time Cash on Delivery (COD) collection reconciliation.
@@ -56,7 +56,7 @@ The Cheetah mobile client follows the **Model-View-ViewModel (MVVM)** architectu
 │  - Camera Photo Evidence Capture │  - Sales Order Packing State Hook   │
 │  - OTP High-Value Authorization  │                                     │
 │  - COD Cash Accounting Ledger    │                                     │
-│  - 30s Battery-Preserved GPS     │                                     │
+│  - GPS only during delivery      │                                     │
 └─────────────────┬────────────────┴──────────────────┬──────────────────┘
                   │                                   │
                   ▼                                   ▼
@@ -92,10 +92,10 @@ Upon authentication against `api/v1/driver/login.php`, the backend evaluates the
 | **Delivery OTP Verification** | ✅ Enforced on High-Value/COD | ❌ Hidden |
 | **COD Cash Ledger** | ✅ Real-Time Shift Balance | ❌ Hidden (Pickers do not collect cash) |
 | **Driver Earnings Wallet** | ✅ Commission & Payout Logs | ❌ Hidden |
-| **Live GPS Telemetry** | ✅ 30s Fleet Tracking Ping | ❌ Disabled (Battery Preservation) |
+| **Live GPS Telemetry** | ✅ Only while Out for Delivery, after rider consent | ❌ Never tracked |
 | **WMS Batch Pick Tasks** | ❌ Hidden | ✅ Zone → Aisle → Shelf → Bin Guidance |
 | **SKU Barcode Verification**| ❌ Hidden | ✅ Automated Item Validation |
-| **Theme & Localization** | ✅ Dark / Light / 9 Languages | ✅ Dark / Light / 9 Languages |
+| **Theme & Localization** | ✅ Dark / Light / 23 language variants (English, Urdu, Arabic, German, Spanish incl. es-AR/es-CO/es-DO, French, Hindi, Indonesian, Japanese, Korean, Dutch, Portuguese PT/BR, Romanian, Russian, Swahili, Turkish, Vietnamese, Chinese Simplified/Traditional) | ✅ Dark / Light / 23 language variants (English, Urdu, Arabic, German, Spanish incl. es-AR/es-CO/es-DO, French, Hindi, Indonesian, Japanese, Korean, Dutch, Portuguese PT/BR, Romanian, Russian, Swahili, Turkish, Vietnamese, Chinese Simplified/Traditional) |
 
 ---
 
@@ -140,23 +140,28 @@ To protect merchants and logistics operators against fraudulent claims, Cheetah 
    - A semi-transparent dark banner overlay is dynamically composited at the bottom of the raster.
    - Burned text contains: `POD: <trackingNumber> | Date: <UTC YYYY-MM-DD HH:MM:SS> | Driver: <driverName>`.
    - This ensures non-repudiation: merchants and consignees can inspect the delivery certificate on the public tracking portal with cryptographic certainty.
-4. **Mandatory Delivery OTP:** High-value or cash orders flagged with `requires_otp == true` require the recipient to provide their 4-digit SMS PIN before the delivery state can transition to `Delivered`.
+4. **Mandatory Delivery OTP:** High-value or cash orders flagged with `requires_otp == true` require the recipient to provide their 6-digit delivery OTP before the delivery state can transition to `Delivered`.
 
 ---
 
 ## 📡 Battery-Optimized GPS Telemetry & Hardware Guard
 
-### 1. The 30-Second Cadence Trade-Off
-Continuous GPS polling (1–5s intervals) drains mobile battery within 3–4 hours, leaving couriers stranded midway through a shift. A 30-second polling cadence was chosen after empirical field testing:
-- **Battery Longevity:** Consumes less than 4% battery per hour, easily supporting full 8–10 hour courier shifts.
-- **Data Efficiency:** Lightweight telemetry payload (`latitude`, `longitude`, `gps_enabled`) requires under 1MB of cellular data per working day.
-- **Dispatcher Fidelity:** Smoothly updates central web operations maps with accurate vehicle heading and ETA calculation.
+### 1. Sharing only during an active delivery
+Location is shared only while the rider has a parcel Out for Delivery
+and has accepted the in-app disclosure — never for pickers, never
+while idle. Sends are throttled to at most about one every 20 seconds
+(25 m distance filter), with a once-a-minute heartbeat while the
+rider is stationary so the customer map does not freeze. Only
+latitude/longitude and a GPS on/off flag are sent — no speed,
+heading, altitude, or battery data. Sharing stops automatically
+after the last delivery, on sign-out, or when the rider revokes
+consent in Profile settings.
 
 ### 2. Hardware GPS Kill-Switch Guard
 If a driver turns off the device location toggle to bypass fleet visibility:
-- The native hardware status stream (`Geolocator.getServiceStatusStream()`) detects the hardware event in **<0.1 seconds**.
-- The app immediately transmits a `gps_enabled = 0` telemetry packet to the server, flagging the driver as offline/tampered on dispatch monitors.
-- An un-dismissible modal (`PopScope(canPop: false)`) blocks app interaction until location hardware is re-enabled.
+- The native hardware status stream (`Geolocator.getServiceStatusStream()`) detects the hardware event.
+- The app transmits a `gps_enabled = 0` packet to the server so dispatch/customer maps stop showing a stale position as live.
+- A dismissible notice asks the rider to turn GPS back on; the rider can keep working (e.g. finish a POD) with GPS off — only the live map is affected.
 
 ---
 
@@ -190,20 +195,19 @@ cheetah_driver_app/
 │   ├── models/                # Strongly-typed data models
 │   │   └── parcel_model.dart         # ParcelModel, ParcelStats, & payment status getters
 │   ├── routes/                # GetX Named Route Management
-│   │   ├── app_pages.dart            # Route definitions & page bindings
-│   │   └── app_routes.dart           # Route name constants
+│   │   └── app_pages.dart            # Route definitions & page bindings
 │   ├── services/              # Infrastructure & Device Integration Services
 │   │   ├── api_service.dart          # HTTP client, auth headers, & error sanitization
 │   │   ├── firebase_service.dart     # Standalone-safe FCM push notification handler
-│   │   ├── location_service.dart     # 30s GPS telemetry & OS hardware guard
+│   │   ├── location_service.dart     # Consent-gated live location during delivery & OS hardware guard
 │   │   ├── offline_sync_service.dart # Hive AES-256 encrypted queue & auto-sync
 │   │   └── session_store.dart        # Hardware Keystore/Keychain token persistence
 │   ├── utils/                 # Design tokens, themes, & localization dictionaries
-│   │   ├── app_translations.dart     # 9-Language translation dictionary & string extensions
+│   │   ├── app_translations.dart     # Translation dictionary (23 language variants) & string extensions
 │   │   └── constants.dart            # Color palettes, typography tokens, & API URLs
 │   └── views/                 # Glassmorphic UI Screens & Components
 │       ├── home_view.dart            # Primary role-switched scaffold & bottom navigation
-│       ├── login_view.dart           # Biometric/credential authentication screen
+│       ├── login_view.dart           # Credential authentication screen (no biometric login)
 │       ├── splash_view.dart          # Animated boot splash with session check
 │       └── home/
 │           ├── qr_scanner_view.dart  # Hardware camera barcode & QR scanner
@@ -219,14 +223,17 @@ cheetah_driver_app/
 ## 📱 Hardware & OS Compatibility Matrix
 
 ### Android
-- **Minimum SDK:** Android 5.0 (API Level 21)
-- **Target SDK:** Android 14 / Android 15 (API Level 34 / 35 — Google Play Store Standard)
-- **Device Support:** 99.4%+ of active global devices (Samsung, Xiaomi, Oppo, Vivo, Realme, OnePlus, Infinix, Tecno, Google Pixel, Zebra rugged industrial scanners).
+- **Minimum SDK:** Android 7.0 (API Level 24, Flutter default)
+- **Target SDK:** API Level 36 (Flutter default for the pinned SDK)
+- Store submission (signing, declarations, screenshots, hosted
+  privacy policy) is the buyer's responsibility; see
+  PRIVACY_POLICY.md for the data-safety summary. No store
+  compliance is pre-verified by the vendor.
 
 ### iOS
-- **Minimum OS:** iOS 15.5
-- **Target OS:** iOS 17.x / iOS 18.x (Xcode 15/16 SDK)
-- **Device Support:** iPhone 6s through iPhone 16 Pro Max, iPad Air, iPad Pro.
+- **Minimum OS:** iOS 15.5 (Podfile deployment target)
+- iOS store submission needs the buyer's own Apple Developer
+  signing, privacy manifest/labels, and screenshots.
 
 ---
 

@@ -34,7 +34,7 @@ The **Cheetah Mobile Client** is structured under a strict **Model-View-ViewMode
 [ Low-Level Infrastructure Services (`lib/services/`) ]
   ├── SessionStore (Keystore/Keychain token isolation)
   ├── OfflineSyncService (Hive AES-256 encrypted queue)
-  ├── LocationService (30s cadence + <0.1s hardware kill-switch stream)
+  ├── LocationService (position stream + 60s heartbeat while Out for Delivery, consent-gated)
   ├── FirebaseService (Crash-safe standalone push adapter)
   └── ApiService (Sanitized HTTP REST transport, 15s bounded timeout)
                   │
@@ -154,7 +154,7 @@ The client dynamically switches role behavior based on `authController.userRole`
 - **Manifest Ingestion:** Queries `api/v1/driver/get_parcels.php` scoped strictly to `driver_id == user_id`.
 - **Delivery Flow:** Signature canvas capture, doorstep photo proof, mandatory OTP verification on high-value orders.
 - **Financial Reconciliation:** Cash on Delivery (COD) ledger tracking and commission earnings wallet.
-- **Telemetry:** Continuous 30s background GPS updates.
+- **Telemetry:** GPS position stream plus 60s heartbeat, only while a parcel is Out for Delivery and the rider has consented.
 
 ### 2. Warehouse Picker Persona (`userRole == 'picker'`)
 - **WMS Wave Ingestion:** Queries `api/v1/picker/wms_get_pick_tasks.php` scoped to `picker_id == user_id`.
@@ -250,4 +250,4 @@ The Flutter mobile suite is fully synchronized with **Cheetah Courier & WMS SaaS
 | **Double-Spend Idempotency** | Driver COD collections are recorded with unique UUID idempotency keys before vault handover. | Reconciled against `idempotency_keys` table to eliminate duplicate vouchers. |
 | **19-Layer Defense-in-Depth** | Hardware-backed token storage in Android Keystore / iOS Keychain; unhashed tokens never saved locally. | SHA-256 hashed bearer tokens at rest (`users.api_token_hash`) with 30-day expiration windows. |
 | **23-Language Internationalization** | Complete dictionary mappings with native RTL layout flipping (`Directionality` / RTL widgets) for Arabic and Urdu. | 1:1 match with SaaS web translations in `languages/*.json`. |
-| **Target Platforms** | Android 15 (Target SDK 35, Min SDK 21), iOS 18 (Xcode 16 / CocoaPods 1.15+), and industrial rugged Android scanners. | Google Play 2026 & Apple App Store compliance verified. |
+| **Target Platforms** | Android (min SDK 24, target SDK 36) and iOS. | Store submission (signing, declarations, privacy labels) is the operator's responsibility; see PRIVACY_POLICY.md template. |

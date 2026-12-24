@@ -21,6 +21,16 @@ class WalletController extends GetxController {
 
   final AuthController authController = Get.find<AuthController>();
 
+  /// Stale-response guard (audit C-6): only the newest fetch for the
+  /// current session may apply its result.
+  int _fetchSequence = 0;
+
+  /// Invalidates any in-flight fetch (logout / rider change).
+  void invalidatePendingFetch() {
+    _fetchSequence++;
+    isLoading.value = false;
+  }
+
   @override
   void onInit() {
     super.onInit();
@@ -31,27 +41,33 @@ class WalletController extends GetxController {
   Future<void> fetchWallet() async {
     // Only drivers have delivery commissions / wallets; pickers are exempt
     if (authController.userRole.value == 'picker') {
-      isLoading.value = false;
+      invalidatePendingFetch();
       return;
     }
 
     final token = authController.userToken.value;
     if (token.isEmpty) {
-      isLoading.value = false;
+      invalidatePendingFetch();
       return;
     }
 
+    final sequence = ++_fetchSequence;
     isLoading.value = true;
     loadError.value = '';
     final res = await ApiService.fetchDriverWallet(token: token);
+    // A slow response for a previous rider/session must never
+    // overwrite the current rider's wallet (audit C-6).
+    if (sequence != _fetchSequence || token != authController.userToken.value) {
+      return;
+    }
     if (res['http_status'] == 401) {
       isLoading.value = false;
       await authController.handleSessionExpired();
       return;
     }
 
-    if (res['success'] == true && res['wallet'] != null) {
-      final w = res['wallet'];
+    if (res['success'] == true && res['wallet'] is Map) {
+      final w = res['wallet'] as Map;
       pendingBalance.value = (w['pending_balance'] is num)
           ? (w['pending_balance'] as num).toDouble()
           : (double.tryParse(w['pending_balance']?.toString() ?? '0') ?? 0.0);

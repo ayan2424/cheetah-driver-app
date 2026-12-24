@@ -6,3 +6,6 @@ CodeGrape_Listing_MobileApp.md export-ignore
 SellAnyCode_Listing_MobileApp.md export-ignore
 demo_apk/ export-ignore
 postman/Cheetah_Driver_App_Environment.postman_environment.json export-ignore
+Documentation.html export-ignore
+android/build/ export-ignore
+Help.html export-ignore

@@ -136,8 +136,8 @@
             "body": {
               "mode": "urlencoded",
               "urlencoded": [
-                { "key": "current_password", "value": "Rider123", "type": "text" },
-                { "key": "new_password", "value": "Rider1234", "type": "text" }
+                { "key": "current_password", "value": "{{driver_password}}", "type": "text" },
+                { "key": "new_password", "value": "{{new_password}}", "type": "text" }
               ]
             },
             "url": {

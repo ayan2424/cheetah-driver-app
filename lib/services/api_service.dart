@@ -198,12 +198,23 @@ class ApiService {
   /// ensuring couriers only receive shipments specifically dispatched to their manifest.
   /// Summary statistics (outForDelivery, inTransit, deliveredToday, codTotal) are aggregated
   /// in the same payload to minimize network roundtrips for battery preservation.
-  static Future<Map<String, dynamic>> fetchParcels(String token) async {
+  static Future<Map<String, dynamic>> fetchParcels(
+    String token, {
+    int page = 1,
+    int perPage = 100,
+  }) async {
     try {
+      // Pagination (M-11): page/per_page go in both the query string
+      // and the POST body so the server can read them either way
+      // ($_GET/$_POST/$_REQUEST). Older servers ignore them and
+      // return their single page with has_more as before.
       final response = await http
           .post(
-            Uri.parse('${AppConstants.apiUrl}get_parcels.php'),
+            Uri.parse('${AppConstants.apiUrl}get_parcels.php').replace(
+              queryParameters: {'page': '$page', 'per_page': '$perPage'},
+            ),
             headers: _authHeaders(token),
+            body: {'page': '$page', 'per_page': '$perPage'},
           )
           .timeout(_requestTimeout);
       final data = _decodeResponse(response);
@@ -213,7 +224,8 @@ class ApiService {
         if (rawParcels is! List || rawStats is! Map) {
           return {
             'success': false,
-            'error': 'The server sent an unexpected parcel list. '
+            'error':
+                'The server sent an unexpected parcel list. '
                 'Please update the app or contact dispatch.',
             'http_status': data['http_status'],
           };
@@ -229,8 +241,16 @@ class ApiService {
           'success': true,
           'parcels': parcels,
           'stats': stats,
-          'total_assigned': data['total_assigned'],
-          'has_more': data['has_more'] == true,
+          // Server pagination contract: total + has_more (total_assigned
+          // kept for older servers). Tolerate string/number encodings.
+          'total': data['total'] ?? data['total_assigned'],
+          'total_assigned': data['total_assigned'] ?? data['total'],
+          'has_more':
+              data['has_more'] == true ||
+              data['has_more'] == 'true' ||
+              data['has_more'] == 1,
+          'page': data['page'] ?? page,
+          'per_page': data['per_page'] ?? perPage,
         };
       }
       return {
@@ -332,14 +352,16 @@ class ApiService {
     } on TimeoutException {
       return {
         'success': false,
-        'error': 'The server took too long to respond. '
+        'error':
+            'The server took too long to respond. '
             'Saved to offline queue if offline.',
         'retryable': true,
       };
     } on HandshakeException {
       return {
         'success': false,
-        'error': 'Secure connection failed. The server SSL certificate '
+        'error':
+            'Secure connection failed. The server SSL certificate '
             'may be invalid — contact dispatch.',
         'retryable': false,
       };

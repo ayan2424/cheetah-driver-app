@@ -7,13 +7,13 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:signature/signature.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 
 import '../controllers/auth_controller.dart';
 import '../controllers/parcel_controller.dart';
 import '../controllers/wallet_controller.dart';
 import '../models/parcel_model.dart';
 import '../services/offline_sync_service.dart';
+import '../services/location_service.dart';
 import '../utils/constants.dart';
 import '../utils/app_translations.dart';
 import 'home/qr_scanner_view.dart';
@@ -30,6 +30,45 @@ class HomeView extends StatelessWidget {
   final RxBool _qrScanHandled = false.obs;
 
   HomeView({super.key});
+
+  /// Single source of truth for selectable languages (C-4): only
+  /// languages that actually have a translation map in
+  /// app_translations.dart. Profile label and selector both read
+  /// this list so they can never drift apart.
+  static const List<Map<String, String>> supportedLanguages = [
+    {'code': 'en', 'name': 'English', 'region': 'Global Default 🌐'},
+    {'code': 'ur', 'name': 'اردو', 'region': 'Pakistan 🇵🇰'},
+    {'code': 'ar', 'name': 'العربية', 'region': 'Saudi Arabia 🇸🇦'},
+    {'code': 'de', 'name': 'Deutsch', 'region': 'Germany 🇩🇪'},
+    {'code': 'es', 'name': 'Español', 'region': 'Spain 🇪🇸'},
+    {'code': 'es-ar', 'name': 'Español', 'region': 'Argentina 🇦🇷'},
+    {'code': 'es-co', 'name': 'Español', 'region': 'Colombia 🇨🇴'},
+    {'code': 'es-do', 'name': 'Español', 'region': 'Dominican Republic 🇩🇴'},
+    {'code': 'fr', 'name': 'Français', 'region': 'France 🇫🇷'},
+    {'code': 'hi', 'name': 'हिन्दी', 'region': 'India 🇮🇳'},
+    {'code': 'id', 'name': 'Bahasa Indonesia', 'region': 'Indonesia 🇮🇩'},
+    {'code': 'ja-jp', 'name': '日本語', 'region': 'Japan 🇯🇵'},
+    {'code': 'ko-kr', 'name': '한국어', 'region': 'South Korea 🇰🇷'},
+    {'code': 'nl-nl', 'name': 'Nederlands', 'region': 'Netherlands 🇳🇱'},
+    {'code': 'pt-br', 'name': 'Português', 'region': 'Brazil 🇧🇷'},
+    {'code': 'pt-pt', 'name': 'Português', 'region': 'Portugal 🇵🇹'},
+    {'code': 'ro-ro', 'name': 'Română', 'region': 'Romania 🇷🇴'},
+    {'code': 'ru', 'name': 'Русский', 'region': 'Russia 🇷🇺'},
+    {'code': 'sw', 'name': 'Kiswahili', 'region': 'East Africa 🌍'},
+    {'code': 'tr', 'name': 'Türkçe', 'region': 'Turkey 🇹🇷'},
+    {'code': 'vi-vn', 'name': 'Tiếng Việt', 'region': 'Vietnam 🇻🇳'},
+    {'code': 'zh', 'name': '中文 (簡)', 'region': 'China 🇨🇳'},
+    {'code': 'zh-tw', 'name': '中文 (繁)', 'region': 'Taiwan 🇹🇼'},
+  ];
+
+  /// True only when [code] has a real translation map: a probe string
+  /// that differs from English in every supported language must come
+  /// back translated. Guards the "Language Updated" message so it is
+  /// never shown for a language that did not actually apply (C-4).
+  static bool languageActuallyApplies(String code) {
+    if (code == 'en') return true;
+    return AppTranslations.get('Sign Out', code) != 'Sign Out';
+  }
 
   String t(String text) => text.localize(authController.selectedLanguage.value);
 
@@ -123,36 +162,41 @@ class HomeView extends StatelessWidget {
         ),
         body:
             parcelController.isLoading.value &&
-                    parcelController.parcelsList.isEmpty &&
-                    authController.userRole.value != 'picker'
+                parcelController.parcelsList.isEmpty &&
+                authController.userRole.value != 'picker'
             ? _buildShimmerLoadingList(isDark, cardColor, borderColor)
             : Column(
                 children: [
                   // Real-Time Live Network State HUD Banner
                   _buildNetworkStatusHud(context, isDark),
                   // Reactive Offline Queue Sync Banner
-                  ValueListenableBuilder(
-                    valueListenable: OfflineSyncService.box.listenable(),
-                    builder: (context, Box box, _) {
-                      final count = box.length;
-                      if (count == 0) return const SizedBox.shrink();
-                      dynamic failedKey;
-                      String? lastError;
-                      for (final key in box.keys) {
-                        final rawItem = box.get(key);
-                        final item = rawItem is Map
-                            ? Map<dynamic, dynamic>.from(rawItem)
-                            : null;
-                        if (item != null &&
-                            ((item['sync_attempts'] as num?)?.toInt() ?? 0) > 0 &&
-                            item['last_sync_error'] != null) {
-                          failedKey = key;
-                          lastError = item['last_sync_error'].toString();
+                  ValueListenableBuilder<int>(
+                    valueListenable: OfflineSyncService.queueChanges,
+                    builder: (context, _, _) {
+                      // Owner filter (C-2): only the signed-in rider's
+                      // queued items are counted, their errors shown,
+                      // and only they can be discarded. The service
+                      // applies the same email match as its sync guard
+                      // and re-checks ownership inside discardItem.
+                      final items = OfflineSyncService.queuedItems(
+                        ownerEmail: authController.userEmail.value,
+                      );
+                      final count = items.length;
+                      final unavailableReason =
+                          OfflineSyncService.queueUnavailableReason;
+                      QueuedPodItem? failedItem;
+                      for (final item in items) {
+                        if (item.syncAttempts > 0 &&
+                            item.lastSyncError != null) {
+                          failedItem = item;
                           break;
                         }
                       }
-                      if (failedKey != null && lastError != null) {
-                        return Container(
+
+                      Widget? banner;
+                      if (failedItem != null) {
+                        final failed = failedItem;
+                        banner = Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 8,
@@ -168,7 +212,7 @@ class HomeView extends StatelessWidget {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  lastError,
+                                  failed.lastSyncError!,
                                   style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -178,7 +222,7 @@ class HomeView extends StatelessWidget {
                               ),
                               TextButton(
                                 onPressed: () =>
-                                    OfflineSyncService.syncPendingPods(),
+                                    OfflineSyncService.retryFailedItems(),
                                 child: Text(
                                   t('Retry'),
                                   style: const TextStyle(
@@ -220,7 +264,9 @@ class HomeView extends StatelessWidget {
                                     ),
                                   );
                                   if (confirmed == true) {
-                                    await box.delete(failedKey);
+                                    await OfflineSyncService.discardItem(
+                                      failed.key,
+                                    );
                                   }
                                 },
                                 child: Text(
@@ -235,45 +281,88 @@ class HomeView extends StatelessWidget {
                             ],
                           ),
                         );
+                      } else if (count > 0) {
+                        banner = Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          color: AppColors.accentGold.withValues(alpha: 0.18),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.cloud_off,
+                                size: 18,
+                                color: isDark
+                                    ? AppColors.accentGold
+                                    : const Color(0xFF92400E),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '$count ${t('offline deliveries queued (will auto-sync when online)')}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark
+                                        ? AppColors.accentGold
+                                        : const Color(0xFF92400E),
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () =>
+                                    OfflineSyncService.retryFailedItems(),
+                                child: Text(
+                                  t('Sync now'),
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
                       }
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        color: AppColors.accentGold.withValues(alpha: 0.18),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.cloud_off,
-                              size: 18,
-                              color: AppColors.accentGold,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                '$count ${t('offline deliveries queued (will auto-sync when online)')}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.accentGold,
-                                ),
+
+                      if (unavailableReason == null && banner == null) {
+                        return const SizedBox.shrink();
+                      }
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (unavailableReason != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              color: Colors.redAccent.withValues(alpha: 0.18),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.warning_amber_outlined,
+                                    size: 18,
+                                    color: Colors.redAccent,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      unavailableReason,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.redAccent,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            TextButton(
-                              onPressed: () =>
-                                  OfflineSyncService.syncPendingPods(),
-                              child: Text(
-                                t('Sync now'),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                          ?banner,
+                        ],
                       );
                     },
                   ),
@@ -522,7 +611,7 @@ class HomeView extends StatelessWidget {
                   t('Out for Delivery'),
                   parcelController.stats.value.outForDelivery.toString(),
                   Icons.local_shipping_outlined,
-                  AppColors.accentGold,
+                  isDark ? AppColors.accentGold : const Color(0xFF92400E),
                   cardColor,
                   borderColor,
                   subtextColor,
@@ -534,7 +623,7 @@ class HomeView extends StatelessWidget {
                   t('COD Pending Cash'),
                   '$_currencyCode ${parcelController.stats.value.codTotal.toStringAsFixed(0)}',
                   Icons.payments_outlined,
-                  AppColors.accentGreen,
+                  isDark ? AppColors.accentGreen : const Color(0xFF047857),
                   cardColor,
                   borderColor,
                   subtextColor,
@@ -610,7 +699,8 @@ class HomeView extends StatelessWidget {
               child: Text(
                 'Showing ${parcelController.parcelsList.length} of '
                 '${parcelController.totalAssigned.value} assigned parcels '
-                '(active first). Ask dispatch if a parcel is missing.',
+                '(active first).'
+                '${parcelController.hasMore.value ? ' Load more below to see and search the rest.' : ''}',
                 style: TextStyle(color: subtextColor, fontSize: 12),
               ),
             ),
@@ -639,6 +729,40 @@ class HomeView extends StatelessWidget {
                 borderColor,
                 textColor,
                 subtextColor,
+              ),
+            ),
+          // Pagination (M-11): search/filter run over loaded parcels;
+          // this loads the next server page and appends it.
+          if (parcelController.hasMore.value)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 12),
+              child: OutlinedButton.icon(
+                onPressed: parcelController.isLoadingMore.value
+                    ? null
+                    : () => parcelController.loadMoreParcels(),
+                icon: parcelController.isLoadingMore.value
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.expand_more, size: 20),
+                label: Text(
+                  parcelController.isLoadingMore.value
+                      ? t('Loading more parcels...')
+                      : t('Load more parcels'),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  minimumSize: const Size(double.infinity, 48),
+                  side: BorderSide(
+                    color: AppColors.primary.withValues(alpha: 0.5),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
               ),
             ),
         ],
@@ -672,186 +796,195 @@ class HomeView extends StatelessWidget {
       onRefresh: () async => parcelController.fetchParcels(),
       color: AppColors.primary,
       child: ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.only(left: 16, right: 16, top: 16, bottom: 24),
-      children: [
-        Text(
-          t('Cash Collection Summary'),
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: textColor,
-          ),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(
+          left: 16,
+          right: 16,
+          top: 16,
+          bottom: 24,
         ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF064e3b), Color(0xFF047857)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+        children: [
+          Text(
+            t('Cash Collection Summary'),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: textColor,
             ),
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.green.withOpacity(0.25),
-                blurRadius: 15,
-                offset: const Offset(0, 6),
-              ),
-            ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                t('Delivered COD Cash Awaiting Branch Settlement'),
-                style: TextStyle(color: Colors.white70, fontSize: 13),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF064e3b), Color(0xFF047857)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              const SizedBox(height: 4),
-              Text(
-                '$_currencyCode ${parcelController.stats.value.codTotal.toStringAsFixed(0)}',
-                style: const TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.green.withOpacity(0.25),
+                  blurRadius: 15,
+                  offset: const Offset(0, 6),
                 ),
-              ),
-              const Divider(color: Colors.white24, height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Delivered total: $_currencyCode ${totalDeliveredCash.toStringAsFixed(0)}',
-                      overflow: TextOverflow.ellipsis,
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t('Delivered COD Cash Awaiting Branch Settlement'),
+                  style: TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$_currencyCode ${parcelController.stats.value.codTotal.toStringAsFixed(0)}',
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                const Divider(color: Colors.white24, height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Delivered total: $_currencyCode ${totalDeliveredCash.toStringAsFixed(0)}',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${unsettledCashParcels.length} Awaiting settlement',
                       style: const TextStyle(
-                        color: Colors.white70,
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
                         fontSize: 12,
                       ),
                     ),
-                  ),
-                  Text(
-                    '${unsettledCashParcels.length} Awaiting settlement',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
+          const SizedBox(height: 12),
 
-        // 1-Tap WhatsApp Shift Handover Share Button
-        ElevatedButton.icon(
-          onPressed: () => _shareCodShiftSummary(
-            // Handover is cash still in hand: unsettled only, never
-            // cash already settled at the branch.
-            unsettledCashParcels.fold<double>(
-              0.0,
-              (sum, item) => sum + item.cashInHand,
+          // 1-Tap WhatsApp Shift Handover Share Button
+          ElevatedButton.icon(
+            onPressed: () => _shareCodShiftSummary(
+              // Handover is cash still in hand: unsettled only, never
+              // cash already settled at the branch.
+              unsettledCashParcels.fold<double>(
+                0.0,
+                (sum, item) => sum + item.cashInHand,
+              ),
+              deliveredCashParcels.length,
+              unsettledCashParcels.length,
             ),
-            deliveredCashParcels.length,
-            unsettledCashParcels.length,
-          ),
-          icon: const Icon(Icons.share_rounded, size: 18),
-          label: Text(
-            t('Share Shift Handover on WhatsApp'),
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-          ),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF059669),
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+            icon: const Icon(Icons.share_rounded, size: 18),
+            label: Text(
+              t('Share Shift Handover on WhatsApp'),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
             ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        Text(
-          t('COD Cash Log'),
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: textColor,
-          ),
-        ),
-        const SizedBox(height: 10),
-        if (cashCollectionParcels.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 28),
-            child: Center(
-              child: Text(
-                t('No COD deliveries assigned.'),
-                style: TextStyle(color: subtextColor),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF059669),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
             ),
-          )
-        else
-          ...cashCollectionParcels.map(
-            (p) => Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: borderColor),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            t('COD Cash Log'),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: textColor,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (cashCollectionParcels.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 28),
+              child: Center(
+                child: Text(
+                  t('No COD deliveries assigned.'),
+                  style: TextStyle(color: subtextColor),
+                ),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '#${p.trackingNumber}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: AppColors.primary,
+            )
+          else
+            ...cashCollectionParcels.map(
+              (p) => Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: cardColor,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: borderColor),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '#${p.trackingNumber}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              color: AppColors.primary,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          p.receiverName,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: subtextColor, fontSize: 13),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${p.paymentInstruction} · ${p.status}${p.codSettled ? ' · Settled' : ''}',
-                          style: TextStyle(
-                            color: p.codSettled
-                                ? AppColors.accentGreen
-                                : subtextColor,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                          const SizedBox(height: 2),
+                          Text(
+                            p.receiverName,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: subtextColor, fontSize: 13),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          Text(
+                            '${p.paymentInstruction} · ${p.status}${p.codSettled ? ' · Settled' : ''}',
+                            style: TextStyle(
+                              color: p.codSettled
+                                  ? AppColors.accentGreen
+                                  : subtextColor,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${p.currencyCode} ${p.cashInHand.toStringAsFixed(0)}',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: p.status == 'Delivered'
-                          ? AppColors.accentGreen
-                          : AppColors.accentGold,
+                    Text(
+                      '${p.currencyCode} ${p.cashInHand.toStringAsFixed(0)}',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: p.status == 'Delivered'
+                            ? (isDark
+                                  ? AppColors.accentGreen
+                                  : const Color(0xFF047857))
+                            : (isDark
+                                  ? AppColors.accentGold
+                                  : const Color(0xFF92400E)),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-      ],
+        ],
       ),
     );
   }
@@ -1375,34 +1508,17 @@ class HomeView extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Obx(() {
-                final lang = authController.selectedLanguage.value;
-                final Map<String, String> langNames = {
-                  'en': 'English (Global Default 🌐)',
-                  'sw': 'Kiswahili (Tanzania 🇹🇿)',
-                  'ur': 'اردو (Pakistan 🇵🇰)',
-                  'ar': 'العربية (Saudi Arabia 🇸🇦)',
-                  'tr': 'Türkçe (Turkey 🇹🇷)',
-                  'hi': 'हिन्दी (India 🇮🇳)',
-                  'fr': 'Français (France 🇫🇷)',
-                  'zh': '中文 (China 🇨🇳)',
-                  'es': 'Español (Spain 🇪🇸)',
-                  'es-co': 'Español (Colombia 🇨🇴)',
-                  'es-ar': 'Español (Argentina 🇦🇷)',
-                  'es-do': 'Español (Dominicana 🇩🇴)',
-                  'pt-pt': 'Português (Portugal 🇵🇹)',
-                  'pt-br': 'Português (Brasil 🇧🇷)',
-                  'ru': 'Русский (Russia 🇷🇺)',
-                  'zh-tw': '繁體中文 (Taiwan 🇹🇼)',
-                  'de': 'Deutsch (Germany 🇩🇪)',
-                  'id': 'Indonesian (Bahasa 🇮🇩)',
-                  'nl-nl': 'Nederlands (Dutch 🇳🇱)',
-                  'ko-kr': '한국어 (Korea 🇰🇷)',
-                  'vi-vn': 'Tiếng Việt (Vietnam 🇻🇳)',
-                  'ja-jp': '日本語 (Japan 🇯🇵)',
-                  'ro-ro': 'Română (Romania 🇷🇴)',
-                };
-                final langLabel =
-                    langNames[lang] ?? 'English (Global Default 🌐)';
+                final lang = AppTranslations.resolveLanguageCode(
+                  authController.selectedLanguage.value,
+                );
+                final match = supportedLanguages.where(
+                  (l) => l['code'] == lang,
+                );
+                // A previously saved unsupported code falls back to
+                // English in the UI, so the label says English too.
+                final langLabel = match.isEmpty
+                    ? 'English (Global Default 🌐)'
+                    : '${match.first['name']} (${match.first['region']})';
 
                 return _buildProfileTile(
                   icon: Icons.language_outlined,
@@ -1437,6 +1553,38 @@ class HomeView extends StatelessWidget {
                   onTap: () => _openThemeSelectorModal(context, isDark),
                 );
               }),
+              FutureBuilder<bool>(
+                future: LocationService.hasConsent(),
+                builder: (context, snapshot) {
+                  final enabled = snapshot.data ?? false;
+                  return SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(
+                      Icons.location_on_outlined,
+                      color: AppColors.primary,
+                    ),
+                    title: Text(
+                      t('Share live location during delivery'),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: textColor,
+                      ),
+                    ),
+                    subtitle: Text(
+                      t(
+                        'Only while a parcel is Out for Delivery. Turn off any time.',
+                      ),
+                      style: TextStyle(color: subtextColor),
+                    ),
+                    value: enabled,
+                    onChanged: (value) async {
+                      await LocationService.setSharingConsent(value);
+                      (context as Element).markNeedsBuild();
+                    },
+                  );
+                },
+              ),
             ],
           ),
         ),
@@ -1484,7 +1632,7 @@ class HomeView extends StatelessWidget {
                 icon: Icons.speed_outlined,
                 title: t('App Version'),
                 subtitle:
-                      'v${AppConstants.appVersion} (${AppConstants.companyName})',
+                    'v${AppConstants.appVersion} (${AppConstants.companyName})',
                 cardColor: Colors.transparent,
                 borderColor: Colors.transparent,
                 textColor: textColor,
@@ -1510,9 +1658,8 @@ class HomeView extends StatelessWidget {
                 borderColor: Colors.transparent,
                 textColor: textColor,
                 subtextColor: subtextColor,
-                onTap: () => _launchExternalUrl(
-                  '${AppConstants.baseUrl}privacy-policy',
-                ),
+                onTap: () =>
+                    _launchExternalUrl('${AppConstants.baseUrl}privacy-policy'),
               ),
               _buildProfileTile(
                 icon: Icons.delete_sweep_outlined,
@@ -1522,9 +1669,8 @@ class HomeView extends StatelessWidget {
                 borderColor: Colors.transparent,
                 textColor: textColor,
                 subtextColor: subtextColor,
-                onTap: () => _launchExternalUrl(
-                  '${AppConstants.baseUrl}data-deletion',
-                ),
+                onTap: () =>
+                    _launchExternalUrl('${AppConstants.baseUrl}data-deletion'),
               ),
             ],
           ),
@@ -1562,7 +1708,8 @@ class HomeView extends StatelessWidget {
     if (uri != null && uri.hasScheme) {
       final segments = uri.pathSegments.where((e) => e.isNotEmpty).toList();
       if (segments.isNotEmpty) return segments.last;
-      final q = uri.queryParameters['tracking'] ??
+      final q =
+          uri.queryParameters['tracking'] ??
           uri.queryParameters['tracking_number'] ??
           uri.queryParameters['code'];
       if (q != null && q.isNotEmpty) return q;
@@ -1856,9 +2003,16 @@ class HomeView extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
+                    // Light mode: deep variants of the same hues —
+                    // accentGold/accentGreen on white are ~2.2:1 and
+                    // unreadable in sunlight.
                     color: isDelivered
-                        ? AppColors.accentGreen
-                        : AppColors.accentGold,
+                        ? (isDark
+                              ? AppColors.accentGreen
+                              : const Color(0xFF047857))
+                        : (isDark
+                              ? AppColors.accentGold
+                              : const Color(0xFF92400E)),
                   ),
                 ),
               ),
@@ -1946,8 +2100,7 @@ class HomeView extends StatelessWidget {
             Text(
               [
                 if (p.serviceType.isNotEmpty) p.serviceType,
-                if (p.weightKg != null)
-                  '${p.weightKg!.toStringAsFixed(1)} kg',
+                if (p.weightKg != null) '${p.weightKg!.toStringAsFixed(1)} kg',
                 if (p.expectedDeliveryDate.isNotEmpty)
                   'Expected: ${p.expectedDeliveryDate}',
                 if (p.parcelDescription.isNotEmpty) p.parcelDescription,
@@ -1984,35 +2137,52 @@ class HomeView extends StatelessWidget {
                   ],
                 ),
               ),
-              Row(
-                children: [
-                  // Direct Call
-                  _buildActionButton(
-                    icon: Icons.phone,
-                    color: AppColors.accentGreen,
-                    onTap: () => _makePhoneCall(p.receiverPhone),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Call / WhatsApp / Navigate: 48px labelled buttons with
+          // semantics + tooltip, usable with gloves in sunlight.
+          // Light mode uses deep variants (WhatsApp lightGreenAccent
+          // on white was 1.21:1 — effectively invisible).
+          Row(
+            children: [
+              Expanded(
+                child: _buildActionButton(
+                  icon: Icons.phone,
+                  label: t('Call'),
+                  color: isDark
+                      ? AppColors.accentGreen
+                      : const Color(0xFF047857),
+                  onTap: () => _makePhoneCall(p.receiverPhone),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildActionButton(
+                  icon: Icons.chat_bubble_outline,
+                  label: t('WhatsApp'),
+                  color: isDark
+                      ? Colors.lightGreenAccent
+                      : const Color(0xFF0E7C61),
+                  onTap: () => _openWhatsApp(
+                    p.receiverPhone,
+                    customerName: p.receiverName,
+                    trackingNumber: p.trackingNumber,
+                    codAmount: p.isCod ? p.codDue : null,
+                    currencyCode: p.currencyCode,
                   ),
-                  const SizedBox(width: 8),
-                  // WhatsApp Direct Chat with Pre-filled Courier Template
-                  _buildActionButton(
-                    icon: Icons.chat_bubble_outline,
-                    color: Colors.lightGreenAccent,
-                    onTap: () => _openWhatsApp(
-                      p.receiverPhone,
-                      customerName: p.receiverName,
-                      trackingNumber: p.trackingNumber,
-                      codAmount: p.isCod ? p.codDue : null,
-                      currencyCode: p.currencyCode,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Navigation
-                  _buildActionButton(
-                    icon: Icons.navigation_outlined,
-                    color: AppColors.accentBlue,
-                    onTap: () => _openMap(p.receiverAddress, parcel: p),
-                  ),
-                ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildActionButton(
+                  icon: Icons.navigation_outlined,
+                  label: t('Navigate'),
+                  color: isDark
+                      ? AppColors.accentBlue
+                      : AppColorsLight.accentBlue,
+                  onTap: () => _openMap(p.receiverAddress, parcel: p),
+                ),
               ),
             ],
           ),
@@ -2089,39 +2259,39 @@ class HomeView extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-            ElevatedButton.icon(
-              onPressed: () => _confirmStatusChange(
-                context,
-                p,
-                status: 'Out for Delivery',
-                title: 'Start delivery?',
-                message:
-                    'The customer will be notified that parcel '
-                    '#${p.trackingNumber} is out for delivery'
-                    '${p.requiresOtp ? ' and will receive a delivery OTP' : ''}. '
-                    'Your live location will be shared with the customer '
-                    'until this delivery is complete.',
-                description: 'Out for Delivery',
-              ),
-              icon: const Icon(Icons.local_shipping_outlined, size: 18),
-              label: Text(
-                t('Start Delivery (Out for Delivery)'),
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
+                ElevatedButton.icon(
+                  onPressed: () => _confirmStatusChange(
+                    context,
+                    p,
+                    status: 'Out for Delivery',
+                    title: 'Start delivery?',
+                    message:
+                        'The customer will be notified that parcel '
+                        '#${p.trackingNumber} is out for delivery'
+                        '${p.requiresOtp ? ' and will receive a delivery OTP' : ''}. '
+                        'Your live location will be shared with the customer '
+                        'until this delivery is complete.',
+                    description: 'Out for Delivery',
+                  ),
+                  icon: const Icon(Icons.local_shipping_outlined, size: 18),
+                  label: Text(
+                    t('Start Delivery (Out for Delivery)'),
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.accentGold,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 46),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
                 ),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.accentGold,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(double.infinity, 46),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-            ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: () => _confirmReturned(context, p),
@@ -2346,20 +2516,49 @@ class HomeView extends StatelessWidget {
 
   Widget _buildActionButton({
     required IconData icon,
+    required String label,
     required Color color,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(
+    return Semantics(
+      button: true,
+      label: label,
+      child: Tooltip(
+        message: label,
+        child: Material(
           color: color.withOpacity(0.14),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withOpacity(0.35)),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              height: 48,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: color.withOpacity(0.35)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 20, color: color),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        child: Icon(icon, size: 19, color: color),
       ),
     );
   }
@@ -2380,6 +2579,12 @@ class HomeView extends StatelessWidget {
     Color subtextColor,
   ) {
     File? selectedPhoto;
+    // M-1: the sheet stays open until the submit result is known.
+    // isSubmitting disables submit/close (double-tap guard) and
+    // submitError shows the failure inside the sheet while photo,
+    // signature, OTP and cash stay exactly as entered.
+    bool isSubmitting = false;
+    String? submitError;
     final TextEditingController nameController = TextEditingController(
       text: p.receiverName,
     );
@@ -2402,6 +2607,11 @@ class HomeView extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      // Not swipe/backdrop dismissible: an accidental dismiss during
+      // submit would lose the captured evidence (M-1). The X button
+      // closes it whenever a submit is not in flight.
+      isDismissible: false,
+      enableDrag: false,
       backgroundColor: cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -2435,7 +2645,10 @@ class HomeView extends StatelessWidget {
                         ),
                         IconButton(
                           icon: Icon(Icons.close, color: subtextColor),
-                          onPressed: () => Navigator.pop(ctx),
+                          tooltip: t('Cancel'),
+                          onPressed: isSubmitting
+                              ? null
+                              : () => Navigator.pop(ctx),
                         ),
                       ],
                     ),
@@ -2455,7 +2668,9 @@ class HomeView extends StatelessWidget {
                       style: TextStyle(color: textColor),
                       decoration: InputDecoration(
                         filled: true,
-                        fillColor: isDark ? AppColors.background : AppColorsLight.background,
+                        fillColor: isDark
+                            ? AppColors.background
+                            : AppColorsLight.background,
                         contentPadding: const EdgeInsets.all(16),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -2491,7 +2706,7 @@ class HomeView extends StatelessWidget {
                                 maxWidth: 1600,
                                 maxHeight: 1600,
                               );
-                              if (photo != null) {
+                              if (photo != null && ctx.mounted) {
                                 setState(() {
                                   selectedPhoto = File(photo.path);
                                 });
@@ -2538,7 +2753,7 @@ class HomeView extends StatelessWidget {
                                 maxWidth: 1600,
                                 maxHeight: 1600,
                               );
-                              if (photo != null) {
+                              if (photo != null && ctx.mounted) {
                                 setState(() {
                                   selectedPhoto = File(photo.path);
                                 });
@@ -2652,7 +2867,10 @@ class HomeView extends StatelessWidget {
                                   if (data != null &&
                                       data.text != null &&
                                       data.text!.isNotEmpty) {
-                                    otpController.text = data.text!.replaceAll(RegExp(r'[^0-9]'), '');
+                                    otpController.text = data.text!.replaceAll(
+                                      RegExp(r'[^0-9]'),
+                                      '',
+                                    );
                                     Get.snackbar(
                                       'OTP',
                                       'Pasted OTP from clipboard',
@@ -2688,8 +2906,10 @@ class HomeView extends StatelessWidget {
                                   );
                                   if (scanned != null) {
                                     String code = scanned.toString().trim();
-                                    otpController.text =
-                                        code.replaceAll(RegExp(r'[^0-9]'), '');
+                                    otpController.text = code.replaceAll(
+                                      RegExp(r'[^0-9]'),
+                                      '',
+                                    );
                                   }
                                 },
                                 child: Row(
@@ -2738,7 +2958,9 @@ class HomeView extends StatelessWidget {
                             letterSpacing: 6,
                           ),
                           filled: true,
-                          fillColor: isDark ? AppColors.background : AppColorsLight.background,
+                          fillColor: isDark
+                              ? AppColors.background
+                              : AppColorsLight.background,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 14,
@@ -2781,7 +3003,9 @@ class HomeView extends StatelessWidget {
                           suffixText: p.currencyCode,
                           suffixStyle: TextStyle(color: subtextColor),
                           filled: true,
-                          fillColor: isDark ? AppColors.background : AppColorsLight.background,
+                          fillColor: isDark
+                              ? AppColors.background
+                              : AppColorsLight.background,
                           contentPadding: const EdgeInsets.all(16),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -2797,7 +3021,9 @@ class HomeView extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        t('Expected cash is pre-filled. Change it only if the receiver paid a different amount.'),
+                        t(
+                          'Expected cash is pre-filled. Change it only if the receiver paid a different amount.',
+                        ),
                         style: TextStyle(fontSize: 11, color: subtextColor),
                       ),
                       const SizedBox(height: 14),
@@ -2819,7 +3045,9 @@ class HomeView extends StatelessWidget {
                         hintText: 'e.g. Handed over to recipient in person',
                         hintStyle: TextStyle(color: subtextColor),
                         filled: true,
-                        fillColor: isDark ? AppColors.background : AppColorsLight.background,
+                        fillColor: isDark
+                            ? AppColors.background
+                            : AppColorsLight.background,
                         contentPadding: const EdgeInsets.all(16),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -2835,126 +3063,223 @@ class HomeView extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
 
-                    ElevatedButton(
-                      onPressed: () async {
-                        if (nameController.text.trim().isEmpty) {
-                          Get.snackbar(
-                            'Validation',
-                            'Please enter Receiver Name',
-                            snackPosition: SnackPosition.BOTTOM,
-                          );
-                          return;
-                        }
-                        if (selectedPhoto == null) {
-                          Get.snackbar(
-                            'Proof of Delivery Required',
-                            'Capture or select a delivery photo before completing delivery.',
-                            snackPosition: SnackPosition.BOTTOM,
-                          );
-                          return;
-                        }
-                        double? cashCollected;
-                        if (p.isCod) {
-                          cashCollected = double.tryParse(
-                            cashController.text.trim(),
-                          );
-                          if (cashCollected == null || !cashCollected.isFinite || cashCollected < 0) {
-                            Get.snackbar(
-                              'Validation',
-                              'Enter the cash collected from the receiver (0 or more).',
-                              snackPosition: SnackPosition.BOTTOM,
-                            );
-                            return;
-                          }
-                        }
-                        if (p.requiresOtp &&
-                            otpController.text.trim().length != 6) {
-                          Get.snackbar(
-                            'Delivery OTP Required',
-                            'Enter the 6-digit code sent to the customer.',
-                            snackPosition: SnackPosition.BOTTOM,
-                          );
-                          return;
-                        }
-                        if (p.isCod &&
-                            cashCollected != null &&
-                            (cashCollected - p.codDue).abs() > 0.009) {
-                          final confirmed = await Get.dialog<bool>(
-                            AlertDialog(
-                              title: const Text('Cash amount differs'),
-                              content: Text(
-                                'Expected ${p.currencyCode} '
-                                '${p.codDue.toStringAsFixed(2)}, you entered '
-                                '${p.currencyCode} '
-                                '${cashCollected.toStringAsFixed(2)}. '
-                                'The difference will be recorded as a '
-                                'settlement variance. Continue?',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Get.back(result: false),
-                                  child: const Text('Recount'),
-                                ),
-                                ElevatedButton(
-                                  onPressed: () => Get.back(result: true),
-                                  child: const Text('Record variance'),
-                                ),
-                              ],
+                    if (submitError != null) ...[
+                      Semantics(
+                        liveRegion: true,
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.redAccent.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.redAccent.withValues(alpha: 0.45),
                             ),
-                          );
-                          if (confirmed != true) return;
-                        }
-                        if (signatureController.isEmpty) {
-                          Get.snackbar(
-                            'Proof of Delivery Required',
-                            'Please collect the recipient signature before completing delivery.',
-                            snackPosition: SnackPosition.BOTTOM,
-                          );
-                          return;
-                        }
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.error_outline,
+                                size: 20,
+                                color: Colors.redAccent,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  submitError!,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.redAccent,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    ElevatedButton(
+                      onPressed: isSubmitting
+                          ? null
+                          : () async {
+                              void fail(String message) {
+                                if (!ctx.mounted) return;
+                                setState(() => submitError = message);
+                              }
 
-                        Uint8List? signatureBytes;
-                        signatureBytes = await signatureController.toPngBytes();
-                        if (signatureBytes == null || signatureBytes.isEmpty) {
-                          Get.snackbar(
-                            'Signature Error',
-                            'The signature could not be captured. Please sign again.',
-                            snackPosition: SnackPosition.BOTTOM,
-                          );
-                          return;
-                        }
+                              if (nameController.text.trim().isEmpty) {
+                                fail('Please enter Receiver Name');
+                                return;
+                              }
+                              if (selectedPhoto == null) {
+                                fail(
+                                  'Capture or select a delivery photo '
+                                  'before completing delivery.',
+                                );
+                                return;
+                              }
+                              double? cashCollected;
+                              if (p.isCod) {
+                                cashCollected = double.tryParse(
+                                  cashController.text.trim(),
+                                );
+                                if (cashCollected == null ||
+                                    !cashCollected.isFinite ||
+                                    cashCollected < 0) {
+                                  fail(
+                                    'Enter the cash collected from the '
+                                    'receiver (0 or more).',
+                                  );
+                                  return;
+                                }
+                              }
+                              if (p.requiresOtp &&
+                                  otpController.text.trim().length != 6) {
+                                fail(
+                                  'Enter the 6-digit code sent to the '
+                                  'customer.',
+                                );
+                                return;
+                              }
+                              if (p.isCod &&
+                                  cashCollected != null &&
+                                  (cashCollected - p.codDue).abs() > 0.009) {
+                                final confirmed = await Get.dialog<bool>(
+                                  AlertDialog(
+                                    title: const Text('Cash amount differs'),
+                                    content: Text(
+                                      'Expected ${p.currencyCode} '
+                                      '${p.codDue.toStringAsFixed(2)}, you entered '
+                                      '${p.currencyCode} '
+                                      '${cashCollected.toStringAsFixed(2)}. '
+                                      'The difference will be recorded as a '
+                                      'settlement variance. Continue?',
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Get.back(result: false),
+                                        child: const Text('Recount'),
+                                      ),
+                                      ElevatedButton(
+                                        onPressed: () => Get.back(result: true),
+                                        child: const Text('Record variance'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (confirmed != true) return;
+                              }
+                              if (signatureController.isEmpty) {
+                                fail(
+                                  'Please collect the recipient signature '
+                                  'before completing delivery.',
+                                );
+                                return;
+                              }
 
-                        if (!ctx.mounted) return;
-                        Navigator.pop(ctx);
-                        await parcelController.submitPod(
-                          parcelId: p.id,
-                          trackingNumber: p.trackingNumber,
-                          status: 'Delivered',
-                          receiverName: nameController.text.trim(),
-                          description: descController.text.trim(),
-                          deliveryOtp: otpController.text.trim(),
-                          requiresOtp: p.requiresOtp,
-                          photoFile: selectedPhoto,
-                          signatureBytes: signatureBytes,
-                          cashCollected: cashCollected,
-                        );
-                      },
+                              final signatureBytes = await signatureController
+                                  .toPngBytes();
+                              if (signatureBytes == null ||
+                                  signatureBytes.isEmpty) {
+                                fail(
+                                  'The signature could not be captured. '
+                                  'Please sign again.',
+                                );
+                                return;
+                              }
+
+                              // M-1: sheet stays open, button shows
+                              // loading and is disabled, until the
+                              // result is known. Only success (or a
+                              // queued offline/retryable save, which
+                              // submitPod reports as true) closes it;
+                              // failure keeps every entry in place.
+                              if (!ctx.mounted) return;
+                              setState(() {
+                                isSubmitting = true;
+                                submitError = null;
+                              });
+                              bool ok;
+                              try {
+                                ok = await parcelController.submitPod(
+                                  parcelId: p.id,
+                                  trackingNumber: p.trackingNumber,
+                                  status: 'Delivered',
+                                  receiverName: nameController.text.trim(),
+                                  description: descController.text.trim(),
+                                  deliveryOtp: otpController.text.trim(),
+                                  requiresOtp: p.requiresOtp,
+                                  photoFile: selectedPhoto,
+                                  signatureBytes: signatureBytes,
+                                  cashCollected: cashCollected,
+                                );
+                              } catch (_) {
+                                ok = false;
+                              }
+                              if (!ctx.mounted) return;
+                              if (ok) {
+                                Navigator.pop(ctx);
+                              } else {
+                                setState(() {
+                                  isSubmitting = false;
+                                  submitError =
+                                      parcelController
+                                          .lastPodError
+                                          .value
+                                          .isNotEmpty
+                                      ? parcelController.lastPodError.value
+                                      : 'Submission failed. Your photo, '
+                                            'signature and entries are '
+                                            'still here — please try again.';
+                                });
+                              }
+                            },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
+                        disabledBackgroundColor: AppColors.primary.withValues(
+                          alpha: 0.55,
+                        ),
+                        disabledForegroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: Text(
-                        t('Submit POD & Mark Delivered'),
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
+                      child: isSubmitting
+                          ? Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  t('Submitting...'),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Text(
+                              t('Submit POD & Mark Delivered'),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
                     ),
                   ],
                 ),
@@ -2993,10 +3318,7 @@ class HomeView extends StatelessWidget {
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: () async {
               if (nameController.text.trim().isEmpty) {
@@ -3448,31 +3770,7 @@ _Handover report generated via ${AppConstants.appName} Mobile App_''';
         ? const Color(0xFFd4d4d8)
         : AppColorsLight.textMuted;
 
-    final List<Map<String, String>> languages = [
-      {'code': 'en', 'name': 'English', 'region': 'Global Default 🌐'},
-      {'code': 'sw', 'name': 'Kiswahili', 'region': 'Tanzania 🇹🇿'},
-      {'code': 'ur', 'name': 'اردو', 'region': 'Pakistan 🇵🇰'},
-      {'code': 'ar', 'name': 'العربية', 'region': 'Saudi Arabia 🇸🇦'},
-      {'code': 'tr', 'name': 'Türkçe', 'region': 'Turkey 🇹🇷'},
-      {'code': 'hi', 'name': 'हिन्दी', 'region': 'India 🇮🇳'},
-      {'code': 'fr', 'name': 'Français', 'region': 'France 🇫🇷'},
-      {'code': 'zh', 'name': '中文 (簡)', 'region': 'China 🇨🇳'},
-      {'code': 'es', 'name': 'Español', 'region': 'Spain 🇪🇸'},
-      {'code': 'es-co', 'name': 'Español', 'region': 'Colombia 🇨🇴'},
-      {'code': 'es-ar', 'name': 'Español', 'region': 'Argentina 🇦🇷'},
-      {'code': 'es-do', 'name': 'Español', 'region': 'Dominicana 🇩🇴'},
-      {'code': 'pt-pt', 'name': 'Português', 'region': 'Portugal 🇵🇹'},
-      {'code': 'pt-br', 'name': 'Português', 'region': 'Brasil 🇧🇷'},
-      {'code': 'ru', 'name': 'Русский', 'region': 'Russia 🇷🇺'},
-      {'code': 'zh-tw', 'name': '繁體中文', 'region': 'Taiwan 🇹🇼'},
-      {'code': 'de', 'name': 'Deutsch', 'region': 'Germany 🇩🇪'},
-      {'code': 'id', 'name': 'Indonesian', 'region': 'Bahasa 🇮🇩'},
-      {'code': 'nl-nl', 'name': 'Nederlands', 'region': 'Dutch 🇳🇱'},
-      {'code': 'ko-kr', 'name': '한국어', 'region': 'Korea 🇰🇷'},
-      {'code': 'vi-vn', 'name': 'Tiếng Việt', 'region': 'Vietnam 🇻🇳'},
-      {'code': 'ja-jp', 'name': '日本語', 'region': 'Japan 🇯🇵'},
-      {'code': 'ro-ro', 'name': 'Română', 'region': 'Romania 🇷🇴'},
-    ];
+    const List<Map<String, String>> languages = supportedLanguages;
 
     showModalBottomSheet(
       context: context,
@@ -3520,16 +3818,40 @@ _Handover report generated via ${AppConstants.appName} Mobile App_''';
                       final isSelected =
                           authController.selectedLanguage.value == item['code'];
                       return ListTile(
-                        onTap: () {
-                          authController.setAppLanguage(item['code']!);
+                        onTap: () async {
+                          final code = item['code']!;
+                          if (!languageActuallyApplies(code)) {
+                            Get.snackbar(
+                              'Language unavailable',
+                              '${item['name']} is not available in this '
+                                  'build yet.',
+                              snackPosition: SnackPosition.BOTTOM,
+                            );
+                            return;
+                          }
+                          try {
+                            await authController.setAppLanguage(code);
+                          } catch (_) {
+                            // Fall through to the applied check below.
+                          }
+                          if (!ctx.mounted) return;
                           Navigator.pop(ctx);
-                          Get.snackbar(
-                            'Language Updated',
-                            'App language set to ${item['name']}',
-                            snackPosition: SnackPosition.BOTTOM,
-                            backgroundColor: AppColors.primary,
-                            colorText: Colors.white,
-                          );
+                          if (authController.selectedLanguage.value == code) {
+                            Get.snackbar(
+                              'Language Updated',
+                              'App language set to ${item['name']}',
+                              snackPosition: SnackPosition.BOTTOM,
+                              backgroundColor: AppColors.primary,
+                              colorText: Colors.white,
+                            );
+                          } else {
+                            Get.snackbar(
+                              'Language not changed',
+                              'The language could not be applied. '
+                                  'Please try again.',
+                              snackPosition: SnackPosition.BOTTOM,
+                            );
+                          }
                         },
                         title: Text(
                           item['name']!,

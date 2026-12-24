@@ -65,17 +65,27 @@ jobs:
       # Without it the artifact is a placeholder build that cannot log
       # in anywhere — by design, so CI artifacts never point at a
       # vendor demo server.
-      - name: Build Android Release APK
-        run: flutter build apk --release --dart-define=BASE_URL=${{ vars.BASE_URL || 'https://your-domain.example' }}
+      # Split per ABI: a fat APK carries x86_64 emulator libraries
+      # (~26 MB) no rider phone can use. arm64 covers modern phones,
+      # armeabi-v7a older 32-bit rider phones (audit part 3, P-1).
+      - name: Build Android Release APKs (split per ABI)
+        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --dart-define=BASE_URL=${{ vars.BASE_URL || 'https://your-domain.example' }}
 
       - name: Build Android App Bundle (.aab)
         run: flutter build appbundle --release --dart-define=BASE_URL=${{ vars.BASE_URL || 'https://your-domain.example' }}
 
-      - name: Upload Android Release APK Artifact
+      - name: Upload Android Release APK Artifact (arm64)
         uses: actions/upload-artifact@v4
         with:
-          name: cheetah-driver-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: cheetah-driver-release-apk-arm64-v8a
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          retention-days: 14
+
+      - name: Upload Android Release APK Artifact (arm-v7)
+        uses: actions/upload-artifact@v4
+        with:
+          name: cheetah-driver-release-apk-armeabi-v7a
+          path: build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
           retention-days: 14
 
       - name: Upload Google Play App Bundle (AAB) Artifact

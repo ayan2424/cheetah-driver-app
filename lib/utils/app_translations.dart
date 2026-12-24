@@ -2,6 +2,61 @@ import 'package:get/get.dart';
 import '../controllers/auth_controller.dart';
 
 class AppTranslations {
+  /// Every language code that has a real translation map below.
+  /// The language selector must offer exactly these codes.
+  static const List<String> supportedLanguageCodes = [
+    'en',
+    'ur',
+    'ar',
+    'de',
+    'es',
+    'es-ar',
+    'es-co',
+    'es-do',
+    'fr',
+    'hi',
+    'id',
+    'ja-jp',
+    'ko-kr',
+    'nl-nl',
+    'pt-br',
+    'pt-pt',
+    'ro-ro',
+    'ru',
+    'sw',
+    'tr',
+    'vi-vn',
+    'zh',
+    'zh-tw',
+  ];
+
+  /// Base codes (e.g. from device locale auto-detect or an older saved
+  /// preference) that only exist as a regional map.
+  static const Map<String, String> _baseCodeAliases = {
+    'ja': 'ja-jp',
+    'ko': 'ko-kr',
+    'nl': 'nl-nl',
+    'pt': 'pt-br',
+    'ro': 'ro-ro',
+    'vi': 'vi-vn',
+  };
+
+  /// Normalizes a language code to one of [supportedLanguageCodes],
+  /// or 'en' when the language has no translation map.
+  static String resolveLanguageCode(String langCode) {
+    final normalized = langCode.trim().toLowerCase().replaceAll('_', '-');
+    if (_keys.containsKey(normalized)) return normalized;
+    final alias = _baseCodeAliases[normalized];
+    if (alias != null) return alias;
+    if (normalized.contains('-')) {
+      final base = normalized.split('-')[0];
+      if (_keys.containsKey(base)) return base;
+      final baseAlias = _baseCodeAliases[base];
+      if (baseAlias != null) return baseAlias;
+    }
+    return 'en';
+  }
+
   static final Map<String, Map<String, String>> _keys = {
     'en': {
       'Rider Portal': 'Rider Portal',
@@ -16,7 +71,8 @@ class AppTranslations {
       'Delivered': 'Delivered',
       'COD Parcels Log': 'COD Parcels Log',
       'Parcel Search & QR Scanner': 'Parcel Search & QR Scanner',
-      'Type tracking code or tap QR icon to scan': 'Type tracking code or tap QR icon to scan',
+      'Type tracking code or tap QR icon to scan':
+          'Type tracking code or tap QR icon to scan',
       'Open Camera Scanner': 'Open Camera Scanner',
       'Account & Security': 'Account & Security',
       'App Settings & Preferences': 'App Settings & Preferences',
@@ -27,7 +83,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Mark Delivered & POD',
       'Receiver Name *': 'Receiver Name *',
       'Cash Collected *': 'Cash Collected *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.': 'Expected cash is pre-filled. Change it only if the receiver paid a different amount.',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'Expected cash is pre-filled. Change it only if the receiver paid a different amount.',
       'Photo Proof (Camera or Gallery)': 'Photo Proof (Camera or Gallery)',
       'Camera': 'Camera',
       'Gallery': 'Gallery',
@@ -38,7 +95,8 @@ class AppTranslations {
       'Cancel': 'Cancel',
       'Update Password': 'Update Password',
       'Select App Language': 'Select App Language',
-      'Choose your preferred language for the Rider Portal': 'Choose your preferred language for the Rider Portal',
+      'Choose your preferred language for the Rider Portal':
+          'Choose your preferred language for the Rider Portal',
       'Search Parcels...': 'Search Parcels...',
       'Pending': 'Pending',
       'In Transit': 'In Transit',
@@ -46,7 +104,8 @@ class AppTranslations {
       'Out for Delivery': 'Out for Delivery',
       'Returned': 'Returned',
       'Cheetah Driver Portal': 'Cheetah Driver Portal',
-      'Official Rider & Delivery Agent App': 'Official Rider & Delivery Agent App',
+      'Official Rider & Delivery Agent App':
+          'Official Rider & Delivery Agent App',
       'Email Address': 'Email Address',
       'Password': 'Password',
       'e.g. rider@your-domain.example': 'e.g. rider@your-domain.example',
@@ -54,13 +113,16 @@ class AppTranslations {
       'Sign In': 'Sign In',
       'Authenticating...': 'Authenticating...',
       'Reset Your Password': 'Reset Your Password',
-      'Enter your email address to receive an official password reset link.': 'Enter your email address to receive an official password reset link.',
+      'Enter your email address to receive an official password reset link.':
+          'Enter your email address to receive an official password reset link.',
       'Send Reset Link': 'Send Reset Link',
       'TURN ON GPS': 'TURN ON GPS',
       'GPS Location Services Disabled': 'GPS Location Services Disabled',
       'Grant Location Permission': 'Grant Location Permission',
-      'Please enable GPS location services on your device to continue using the app.': 'Please enable GPS location services on your device to continue using the app.',
-      'Location permission is required for real-time delivery tracking.': 'Location permission is required for real-time delivery tracking.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Please enable GPS location services on your device to continue using the app.',
+      'Location permission is required for real-time delivery tracking.':
+          'Location permission is required for real-time delivery tracking.',
       'Current Password': 'Current Password',
       'New Password': 'New Password',
       'Confirm New Password': 'Confirm New Password',
@@ -105,17 +167,22 @@ class AppTranslations {
       'Total Paid': 'Total Paid',
       'Recent Payouts': 'Recent Payouts',
       'No payouts yet': 'No payouts yet',
-      'Search by Tracking #, Name, Address...': 'Search by Tracking #, Name, Address...',
-      'Search by tracking # or receiver...': 'Search by tracking # or receiver...',
+      'Search by Tracking #, Name, Address...':
+          'Search by Tracking #, Name, Address...',
+      'Search by tracking # or receiver...':
+          'Search by tracking # or receiver...',
       'All Parcels': 'All Parcels',
       'Delivered Today': 'Delivered Today',
       'No matching parcels found.': 'No matching parcels found.',
       'No Deliveries Found': 'No Deliveries Found',
-      'Pull down to refresh or change filters': 'Pull down to refresh or change filters',
+      'Pull down to refresh or change filters':
+          'Pull down to refresh or change filters',
       'Pending COD Collection': 'Pending COD Collection',
-      'To be collected upon parcel delivery': 'To be collected upon parcel delivery',
+      'To be collected upon parcel delivery':
+          'To be collected upon parcel delivery',
       'Daily Performance': 'Daily Performance',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Delivered COD Cash Awaiting Branch Settlement',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Delivered COD Cash Awaiting Branch Settlement',
       'Awaiting settlement': 'Awaiting settlement',
       'No COD deliveries assigned.': 'No COD deliveries assigned.',
       'Rider Account Active': 'Rider Account Active',
@@ -124,38 +191,52 @@ class AppTranslations {
       'App Version': 'App Version',
       'Scan Parcel AWB': 'Scan Parcel AWB',
       'Choose Profile Picture': 'Choose Profile Picture',
-      'Upload a custom photo or pick an official website avatar': 'Upload a custom photo or pick an official website avatar',
+      'Upload a custom photo or pick an official website avatar':
+          'Upload a custom photo or pick an official website avatar',
       'Website Preset Avatars': 'Website Preset Avatars',
       'System Theme (Auto)': 'System Theme (Auto)',
-      'Matches device system light / dark settings': 'Matches device system light / dark settings',
-      'Sleek dark theme optimized for night duty': 'Sleek dark theme optimized for night duty',
-      'Clean high-contrast theme for daylight visibility': 'Clean high-contrast theme for daylight visibility',
+      'Matches device system light / dark settings':
+          'Matches device system light / dark settings',
+      'Sleek dark theme optimized for night duty':
+          'Sleek dark theme optimized for night duty',
+      'Clean high-contrast theme for daylight visibility':
+          'Clean high-contrast theme for daylight visibility',
       'Change Password': 'Change Password',
-      'Update your rider account security password': 'Update your rider account security password',
-      'Are you sure you want to sign out of the Driver App?': 'Are you sure you want to sign out of the Driver App?',
+      'Update your rider account security password':
+          'Update your rider account security password',
+      'Are you sure you want to sign out of the Driver App?':
+          'Are you sure you want to sign out of the Driver App?',
       'Scan Parcel QR / Barcode': 'Scan Parcel QR / Barcode',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.',
       'Scan Parcel QR Code': 'Scan Parcel QR Code',
       'Tap to Scan QR Code': 'Tap to Scan QR Code',
-      'Read driver terms & service policies': 'Read driver terms & service policies',
+      'Read driver terms & service policies':
+          'Read driver terms & service policies',
       'Data usage & privacy standards': 'Data usage & privacy standards',
       'Account & data deletion options': 'Account & data deletion options',
       'To': 'To',
       'COD Pending Cash': 'COD Pending Cash',
-      'Choose your preferred visual appearance mode': 'Choose your preferred visual appearance mode',
+      'Choose your preferred visual appearance mode':
+          'Choose your preferred visual appearance mode',
       'Delivery OTP *': 'Delivery OTP *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Point camera at QR code. Scanned code will auto-fill input & search.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Point camera at QR code. Scanned code will auto-fill input & search.',
       'Proof of Delivery (POD)': 'Proof of Delivery (POD)',
       'Scan QR': 'Scan QR',
       'Theme Preference': 'Theme Preference',
       'GPS Location is Turned OFF': 'GPS Location is Turned OFF',
       'Location Access Mandatory': 'Location Access Mandatory',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.',
       'Share Shift Handover on WhatsApp': 'Share Shift Handover on WhatsApp',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Offline Mode Active — Deliveries will be encrypted & queued locally',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Internet Restored — Syncing queued deliveries with Cheetah server...',
-      'offline deliveries queued (will auto-sync when online)': 'offline deliveries queued (will auto-sync when online)',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Offline Mode Active — Deliveries will be encrypted & queued locally',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Internet Restored — Syncing queued deliveries with Cheetah server...',
+      'offline deliveries queued (will auto-sync when online)':
+          'offline deliveries queued (will auto-sync when online)',
       'Paste': 'Paste',
       'Delivered Cash': 'Delivered Cash',
       'Unsettled Cash': 'Unsettled Cash',
@@ -164,19 +245,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Delivery Handover Completed',
       'Camera Permission Required': 'Camera Permission Required',
       'Location Permission Required': 'Location Permission Required',
-      'Please allow location access to continue delivering': 'Please allow location access to continue delivering',
-      'Please allow camera access to take proof of delivery photos': 'Please allow camera access to take proof of delivery photos',
+      'Please allow location access to continue delivering':
+          'Please allow location access to continue delivering',
+      'Please allow camera access to take proof of delivery photos':
+          'Please allow camera access to take proof of delivery photos',
       'Signature Required': 'Signature Required',
-      'Receiver signature is mandatory for POD verification': 'Receiver signature is mandatory for POD verification',
+      'Receiver signature is mandatory for POD verification':
+          'Receiver signature is mandatory for POD verification',
       'Delivery OTP Verified': 'Delivery OTP Verified',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'Incorrect OTP. Please ask customer for correct 4-digit code.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'Incorrect OTP. Please ask customer for correct 4-digit code.',
       'Offline Delivery Queued': 'Offline Delivery Queued',
-      'Delivery recorded locally and will sync when internet is available.': 'Delivery recorded locally and will sync when internet is available.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Delivery recorded locally and will sync when internet is available.',
       'All Pick Tasks Completed': 'All Pick Tasks Completed',
-      'No active warehouse pick tasks found': 'No active warehouse pick tasks found',
-      'Network Error. Please check your internet connection.': 'Network Error. Please check your internet connection.',
-      'Session Expired. Please sign in again.': 'Session Expired. Please sign in again.',
+      'No active warehouse pick tasks found':
+          'No active warehouse pick tasks found',
+      'Network Error. Please check your internet connection.':
+          'Network Error. Please check your internet connection.',
+      'Session Expired. Please sign in again.':
+          'Session Expired. Please sign in again.',
       'Delivery Completed Successfully': 'Delivery Completed Successfully',
+      'Call': 'Call',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Navigate',
+      'Load more parcels': 'Load more parcels',
+      'Loading more parcels...': 'Loading more parcels...',
+      'Submitting...': 'Submitting...',
+      'Share live location during delivery':
+          'Share live location during delivery',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Only while a parcel is Out for Delivery. Turn off any time.',
     },
     'ur': {
       'Rider Portal': 'رائڈر پورٹل',
@@ -191,7 +290,8 @@ class AppTranslations {
       'Delivered': 'ڈلیور شدہ',
       'COD Parcels Log': 'سی او ڈی پارسلز لاگ',
       'Parcel Search & QR Scanner': 'پارسل تلاش اور کیو آر اسکینر',
-      'Type tracking code or tap QR icon to scan': 'ٹریکنگ کوڈ درج کریں یا QR اسکین کریں',
+      'Type tracking code or tap QR icon to scan':
+          'ٹریکنگ کوڈ درج کریں یا QR اسکین کریں',
       'Open Camera Scanner': 'کیمرہ اسکینر کھولیں',
       'Account & Security': 'اکاؤنٹ اور سیکیورٹی',
       'App Settings & Preferences': 'ایپ سیٹنگز اور ترجیحات',
@@ -201,6 +301,9 @@ class AppTranslations {
       'Delivered (POD Verified)': 'ڈلیور شدہ (POD تصدیق شدہ)',
       'Mark Delivered & POD': 'ڈلیور شدہ مارک کریں',
       'Receiver Name *': 'وصول کنندہ کا نام *',
+      'Cash Collected *': 'وصول شدہ نقدی *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'متوقع نقدی پہلے سے بھری ہوئی ہے۔ صرف اس صورت میں تبدیل کریں جب وصول کنندہ نے مختلف رقم ادا کی ہو۔',
       'Photo Proof (Camera or Gallery)': 'تصویری ثبوت (کیمرہ یا گیلری)',
       'Camera': 'کیمرہ',
       'Gallery': 'گیلری',
@@ -211,7 +314,8 @@ class AppTranslations {
       'Cancel': 'منسوخ کریں',
       'Update Password': 'پاس ورڈ تبدیل کریں',
       'Select App Language': 'ایپ کی زبان منتخب کریں',
-      'Choose your preferred language for the Rider Portal': 'رائڈر پورٹل کے لیے اپنی پسندیدہ زبان منتخب کریں',
+      'Choose your preferred language for the Rider Portal':
+          'رائڈر پورٹل کے لیے اپنی پسندیدہ زبان منتخب کریں',
       'Search Parcels...': 'پارسل تلاش کریں...',
       'Pending': 'زیر التواء',
       'In Transit': 'راستے میں',
@@ -227,13 +331,16 @@ class AppTranslations {
       'Sign In': 'سائن ان کریں',
       'Authenticating...': 'تصدیق ہو رہی ہے...',
       'Reset Your Password': 'پاس ورڈ ری سیٹ کریں',
-      'Enter your email address to receive an official password reset link.': 'اپنا ای میل ایڈریس درج کریں تاکہ آپ کو پاس ورڈ ری سیٹ لنک موصول ہو سکے۔',
+      'Enter your email address to receive an official password reset link.':
+          'اپنا ای میل ایڈریس درج کریں تاکہ آپ کو پاس ورڈ ری سیٹ لنک موصول ہو سکے۔',
       'Send Reset Link': 'ری سیٹ لنک بھیجیں',
       'TURN ON GPS': 'جی پی ایس آن کریں',
       'GPS Location Services Disabled': 'جی پی ایس لوکیشن سروسز بند ہیں',
       'Grant Location Permission': 'لوکیشن کی اجازت دیں',
-      'Please enable GPS location services on your device to continue using the app.': 'ایپ کا استعمال جاری رکھنے کے لیے اپنے آلے پر GPS سروس آن کریں۔',
-      'Location permission is required for real-time delivery tracking.': 'ریئل ٹائم ڈلیوری ٹریکنگ کے لیے لوکیشن کی اجازت ضروری ہے۔',
+      'Please enable GPS location services on your device to continue using the app.':
+          'ایپ کا استعمال جاری رکھنے کے لیے اپنے آلے پر GPS سروس آن کریں۔',
+      'Location permission is required for real-time delivery tracking.':
+          'ریئل ٹائم ڈلیوری ٹریکنگ کے لیے لوکیشن کی اجازت ضروری ہے۔',
       'Current Password': 'موجودہ پاس ورڈ',
       'New Password': 'نیا پاس ورڈ',
       'Confirm New Password': 'نئے پاس ورڈ کی تصدیق کریں',
@@ -278,17 +385,22 @@ class AppTranslations {
       'Total Paid': 'کل ادا شدہ',
       'Recent Payouts': 'حالیہ ادائیگیاں',
       'No payouts yet': 'ابھی تک کوئی ادائیگی نہیں ہوئی',
-      'Search by Tracking #, Name, Address...': 'ٹریکنگ نمبر، نام یا پتے سے تلاش کریں...',
-      'Search by tracking # or receiver...': 'ٹریکنگ نمبر یا وصول کنندہ سے تلاش کریں...',
+      'Search by Tracking #, Name, Address...':
+          'ٹریکنگ نمبر، نام یا پتے سے تلاش کریں...',
+      'Search by tracking # or receiver...':
+          'ٹریکنگ نمبر یا وصول کنندہ سے تلاش کریں...',
       'All Parcels': 'تمام پارسلز',
       'Delivered Today': 'آج ڈلیور شدہ',
       'No matching parcels found.': 'کوئی مماثل پارسل نہیں ملا۔',
       'No Deliveries Found': 'کوئی ڈلیوری نہیں ملی',
-      'Pull down to refresh or change filters': 'ریفریش کرنے کے لیے نیچے کھینچیں یا فلٹرز تبدیل کریں',
+      'Pull down to refresh or change filters':
+          'ریفریش کرنے کے لیے نیچے کھینچیں یا فلٹرز تبدیل کریں',
       'Pending COD Collection': 'زیر التواء سی او ڈی رقم',
-      'To be collected upon parcel delivery': 'پارسل کی ڈلیوری پر وصول کی جانے والی رقم',
+      'To be collected upon parcel delivery':
+          'پارسل کی ڈلیوری پر وصول کی جانے والی رقم',
       'Daily Performance': 'روزانہ کارکردگی',
-      'Delivered COD Cash Awaiting Branch Settlement': 'ڈلیور شدہ کیش جو برانچ کو جمع کرانا باقی ہے',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'ڈلیور شدہ کیش جو برانچ کو جمع کرانا باقی ہے',
       'Awaiting settlement': 'تصفیہ کا انتظار',
       'No COD deliveries assigned.': 'کوئی سی او ڈی ڈلیوری تفویض نہیں ہے۔',
       'Rider Account Active': 'رائڈر اکاؤنٹ فعال ہے',
@@ -297,38 +409,52 @@ class AppTranslations {
       'App Version': 'ایپ کا ورژن',
       'Scan Parcel AWB': 'پارسل بارکوڈ اسکین کریں',
       'Choose Profile Picture': 'پروفائل تصویر منتخب کریں',
-      'Upload a custom photo or pick an official website avatar': 'اپنی تصویر اپلوڈ کریں یا آفیشل اوتار منتخب کریں',
+      'Upload a custom photo or pick an official website avatar':
+          'اپنی تصویر اپلوڈ کریں یا آفیشل اوتار منتخب کریں',
       'Website Preset Avatars': 'ویب سائٹ اوتار پری سیٹس',
       'System Theme (Auto)': 'سسٹم تھیم (خودکار)',
-      'Matches device system light / dark settings': 'ڈیوائس کی لائٹ / ڈارک سیٹنگز کے مطابق',
-      'Sleek dark theme optimized for night duty': 'رات کے کام کے لیے بہترین ڈارک تھیم',
-      'Clean high-contrast theme for daylight visibility': 'دن کی روشنی میں واضح دیکھنے کے لیے لائٹ تھیم',
+      'Matches device system light / dark settings':
+          'ڈیوائس کی لائٹ / ڈارک سیٹنگز کے مطابق',
+      'Sleek dark theme optimized for night duty':
+          'رات کے کام کے لیے بہترین ڈارک تھیم',
+      'Clean high-contrast theme for daylight visibility':
+          'دن کی روشنی میں واضح دیکھنے کے لیے لائٹ تھیم',
       'Change Password': 'پاس ورڈ تبدیل کریں',
-      'Update your rider account security password': 'اپنے اکاؤنٹ کا حفاظتی پاس ورڈ تبدیل کریں',
-      'Are you sure you want to sign out of the Driver App?': 'کیا آپ واقعی ایپ سے سائن آؤٹ کرنا چاہتے ہیں؟',
+      'Update your rider account security password':
+          'اپنے اکاؤنٹ کا حفاظتی پاس ورڈ تبدیل کریں',
+      'Are you sure you want to sign out of the Driver App?':
+          'کیا آپ واقعی ایپ سے سائن آؤٹ کرنا چاہتے ہیں؟',
       'Scan Parcel QR / Barcode': 'پارسل QR / بارکوڈ اسکین کریں',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'کوڈ اسکین کرنے یا درج کرنے سے خودکار طور پر ڈلیوری لسٹ فلٹر ہو جائے گی اور پارسل کھل جائے گا۔',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'کوڈ اسکین کرنے یا درج کرنے سے خودکار طور پر ڈلیوری لسٹ فلٹر ہو جائے گی اور پارسل کھل جائے گا۔',
       'Scan Parcel QR Code': 'پارسل کیو آر کوڈ اسکین کریں',
       'Tap to Scan QR Code': 'کیو آر کوڈ اسکین کرنے کے لیے دبائیں',
-      'Read driver terms & service policies': 'ڈرائیور کی شرائط اور سروس پالیسیاں پڑھیں',
+      'Read driver terms & service policies':
+          'ڈرائیور کی شرائط اور سروس پالیسیاں پڑھیں',
       'Data usage & privacy standards': 'ڈیٹا کا استعمال اور پرائیویسی معیارات',
       'Account & data deletion options': 'اکاؤنٹ اور ڈیٹا حذف کرنے کے اختیارات',
       'To': 'بنام',
       'COD Pending Cash': 'سی او ڈی بقایا رقم',
-      'Choose your preferred visual appearance mode': 'اپنی پسندیدہ بصری تھیم منتخب کریں',
+      'Choose your preferred visual appearance mode':
+          'اپنی پسندیدہ بصری تھیم منتخب کریں',
       'Delivery OTP *': 'ڈلیوری او ٹی پی *',
       'OTP:': 'او ٹی پی:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'کیمرہ QR کوڈ کے سامنے لائیں۔ اسکین شدہ کوڈ خودکار تلاش کر لے گا۔',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'کیمرہ QR کوڈ کے سامنے لائیں۔ اسکین شدہ کوڈ خودکار تلاش کر لے گا۔',
       'Proof of Delivery (POD)': 'ڈلیوری کا ثبوت (POD)',
       'Scan QR': 'QR اسکین کریں',
       'Theme Preference': 'تھیم کی ترجیح',
       'GPS Location is Turned OFF': 'GPS لوکیشن بند ہے',
       'Location Access Mandatory': 'لوکیشن کی اجازت لازمی ہے',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'آرڈرز تفویض کرنے اور لائیو ٹریکنگ کے لیے GPS لوکیشن ضروری ہے۔\n\nبراہ کرم ایپ جاری رکھنے کے لیے سیٹنگز میں لوکیشن آن کریں۔',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'آرڈرز تفویض کرنے اور لائیو ٹریکنگ کے لیے GPS لوکیشن ضروری ہے۔\n\nبراہ کرم ایپ جاری رکھنے کے لیے سیٹنگز میں لوکیشن آن کریں۔',
       'Share Shift Handover on WhatsApp': 'واٹس ایپ پر شفٹ ہینڈ اوور شیئر کریں',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'آف لائن موڈ فعال ہے — ڈلیوریز انکرپٹ ہو کر لوکل محفوظ ہوں گی',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'انٹرنیٹ بحال — سرور کے ساتھ ڈلیوریز کی ہم آہنگی جاری ہے...',
-      'offline deliveries queued (will auto-sync when online)': 'آف لائن ڈلیوریز قطار میں ہیں (آن لائن ہوتے ہی سنک ہوں گی)',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'آف لائن موڈ فعال ہے — ڈلیوریز انکرپٹ ہو کر لوکل محفوظ ہوں گی',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'انٹرنیٹ بحال — سرور کے ساتھ ڈلیوریز کی ہم آہنگی جاری ہے...',
+      'offline deliveries queued (will auto-sync when online)':
+          'آف لائن ڈلیوریز قطار میں ہیں (آن لائن ہوتے ہی سنک ہوں گی)',
       'Paste': 'پیسٹ کریں',
       'Delivered Cash': 'ڈلیور شدہ کیش',
       'Unsettled Cash': 'غیر تصفیہ شدہ کیش',
@@ -337,19 +463,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'ڈلیوری ہینڈ اوور مکمل ہو گیا',
       'Camera Permission Required': 'کیمرہ کی اجازت درکار ہے',
       'Location Permission Required': 'لوکیشن کی اجازت درکار ہے',
-      'Please allow location access to continue delivering': 'ڈلیوری جاری رکھنے کے لیے لوکیشن کی اجازت دیں',
-      'Please allow camera access to take proof of delivery photos': 'ڈلیوری ثبوت کے لیے کیمرہ رسائی کی اجازت دیں',
+      'Please allow location access to continue delivering':
+          'ڈلیوری جاری رکھنے کے لیے لوکیشن کی اجازت دیں',
+      'Please allow camera access to take proof of delivery photos':
+          'ڈلیوری ثبوت کے لیے کیمرہ رسائی کی اجازت دیں',
       'Signature Required': 'دستخط لازمی ہے',
-      'Receiver signature is mandatory for POD verification': 'ڈلیوری تصدیق کے لیے وصول کنندہ کے دستخط لازمی ہیں',
+      'Receiver signature is mandatory for POD verification':
+          'ڈلیوری تصدیق کے لیے وصول کنندہ کے دستخط لازمی ہیں',
       'Delivery OTP Verified': 'ڈلیوری او ٹی پی تصدیق شدہ',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'غلط او ٹی پی۔ برائے کرم گاہک سے درست 4 ہندسوں کا کوڈ لیں',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'غلط او ٹی پی۔ برائے کرم گاہک سے درست 4 ہندسوں کا کوڈ لیں',
       'Offline Delivery Queued': 'آف لائن ڈلیوری قطار میں شامل',
-      'Delivery recorded locally and will sync when internet is available.': 'ڈلیوری لوکل محفوظ کر لی گئی ہے اور انٹرنیٹ ملتے ہی سنک ہوگی',
+      'Delivery recorded locally and will sync when internet is available.':
+          'ڈلیوری لوکل محفوظ کر لی گئی ہے اور انٹرنیٹ ملتے ہی سنک ہوگی',
       'All Pick Tasks Completed': 'تمام پک ٹاسکس مکمل ہو گئے',
-      'No active warehouse pick tasks found': 'گودام کا کوئی فعال پک ٹاسک نہیں ملا',
-      'Network Error. Please check your internet connection.': 'نیٹ ورک کی خرابی۔ برائے کرم انٹرنیٹ کنکشن چیک کریں',
-      'Session Expired. Please sign in again.': 'سیشن ختم ہو گیا۔ براہ کرم دوبارہ سائن ان کریں',
+      'No active warehouse pick tasks found':
+          'گودام کا کوئی فعال پک ٹاسک نہیں ملا',
+      'Network Error. Please check your internet connection.':
+          'نیٹ ورک کی خرابی۔ برائے کرم انٹرنیٹ کنکشن چیک کریں',
+      'Session Expired. Please sign in again.':
+          'سیشن ختم ہو گیا۔ براہ کرم دوبارہ سائن ان کریں',
       'Delivery Completed Successfully': 'ڈلیوری کامیابی کے ساتھ مکمل ہو گئی',
+      'Call': 'کال کریں',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'راستہ دیکھیں',
+      'Load more parcels': 'مزید پارسل لوڈ کریں',
+      'Loading more parcels...': 'مزید پارسل لوڈ ہو رہے ہیں...',
+      'Submitting...': 'جمع ہو رہا ہے...',
+      'Share live location during delivery':
+          'ڈیلیوری کے دوران لائیو لوکیشن شیئر کریں',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'صرف جب پارسل ڈیلیوری کے لیے نکلا ہو۔ کسی بھی وقت بند کر دیں۔',
     },
     'ar': {
       'Rider Portal': 'بوابة السائق',
@@ -364,7 +508,8 @@ class AppTranslations {
       'Delivered': 'تم التسليم',
       'COD Parcels Log': 'سجل الطرود النقدية',
       'Parcel Search & QR Scanner': 'البحث عن الطرود ومسح QR',
-      'Type tracking code or tap QR icon to scan': 'أدخل رمز التتبع أو اضغط لمسح QR',
+      'Type tracking code or tap QR icon to scan':
+          'أدخل رمز التتبع أو اضغط لمسح QR',
       'Open Camera Scanner': 'فتح كاميرا المسح',
       'Account & Security': 'الحساب والأمان',
       'App Settings & Preferences': 'إعدادات التطبيق والتفضيلات',
@@ -374,6 +519,9 @@ class AppTranslations {
       'Delivered (POD Verified)': 'تم التسليم (مؤكد بـ POD)',
       'Mark Delivered & POD': 'تحديد كتم التسليم و POD',
       'Receiver Name *': 'اسم المستلم *',
+      'Cash Collected *': 'النقد المستلم *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'النقد المتوقع مُدخل مسبقاً. غيّره فقط إذا دفع المستلم مبلغاً مختلفاً.',
       'Photo Proof (Camera or Gallery)': 'إثبات بالصورة (الكاميرا أو المعرض)',
       'Camera': 'الكاميرا',
       'Gallery': 'المعرض',
@@ -384,7 +532,8 @@ class AppTranslations {
       'Cancel': 'إلغاء',
       'Update Password': 'تحديث كلمة المرور',
       'Select App Language': 'اختر لغة التطبيق',
-      'Choose your preferred language for the Rider Portal': 'اختر لغتك المفضلة لبوابة السائق',
+      'Choose your preferred language for the Rider Portal':
+          'اختر لغتك المفضلة لبوابة السائق',
       'Search Parcels...': 'البحث عن الطرود...',
       'Pending': 'قيد الانتظار',
       'In Transit': 'في الطريق',
@@ -392,7 +541,8 @@ class AppTranslations {
       'Out for Delivery': 'خرج للتسليم',
       'Returned': 'مرجع',
       'Cheetah Driver Portal': 'بوابة سائق الفهد',
-      'Official Rider & Delivery Agent App': 'تطبيق السائق ووكيل التسليم الرسمي',
+      'Official Rider & Delivery Agent App':
+          'تطبيق السائق ووكيل التسليم الرسمي',
       'Email Address': 'البريد الإلكتروني',
       'Password': 'كلمة المرور',
       'e.g. rider@your-domain.example': 'مثال rider@your-domain.example',
@@ -400,13 +550,16 @@ class AppTranslations {
       'Sign In': 'تسجيل الدخول',
       'Authenticating...': 'جاري التحقق...',
       'Reset Your Password': 'إعادة ضبط كلمة المرور',
-      'Enter your email address to receive an official password reset link.': 'أدخل بريدك الإلكتروني لتلقي رابط إعادة ضبط كلمة المرور.',
+      'Enter your email address to receive an official password reset link.':
+          'أدخل بريدك الإلكتروني لتلقي رابط إعادة ضبط كلمة المرور.',
       'Send Reset Link': 'إرسال رابط الإعادة',
       'TURN ON GPS': 'تشغيل GPS',
       'GPS Location Services Disabled': 'خدمات الموقع GPS معطلة',
       'Grant Location Permission': 'منح إذن الموقع',
-      'Please enable GPS location services on your device to continue using the app.': 'يرجى تمكين خدمات موقع GPS على جهازك لمتابعة استخدام التطبيق.',
-      'Location permission is required for real-time delivery tracking.': 'إذن الموقع مطلوب لتتبع التسليم في الوقت الفعلي.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'يرجى تمكين خدمات موقع GPS على جهازك لمتابعة استخدام التطبيق.',
+      'Location permission is required for real-time delivery tracking.':
+          'إذن الموقع مطلوب لتتبع التسليم في الوقت الفعلي.',
       'Current Password': 'كلمة المرور الحالية',
       'New Password': 'كلمة المرور الجديدة',
       'Confirm New Password': 'تأكيد كلمة المرور الجديدة',
@@ -451,17 +604,20 @@ class AppTranslations {
       'Total Paid': 'إجمالي المدفوع',
       'Recent Payouts': 'المدفوعات الأخيرة',
       'No payouts yet': 'لا توجد دفعات حتى الآن',
-      'Search by Tracking #, Name, Address...': 'البحث برقم التتبع، الاسم، العنوان...',
+      'Search by Tracking #, Name, Address...':
+          'البحث برقم التتبع، الاسم، العنوان...',
       'Search by tracking # or receiver...': 'البحث برقم التتبع أو المستلم...',
       'All Parcels': 'جميع الطرود',
       'Delivered Today': 'تم تسليمها اليوم',
       'No matching parcels found.': 'لم يتم العثور على طرود مطابقة.',
       'No Deliveries Found': 'لم يتم العثور على تسليمات',
-      'Pull down to refresh or change filters': 'اسحب لأسفل للتحديث أو تغيير الفلاتر',
+      'Pull down to refresh or change filters':
+          'اسحب لأسفل للتحديث أو تغيير الفلاتر',
       'Pending COD Collection': 'المبالغ المعلقة للتحصيل',
       'To be collected upon parcel delivery': 'يتم تحصيلها عند تسليم الطرد',
       'Daily Performance': 'الأداء اليومي',
-      'Delivered COD Cash Awaiting Branch Settlement': 'المبالغ المحصلة في انتظار التسوية مع الفرع',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'المبالغ المحصلة في انتظار التسوية مع الفرع',
       'Awaiting settlement': 'في انتظار التسوية',
       'No COD deliveries assigned.': 'لا توجد تسليمات نقدية معينة.',
       'Rider Account Active': 'حساب السائق نشط',
@@ -470,38 +626,52 @@ class AppTranslations {
       'App Version': 'إصدار التطبيق',
       'Scan Parcel AWB': 'مسح بوليصة الشحن',
       'Choose Profile Picture': 'اختر صورة الملف الشخصي',
-      'Upload a custom photo or pick an official website avatar': 'قم بتحميل صورة مخصصة أو اختر صورة رمزية رسمية',
+      'Upload a custom photo or pick an official website avatar':
+          'قم بتحميل صورة مخصصة أو اختر صورة رمزية رسمية',
       'Website Preset Avatars': 'الصور الرمزية الجاهزة',
       'System Theme (Auto)': 'سمة النظام (تلقائي)',
-      'Matches device system light / dark settings': 'يطابق إعدادات الجهاز الفاتحة / الداكنة',
-      'Sleek dark theme optimized for night duty': 'سمة داكنة أنيقة ومحسنة للعمل الليلي',
-      'Clean high-contrast theme for daylight visibility': 'سمة عالية التباين للرؤية في ضوء النهار',
+      'Matches device system light / dark settings':
+          'يطابق إعدادات الجهاز الفاتحة / الداكنة',
+      'Sleek dark theme optimized for night duty':
+          'سمة داكنة أنيقة ومحسنة للعمل الليلي',
+      'Clean high-contrast theme for daylight visibility':
+          'سمة عالية التباين للرؤية في ضوء النهار',
       'Change Password': 'تغيير كلمة المرور',
-      'Update your rider account security password': 'تحديث كلمة مرور أمان حسابك',
-      'Are you sure you want to sign out of the Driver App?': 'هل أنت متأكد أنك تريد تسجيل الخروج من التطبيق؟',
+      'Update your rider account security password':
+          'تحديث كلمة مرور أمان حسابك',
+      'Are you sure you want to sign out of the Driver App?':
+          'هل أنت متأكد أنك تريد تسجيل الخروج من التطبيق؟',
       'Scan Parcel QR / Barcode': 'مسح رمز QR أو الباركود للطرود',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'مسح أو إدخال رمز الطرد يقوم بتصفية قائمة التسليم وفتح حالة الطرد تلقائياً.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'مسح أو إدخال رمز الطرد يقوم بتصفية قائمة التسليم وفتح حالة الطرد تلقائياً.',
       'Scan Parcel QR Code': 'مسح رمز QR للطرود',
       'Tap to Scan QR Code': 'اضغط لمسح رمز QR',
-      'Read driver terms & service policies': 'قراءة شروط السائق وسياسات الخدمة',
+      'Read driver terms & service policies':
+          'قراءة شروط السائق وسياسات الخدمة',
       'Data usage & privacy standards': 'معايير استخدام البيانات والخصوصية',
       'Account & data deletion options': 'خيارات حذف الحساب والبيانات',
       'To': 'إلى',
       'COD Pending Cash': 'المبالغ النقدية المعلقة',
-      'Choose your preferred visual appearance mode': 'اختر وضع المظهر المفضل لديك',
+      'Choose your preferred visual appearance mode':
+          'اختر وضع المظهر المفضل لديك',
       'Delivery OTP *': 'رمز التحقق للتسليم *',
       'OTP:': 'رمز التحقق:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'وجّه الكاميرا نحو رمز QR. سيتم ملء الرمز والبحث تلقائياً.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'وجّه الكاميرا نحو رمز QR. سيتم ملء الرمز والبحث تلقائياً.',
       'Proof of Delivery (POD)': 'إثبات التسليم (POD)',
       'Scan QR': 'مسح QR',
       'Theme Preference': 'تفضيل السمة',
       'GPS Location is Turned OFF': 'تم إيقاف تشغيل موقع GPS',
       'Location Access Mandatory': 'الوصول إلى الموقع إلزامي',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'يتطلب التطبيق تفعيل موقع GPS لتعيين الطلبات والتتبع المباشر.\n\nيرجى تفعيل الموقع في الإعدادات للمتابعة.',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'يتطلب التطبيق تفعيل موقع GPS لتعيين الطلبات والتتبع المباشر.\n\nيرجى تفعيل الموقع في الإعدادات للمتابعة.',
       'Share Shift Handover on WhatsApp': 'مشاركة تسليم الوردية عبر واتساب',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'الوضع غير المتصل نشط — سيتم تشفير التسليمات وتخزينها محلياً',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'تمت استعادة الإنترنت — جاري مزامنة التسليمات مع السيرفر...',
-      'offline deliveries queued (will auto-sync when online)': 'تسليمات في قائمة الانتظار بدون إنترنت (ستتم المزامنة تلقائياً)',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'الوضع غير المتصل نشط — سيتم تشفير التسليمات وتخزينها محلياً',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'تمت استعادة الإنترنت — جاري مزامنة التسليمات مع السيرفر...',
+      'offline deliveries queued (will auto-sync when online)':
+          'تسليمات في قائمة الانتظار بدون إنترنت (ستتم المزامنة تلقائياً)',
       'Paste': 'لصق',
       'Delivered Cash': 'النقد المحصل',
       'Unsettled Cash': 'النقد غير المسوى',
@@ -510,19 +680,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'اكتمل تسليم الشحنات',
       'Camera Permission Required': 'مطلوب إذن الكاميرا',
       'Location Permission Required': 'مطلوب إذن الموقع الجغرافي',
-      'Please allow location access to continue delivering': 'يرجى السماح بالوصول للموقع لمواصلة التوصيل',
-      'Please allow camera access to take proof of delivery photos': 'يرجى السماح بالوصول للكاميرا لالتقاط صور إثبات التسليم',
+      'Please allow location access to continue delivering':
+          'يرجى السماح بالوصول للموقع لمواصلة التوصيل',
+      'Please allow camera access to take proof of delivery photos':
+          'يرجى السماح بالوصول للكاميرا لالتقاط صور إثبات التسليم',
       'Signature Required': 'التوقيع إلزامي',
-      'Receiver signature is mandatory for POD verification': 'توقيع المستلم إلزامي للتحقق من إثبات التسليم',
+      'Receiver signature is mandatory for POD verification':
+          'توقيع المستلم إلزامي للتحقق من إثبات التسليم',
       'Delivery OTP Verified': 'تم التحقق من رمز التسليم (OTP)',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'رمز غير صحيح. يرجى طلب الرمز المكون من 4 أرقام من العميل.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'رمز غير صحيح. يرجى طلب الرمز المكون من 4 أرقام من العميل.',
       'Offline Delivery Queued': 'تمت جدولة التسليم دون اتصال',
-      'Delivery recorded locally and will sync when internet is available.': 'تم حفظ التسليم محلياً وستتم المزامنة عند توفر الإنترنت.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'تم حفظ التسليم محلياً وستتم المزامنة عند توفر الإنترنت.',
       'All Pick Tasks Completed': 'اكتملت جميع مهام الانتقاء',
-      'No active warehouse pick tasks found': 'لا توجد مهام انتقاء نشطة في المستودع',
-      'Network Error. Please check your internet connection.': 'خطأ في الشبكة. يرجى التحقق من اتصالك بالإنترنت.',
-      'Session Expired. Please sign in again.': 'انتهت الجلسة. يرجى تسجيل الدخول مجدداً.',
+      'No active warehouse pick tasks found':
+          'لا توجد مهام انتقاء نشطة في المستودع',
+      'Network Error. Please check your internet connection.':
+          'خطأ في الشبكة. يرجى التحقق من اتصالك بالإنترنت.',
+      'Session Expired. Please sign in again.':
+          'انتهت الجلسة. يرجى تسجيل الدخول مجدداً.',
       'Delivery Completed Successfully': 'تم اكتمال التوصيل بنجاح',
+      'Call': 'اتصال',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'التنقل',
+      'Load more parcels': 'تحميل المزيد من الطرود',
+      'Loading more parcels...': 'جارٍ تحميل المزيد من الطرود...',
+      'Submitting...': 'جارٍ الإرسال...',
+      'Share live location during delivery':
+          'مشاركة الموقع المباشر أثناء التوصيل',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'فقط عندما يكون الطرد قيد التوصيل. أوقفها في أي وقت.',
     },
     'de': {
       'Rider Portal': 'Fahrerportal',
@@ -537,7 +725,8 @@ class AppTranslations {
       'Delivered': 'Geliefert',
       'COD Parcels Log': 'Nachnahme-Paketprotokoll',
       'Parcel Search & QR Scanner': 'Paketsuche & QR-Scanner',
-      'Type tracking code or tap QR icon to scan': 'Tracking-Code eingeben oder QR-Symbol zum Scannen tippen',
+      'Type tracking code or tap QR icon to scan':
+          'Tracking-Code eingeben oder QR-Symbol zum Scannen tippen',
       'Open Camera Scanner': 'Kamera-Scanner öffnen',
       'Account & Security': 'Konto & Sicherheit',
       'App Settings & Preferences': 'App-Einstellungen & Präferenzen',
@@ -547,17 +736,22 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Geliefert (Zustellnachweis geprüft)',
       'Mark Delivered & POD': 'Als geliefert markieren & Zustellnachweis',
       'Receiver Name *': 'Name des Empfängers *',
+      'Cash Collected *': 'Erhaltenes Bargeld *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'Der erwartete Betrag ist vorausgefüllt. Ändern Sie ihn nur, wenn der Empfänger einen anderen Betrag gezahlt hat.',
       'Photo Proof (Camera or Gallery)': 'Fotobeweis (Kamera oder Galerie)',
       'Camera': 'Kamera',
       'Gallery': 'Galerie',
       'Customer Digital Signature': 'Digitale Unterschrift des Kunden',
       'Clear Pad': 'Pad leeren',
       'Delivery Remarks / Notes': 'Lieferbemerkungen / Notizen',
-      'Submit POD & Mark Delivered': 'Zustellnachweis einreichen & als geliefert markieren',
+      'Submit POD & Mark Delivered':
+          'Zustellnachweis einreichen & als geliefert markieren',
       'Cancel': 'Abbrechen',
       'Update Password': 'Passwort aktualisieren',
       'Select App Language': 'App-Sprache auswählen',
-      'Choose your preferred language for the Rider Portal': 'Wählen Sie Ihre bevorzugte Sprache für das Fahrerportal',
+      'Choose your preferred language for the Rider Portal':
+          'Wählen Sie Ihre bevorzugte Sprache für das Fahrerportal',
       'Search Parcels...': 'Pakete suchen...',
       'Pending': 'Ausstehend',
       'In Transit': 'Unterwegs',
@@ -565,7 +759,8 @@ class AppTranslations {
       'Out for Delivery': 'In Zustellung',
       'Returned': 'Zurückgesendet',
       'Cheetah Driver Portal': 'Cheetah Fahrerportal',
-      'Official Rider & Delivery Agent App': 'Offizielle App für Fahrer & Zusteller',
+      'Official Rider & Delivery Agent App':
+          'Offizielle App für Fahrer & Zusteller',
       'Email Address': 'E-Mail-Adresse',
       'Password': 'Passwort',
       'e.g. rider@your-domain.example': 'z. B. rider@your-domain.example',
@@ -573,13 +768,16 @@ class AppTranslations {
       'Sign In': 'Anmelden',
       'Authenticating...': 'Authentifizierung...',
       'Reset Your Password': 'Passwort zurücksetzen',
-      'Enter your email address to receive an official password reset link.': 'Geben Sie Ihre E-Mail-Adresse ein, um einen offiziellen Link zum Zurücksetzen des Passworts zu erhalten.',
+      'Enter your email address to receive an official password reset link.':
+          'Geben Sie Ihre E-Mail-Adresse ein, um einen offiziellen Link zum Zurücksetzen des Passworts zu erhalten.',
       'Send Reset Link': 'Link zum Zurücksetzen senden',
       'TURN ON GPS': 'GPS EINSCHALTEN',
       'GPS Location Services Disabled': 'GPS-Ortungsdienste deaktiviert',
       'Grant Location Permission': 'Standortberechtigung erteilen',
-      'Please enable GPS location services on your device to continue using the app.': 'Bitte aktivieren Sie die GPS-Ortungsdienste auf Ihrem Gerät, um die App weiterhin verwenden zu können.',
-      'Location permission is required for real-time delivery tracking.': 'Für die Echtzeit-Lieferverfolgung ist eine Standortberechtigung erforderlich.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Bitte aktivieren Sie die GPS-Ortungsdienste auf Ihrem Gerät, um die App weiterhin verwenden zu können.',
+      'Location permission is required for real-time delivery tracking.':
+          'Für die Echtzeit-Lieferverfolgung ist eine Standortberechtigung erforderlich.',
       'Current Password': 'Aktuelles Passwort',
       'New Password': 'Neues Passwort',
       'Confirm New Password': 'Neues Passwort bestätigen',
@@ -624,17 +822,22 @@ class AppTranslations {
       'Total Paid': 'Gesamt ausgezahlt',
       'Recent Payouts': 'Kürzliche Auszahlungen',
       'No payouts yet': 'Noch keine Auszahlungen',
-      'Search by Tracking #, Name, Address...': 'Nach Sendungsnummer, Name, Adresse suchen...',
-      'Search by tracking # or receiver...': 'Nach Sendungsnummer oder Empfänger suchen...',
+      'Search by Tracking #, Name, Address...':
+          'Nach Sendungsnummer, Name, Adresse suchen...',
+      'Search by tracking # or receiver...':
+          'Nach Sendungsnummer oder Empfänger suchen...',
       'All Parcels': 'Alle Pakete',
       'Delivered Today': 'Heute geliefert',
       'No matching parcels found.': 'Keine passenden Pakete gefunden.',
       'No Deliveries Found': 'Keine Lieferungen gefunden',
-      'Pull down to refresh or change filters': 'Nach unten ziehen zum Aktualisieren oder Filter ändern',
+      'Pull down to refresh or change filters':
+          'Nach unten ziehen zum Aktualisieren oder Filter ändern',
       'Pending COD Collection': 'Ausstehende Nachnahme-Einziehung',
-      'To be collected upon parcel delivery': 'Bei Paketzustellung zu kassieren',
+      'To be collected upon parcel delivery':
+          'Bei Paketzustellung zu kassieren',
       'Daily Performance': 'Tägliche Leistung',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Geliefertes Nachnahme-Bargeld wartet auf Abrechnung in der Filiale',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Geliefertes Nachnahme-Bargeld wartet auf Abrechnung in der Filiale',
       'Awaiting settlement': 'Wartet auf Abrechnung',
       'No COD deliveries assigned.': 'Keine Nachnahme-Lieferungen zugewiesen.',
       'Rider Account Active': 'Fahrerkonto aktiv',
@@ -643,38 +846,54 @@ class AppTranslations {
       'App Version': 'App-Version',
       'Scan Parcel AWB': 'Paket-Frachtbrief scannen',
       'Choose Profile Picture': 'Profilbild wählen',
-      'Upload a custom photo or pick an official website avatar': 'Laden Sie ein Foto hoch oder wählen Sie einen Avatar',
+      'Upload a custom photo or pick an official website avatar':
+          'Laden Sie ein Foto hoch oder wählen Sie einen Avatar',
       'Website Preset Avatars': 'Vordefinierte Website-Avatare',
       'System Theme (Auto)': 'Systemdesign (Automatisch)',
-      'Matches device system light / dark settings': 'Entspricht den Hell-/Dunkel-Einstellungen des Geräts',
-      'Sleek dark theme optimized for night duty': 'Elegantes dunkles Design für die Nachtschicht',
-      'Clean high-contrast theme for daylight visibility': 'Klares, kontrastreiches Design für Tageslicht',
+      'Matches device system light / dark settings':
+          'Entspricht den Hell-/Dunkel-Einstellungen des Geräts',
+      'Sleek dark theme optimized for night duty':
+          'Elegantes dunkles Design für die Nachtschicht',
+      'Clean high-contrast theme for daylight visibility':
+          'Klares, kontrastreiches Design für Tageslicht',
       'Change Password': 'Passwort ändern',
-      'Update your rider account security password': 'Aktualisieren Sie das Passwort Ihres Kontos',
-      'Are you sure you want to sign out of the Driver App?': 'Möchten Sie sich wirklich von der App abmelden?',
+      'Update your rider account security password':
+          'Aktualisieren Sie das Passwort Ihres Kontos',
+      'Are you sure you want to sign out of the Driver App?':
+          'Möchten Sie sich wirklich von der App abmelden?',
       'Scan Parcel QR / Barcode': 'Paket-QR / Barcode scannen',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Das Scannen oder Eingeben filtert automatisch Ihre Lieferliste.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Das Scannen oder Eingeben filtert automatisch Ihre Lieferliste.',
       'Scan Parcel QR Code': 'Paket-QR-Code scannen',
       'Tap to Scan QR Code': 'Tippen zum Scannen des QR-Codes',
-      'Read driver terms & service policies': 'Lesen Sie die Fahrerbedingungen und Richtlinien',
-      'Data usage & privacy standards': 'Datennutzungs- und Datenschutzstandards',
-      'Account & data deletion options': 'Optionen zur Konto- und Datenlöschung',
+      'Read driver terms & service policies':
+          'Lesen Sie die Fahrerbedingungen und Richtlinien',
+      'Data usage & privacy standards':
+          'Datennutzungs- und Datenschutzstandards',
+      'Account & data deletion options':
+          'Optionen zur Konto- und Datenlöschung',
       'To': 'An',
       'COD Pending Cash': 'Ausstehendes Nachnahme-Bargeld',
-      'Choose your preferred visual appearance mode': 'Wählen Sie Ihr bevorzugtes Erscheinungsbild',
+      'Choose your preferred visual appearance mode':
+          'Wählen Sie Ihr bevorzugtes Erscheinungsbild',
       'Delivery OTP *': 'Liefer-OTP *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Richten Sie die Kamera auf den QR-Code, um automatisch zu suchen.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Richten Sie die Kamera auf den QR-Code, um automatisch zu suchen.',
       'Proof of Delivery (POD)': 'Zustellnachweis (POD)',
       'Scan QR': 'QR scannen',
       'Theme Preference': 'Design-Einstellung',
       'GPS Location is Turned OFF': 'GPS-Standort ist ausgeschaltet',
       'Location Access Mandatory': 'Standortzugriff erforderlich',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'Die App benötigt einen aktiven GPS-Standort für Lieferaufträge und Live-Tracking.\n\nBitte aktivieren Sie den Standort in den Einstellungen.',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'Die App benötigt einen aktiven GPS-Standort für Lieferaufträge und Live-Tracking.\n\nBitte aktivieren Sie den Standort in den Einstellungen.',
       'Share Shift Handover on WhatsApp': 'Schichtübergabe auf WhatsApp teilen',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Offline-Modus Aktiv — Zustellungen lokal verschlüsselt in der Warteschlange',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Internet Wiederhergestellt — Zustellungen werden synchronisiert...',
-      'offline deliveries queued (will auto-sync when online)': 'Offline-Zustellungen in der Warteschlange (synchronisieren automatisch)',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Offline-Modus Aktiv — Zustellungen lokal verschlüsselt in der Warteschlange',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Internet Wiederhergestellt — Zustellungen werden synchronisiert...',
+      'offline deliveries queued (will auto-sync when online)':
+          'Offline-Zustellungen in der Warteschlange (synchronisieren automatisch)',
       'Paste': 'Einfügen',
       'Delivered Cash': 'Kassiertes Bargeld',
       'Unsettled Cash': 'Nicht abgerechnetes Bargeld',
@@ -683,19 +902,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Übergabe erfolgreich abgeschlossen',
       'Camera Permission Required': 'Kamerazugriff Erforderlich',
       'Location Permission Required': 'Standortzugriff Erforderlich',
-      'Please allow location access to continue delivering': 'Bitte Standortzugriff erlauben, um Zustellungen fortzusetzen',
-      'Please allow camera access to take proof of delivery photos': 'Bitte Kamerazugriff für Zustellnachweis-Fotos erlauben',
+      'Please allow location access to continue delivering':
+          'Bitte Standortzugriff erlauben, um Zustellungen fortzusetzen',
+      'Please allow camera access to take proof of delivery photos':
+          'Bitte Kamerazugriff für Zustellnachweis-Fotos erlauben',
       'Signature Required': 'Unterschrift Erforderlich',
-      'Receiver signature is mandatory for POD verification': 'Unterschrift des Empfängers ist für den Zustellnachweis Pflicht',
+      'Receiver signature is mandatory for POD verification':
+          'Unterschrift des Empfängers ist für den Zustellnachweis Pflicht',
       'Delivery OTP Verified': 'Zustell-OTP Bestätigt',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'Falscher OTP. Bitte Kunden nach dem korrekten 4-stelligen Code fragen.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'Falscher OTP. Bitte Kunden nach dem korrekten 4-stelligen Code fragen.',
       'Offline Delivery Queued': 'Offline-Zustellung Eingereiht',
-      'Delivery recorded locally and will sync when internet is available.': 'Zustellung lokal gespeichert, wird bei Verbindung synchronisiert.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Zustellung lokal gespeichert, wird bei Verbindung synchronisiert.',
       'All Pick Tasks Completed': 'Alle Kommissionieraufgaben Erledigt',
-      'No active warehouse pick tasks found': 'Keine aktiven Kommissionieraufgaben gefunden',
-      'Network Error. Please check your internet connection.': 'Netzwerkfehler. Bitte Internetverbindung prüfen.',
-      'Session Expired. Please sign in again.': 'Sitzung Abgelaufen. Bitte erneut anmelden.',
+      'No active warehouse pick tasks found':
+          'Keine aktiven Kommissionieraufgaben gefunden',
+      'Network Error. Please check your internet connection.':
+          'Netzwerkfehler. Bitte Internetverbindung prüfen.',
+      'Session Expired. Please sign in again.':
+          'Sitzung Abgelaufen. Bitte erneut anmelden.',
       'Delivery Completed Successfully': 'Zustellung Erfolgreich Abgeschlossen',
+      'Call': 'Anrufen',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Navigieren',
+      'Load more parcels': 'Weitere Pakete laden',
+      'Loading more parcels...': 'Weitere Pakete werden geladen...',
+      'Submitting...': 'Wird gesendet...',
+      'Share live location during delivery':
+          'Live-Standort während der Zustellung teilen',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Nur wenn ein Paket unterwegs ist. Jederzeit abschaltbar.',
     },
     'es-ar': {
       'Rider Portal': 'Portal del Repartidor',
@@ -710,7 +947,8 @@ class AppTranslations {
       'Delivered': 'Entregado',
       'COD Parcels Log': 'Registro de Paquetes COD',
       'Parcel Search & QR Scanner': 'Búsqueda de Paquetes y Escáner QR',
-      'Type tracking code or tap QR icon to scan': 'Escriba el código de seguimiento o toque el icono QR para escanear',
+      'Type tracking code or tap QR icon to scan':
+          'Escriba el código de seguimiento o toque el icono QR para escanear',
       'Open Camera Scanner': 'Abrir Escáner de Cámara',
       'Account & Security': 'Cuenta y Seguridad',
       'App Settings & Preferences': 'Configuraciones y Preferencias de la App',
@@ -720,7 +958,11 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Entregado (POD Verificado)',
       'Mark Delivered & POD': 'Marcar como Entregado y POD',
       'Receiver Name *': 'Nombre del Receptor *',
-      'Photo Proof (Camera or Gallery)': 'Prueba Fotográfica (Cámara o Galería)',
+      'Cash Collected *': 'Efectivo Cobrado *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'El efectivo esperado está precargado. Cámbielo solo si el receptor pagó una cantidad diferente.',
+      'Photo Proof (Camera or Gallery)':
+          'Prueba Fotográfica (Cámara o Galería)',
       'Camera': 'Cámara',
       'Gallery': 'Galería',
       'Customer Digital Signature': 'Firma Digital del Cliente',
@@ -730,7 +972,8 @@ class AppTranslations {
       'Cancel': 'Cancelar',
       'Update Password': 'Actualizar Contraseña',
       'Select App Language': 'Seleccionar Idioma de la App',
-      'Choose your preferred language for the Rider Portal': 'Elija su idioma preferido para el Portal del Repartidor',
+      'Choose your preferred language for the Rider Portal':
+          'Elija su idioma preferido para el Portal del Repartidor',
       'Search Parcels...': 'Buscar Paquetes...',
       'Pending': 'Pendiente',
       'In Transit': 'En Tránsito',
@@ -746,13 +989,17 @@ class AppTranslations {
       'Sign In': 'Iniciar Sesión',
       'Authenticating...': 'Autenticando...',
       'Reset Your Password': 'Restablecer su Contraseña',
-      'Enter your email address to receive an official password reset link.': 'Ingrese su correo electrónico para recibir un enlace oficial de restablecimiento.',
+      'Enter your email address to receive an official password reset link.':
+          'Ingrese su correo electrónico para recibir un enlace oficial de restablecimiento.',
       'Send Reset Link': 'Enviar Enlace de Restablecimiento',
       'TURN ON GPS': 'ENCENDER GPS',
-      'GPS Location Services Disabled': 'Servicios de Ubicación GPS Desactivados',
+      'GPS Location Services Disabled':
+          'Servicios de Ubicación GPS Desactivados',
       'Grant Location Permission': 'Otorgar Permiso de Ubicación',
-      'Please enable GPS location services on your device to continue using the app.': 'Habilite los servicios de ubicación GPS en su dispositivo para continuar.',
-      'Location permission is required for real-time delivery tracking.': 'Se requiere permiso de ubicación para el seguimiento en tiempo real.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Habilite los servicios de ubicación GPS en su dispositivo para continuar.',
+      'Location permission is required for real-time delivery tracking.':
+          'Se requiere permiso de ubicación para el seguimiento en tiempo real.',
       'Current Password': 'Contraseña Actual',
       'New Password': 'Nueva Contraseña',
       'Confirm New Password': 'Confirmar Nueva Contraseña',
@@ -797,57 +1044,80 @@ class AppTranslations {
       'Total Paid': 'Total pagado',
       'Recent Payouts': 'Pagos recientes',
       'No payouts yet': 'No hay pagos aún',
-      'Search by Tracking #, Name, Address...': 'Buscar por n.° de seguimiento, nombre, dirección...',
-      'Search by tracking # or receiver...': 'Buscar por n.° de seguimiento o destinatario...',
+      'Search by Tracking #, Name, Address...':
+          'Buscar por n.° de seguimiento, nombre, dirección...',
+      'Search by tracking # or receiver...':
+          'Buscar por n.° de seguimiento o destinatario...',
       'All Parcels': 'Todos los paquetes',
       'Delivered Today': 'Entregado hoy',
       'No matching parcels found.': 'No se encontraron paquetes coincidentes.',
       'No Deliveries Found': 'No se encontraron entregas',
-      'Pull down to refresh or change filters': 'Desliza hacia abajo para actualizar o cambiar filtros',
+      'Pull down to refresh or change filters':
+          'Desliza hacia abajo para actualizar o cambiar filtros',
       'Pending COD Collection': 'Recaudación COD pendiente',
-      'To be collected upon parcel delivery': 'A cobrar en la entrega del paquete',
+      'To be collected upon parcel delivery':
+          'A cobrar en la entrega del paquete',
       'Daily Performance': 'Rendimiento diario',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Efectivo COD entregado pendiente de liquidación en sucursal',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Efectivo COD entregado pendiente de liquidación en sucursal',
       'Awaiting settlement': 'En espera de liquidación',
-      'No COD deliveries assigned.': 'No hay entregas contra entrega asignadas.',
+      'No COD deliveries assigned.':
+          'No hay entregas contra entrega asignadas.',
       'Rider Account Active': 'Cuenta de repartidor activa',
       'Picker Account Active': 'Cuenta de recolector activa',
       'Update your login password': 'Actualiza tu contraseña de acceso',
       'App Version': 'Versión de la aplicación',
       'Scan Parcel AWB': 'Escanear guía de envío',
       'Choose Profile Picture': 'Elegir foto de perfil',
-      'Upload a custom photo or pick an official website avatar': 'Sube una foto personalizada o elige un avatar',
+      'Upload a custom photo or pick an official website avatar':
+          'Sube una foto personalizada o elige un avatar',
       'Website Preset Avatars': 'Avatares preestablecidos',
       'System Theme (Auto)': 'Tema del sistema (Automático)',
-      'Matches device system light / dark settings': 'Coincide con los ajustes de luz/oscuridad del dispositivo',
-      'Sleek dark theme optimized for night duty': 'Elegante tema oscuro optimizado para la noche',
-      'Clean high-contrast theme for daylight visibility': 'Tema claro de alto contraste para visibilidad diurna',
+      'Matches device system light / dark settings':
+          'Coincide con los ajustes de luz/oscuridad del dispositivo',
+      'Sleek dark theme optimized for night duty':
+          'Elegante tema oscuro optimizado para la noche',
+      'Clean high-contrast theme for daylight visibility':
+          'Tema claro de alto contraste para visibilidad diurna',
       'Change Password': 'Cambiar contraseña',
-      'Update your rider account security password': 'Actualiza la contraseña de seguridad de tu cuenta',
-      'Are you sure you want to sign out of the Driver App?': '¿Seguro que deseas cerrar sesión en la aplicación?',
+      'Update your rider account security password':
+          'Actualiza la contraseña de seguridad de tu cuenta',
+      'Are you sure you want to sign out of the Driver App?':
+          '¿Seguro que deseas cerrar sesión en la aplicación?',
       'Scan Parcel QR / Barcode': 'Escanear QR / Código de barras de paquete',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Escanear o escribir el código filtra automáticamente tu lista de entregas.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Escanear o escribir el código filtra automáticamente tu lista de entregas.',
       'Scan Parcel QR Code': 'Escanear código QR del paquete',
       'Tap to Scan QR Code': 'Toca para escanear código QR',
-      'Read driver terms & service policies': 'Leer los términos y políticas del servicio',
-      'Data usage & privacy standards': 'Estándares de privacidad y uso de datos',
-      'Account & data deletion options': 'Opciones de eliminación de cuenta y datos',
+      'Read driver terms & service policies':
+          'Leer los términos y políticas del servicio',
+      'Data usage & privacy standards':
+          'Estándares de privacidad y uso de datos',
+      'Account & data deletion options':
+          'Opciones de eliminación de cuenta y datos',
       'To': 'Para',
       'COD Pending Cash': 'Efectivo COD pendiente',
-      'Choose your preferred visual appearance mode': 'Elige tu modo de apariencia preferido',
+      'Choose your preferred visual appearance mode':
+          'Elige tu modo de apariencia preferido',
       'Delivery OTP *': 'OTP de entrega *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Apunta la cámara al código QR para rellenar y buscar automáticamente.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Apunta la cámara al código QR para rellenar y buscar automáticamente.',
       'Proof of Delivery (POD)': 'Comprobante de entrega (POD)',
       'Scan QR': 'Escanear QR',
       'Theme Preference': 'Preferencia de tema',
       'GPS Location is Turned OFF': 'La ubicación GPS está desactivada',
       'Location Access Mandatory': 'Acceso a la ubicación obligatorio',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'La aplicación requiere ubicación GPS para asignar pedidos y seguimiento en vivo.\n\nActiva la ubicación en ajustes para continuar.',
-      'Share Shift Handover on WhatsApp': 'Compartir Entrega de Turno en WhatsApp',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Modo Sin Conexión — Entregas cifradas y en cola local',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Internet Restablecido — Sincronizando entregas con el servidor...',
-      'offline deliveries queued (will auto-sync when online)': 'entregas sin conexión en cola (se sincronizarán en línea)',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'La aplicación requiere ubicación GPS para asignar pedidos y seguimiento en vivo.\n\nActiva la ubicación en ajustes para continuar.',
+      'Share Shift Handover on WhatsApp':
+          'Compartir Entrega de Turno en WhatsApp',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Modo Sin Conexión — Entregas cifradas y en cola local',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Internet Restablecido — Sincronizando entregas con el servidor...',
+      'offline deliveries queued (will auto-sync when online)':
+          'entregas sin conexión en cola (se sincronizarán en línea)',
       'Paste': 'Pegar',
       'Delivered Cash': 'Efectivo Cobrado',
       'Unsettled Cash': 'Efectivo Pendiente de Liquidar',
@@ -856,19 +1126,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Entrega de Turno Completada',
       'Camera Permission Required': 'Permiso de Cámara Requerido',
       'Location Permission Required': 'Permiso de Ubicación Requerido',
-      'Please allow location access to continue delivering': 'Permita el acceso a la ubicación para continuar entregando',
-      'Please allow camera access to take proof of delivery photos': 'Permita el acceso a la cámara para tomar fotos de comprobante',
+      'Please allow location access to continue delivering':
+          'Permita el acceso a la ubicación para continuar entregando',
+      'Please allow camera access to take proof of delivery photos':
+          'Permita el acceso a la cámara para tomar fotos de comprobante',
       'Signature Required': 'Firma Requerida',
-      'Receiver signature is mandatory for POD verification': 'La firma del receptor es obligatoria para verificar la entrega',
+      'Receiver signature is mandatory for POD verification':
+          'La firma del receptor es obligatoria para verificar la entrega',
       'Delivery OTP Verified': 'Código OTP de Entrega Verificado',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'Código OTP incorrecto. Solicite el código de 4 dígitos al cliente.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'Código OTP incorrecto. Solicite el código de 4 dígitos al cliente.',
       'Offline Delivery Queued': 'Entrega Sin Conexión en Cola',
-      'Delivery recorded locally and will sync when internet is available.': 'Entrega guardada localmente, se sincronizará al haber internet.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Entrega guardada localmente, se sincronizará al haber internet.',
       'All Pick Tasks Completed': 'Todas las Tareas de Picking Completadas',
-      'No active warehouse pick tasks found': 'No se encontraron tareas de picking activas en el almacén',
-      'Network Error. Please check your internet connection.': 'Error de Red. Verifique su conexión a internet.',
-      'Session Expired. Please sign in again.': 'Sesión Expirada. Inicie sesión nuevamente.',
+      'No active warehouse pick tasks found':
+          'No se encontraron tareas de picking activas en el almacén',
+      'Network Error. Please check your internet connection.':
+          'Error de Red. Verifique su conexión a internet.',
+      'Session Expired. Please sign in again.':
+          'Sesión Expirada. Inicie sesión nuevamente.',
       'Delivery Completed Successfully': 'Entrega Completada con Éxito',
+      'Call': 'Llamar',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Navegar',
+      'Load more parcels': 'Cargar más paquetes',
+      'Loading more parcels...': 'Cargando más paquetes...',
+      'Submitting...': 'Enviando...',
+      'Share live location during delivery':
+          'Compartir ubicación en vivo durante la entrega',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Solo cuando un paquete está en reparto. Desactívalo cuando quieras.',
     },
     'es-co': {
       'Rider Portal': 'Portal del Repartidor',
@@ -883,7 +1171,8 @@ class AppTranslations {
       'Delivered': 'Entregado',
       'COD Parcels Log': 'Registro de Paquetes COD',
       'Parcel Search & QR Scanner': 'Búsqueda de Paquetes y Escáner QR',
-      'Type tracking code or tap QR icon to scan': 'Escriba el código de seguimiento o toque el icono QR para escanear',
+      'Type tracking code or tap QR icon to scan':
+          'Escriba el código de seguimiento o toque el icono QR para escanear',
       'Open Camera Scanner': 'Abrir Escáner de Cámara',
       'Account & Security': 'Cuenta y Seguridad',
       'App Settings & Preferences': 'Configuraciones y Preferencias de la App',
@@ -893,7 +1182,11 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Entregado (POD Verificado)',
       'Mark Delivered & POD': 'Marcar como Entregado y POD',
       'Receiver Name *': 'Nombre del Receptor *',
-      'Photo Proof (Camera or Gallery)': 'Prueba Fotográfica (Cámara o Galería)',
+      'Cash Collected *': 'Efectivo Cobrado *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'El efectivo esperado está precargado. Cámbielo solo si el receptor pagó una cantidad diferente.',
+      'Photo Proof (Camera or Gallery)':
+          'Prueba Fotográfica (Cámara o Galería)',
       'Camera': 'Cámara',
       'Gallery': 'Galería',
       'Customer Digital Signature': 'Firma Digital del Cliente',
@@ -903,7 +1196,8 @@ class AppTranslations {
       'Cancel': 'Cancelar',
       'Update Password': 'Actualizar Contraseña',
       'Select App Language': 'Seleccionar Idioma de la App',
-      'Choose your preferred language for the Rider Portal': 'Elija su idioma preferido para el Portal del Repartidor',
+      'Choose your preferred language for the Rider Portal':
+          'Elija su idioma preferido para el Portal del Repartidor',
       'Search Parcels...': 'Buscar Paquetes...',
       'Pending': 'Pendiente',
       'In Transit': 'En Tránsito',
@@ -919,13 +1213,17 @@ class AppTranslations {
       'Sign In': 'Iniciar Sesión',
       'Authenticating...': 'Autenticando...',
       'Reset Your Password': 'Restablecer su Contraseña',
-      'Enter your email address to receive an official password reset link.': 'Ingrese su correo electrónico para recibir un enlace oficial de restablecimiento.',
+      'Enter your email address to receive an official password reset link.':
+          'Ingrese su correo electrónico para recibir un enlace oficial de restablecimiento.',
       'Send Reset Link': 'Enviar Enlace de Restablecimiento',
       'TURN ON GPS': 'ENCENDER GPS',
-      'GPS Location Services Disabled': 'Servicios de Ubicación GPS Desactivados',
+      'GPS Location Services Disabled':
+          'Servicios de Ubicación GPS Desactivados',
       'Grant Location Permission': 'Otorgar Permiso de Ubicación',
-      'Please enable GPS location services on your device to continue using the app.': 'Habilite los servicios de ubicación GPS en su dispositivo para continuar.',
-      'Location permission is required for real-time delivery tracking.': 'Se requiere permiso de ubicación para el seguimiento en tiempo real.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Habilite los servicios de ubicación GPS en su dispositivo para continuar.',
+      'Location permission is required for real-time delivery tracking.':
+          'Se requiere permiso de ubicación para el seguimiento en tiempo real.',
       'Current Password': 'Contraseña Actual',
       'New Password': 'Nueva Contraseña',
       'Confirm New Password': 'Confirmar Nueva Contraseña',
@@ -970,57 +1268,80 @@ class AppTranslations {
       'Total Paid': 'Total pagado',
       'Recent Payouts': 'Pagos recientes',
       'No payouts yet': 'No hay pagos aún',
-      'Search by Tracking #, Name, Address...': 'Buscar por n.° de seguimiento, nombre, dirección...',
-      'Search by tracking # or receiver...': 'Buscar por n.° de seguimiento o destinatario...',
+      'Search by Tracking #, Name, Address...':
+          'Buscar por n.° de seguimiento, nombre, dirección...',
+      'Search by tracking # or receiver...':
+          'Buscar por n.° de seguimiento o destinatario...',
       'All Parcels': 'Todos los paquetes',
       'Delivered Today': 'Entregado hoy',
       'No matching parcels found.': 'No se encontraron paquetes coincidentes.',
       'No Deliveries Found': 'No se encontraron entregas',
-      'Pull down to refresh or change filters': 'Desliza hacia abajo para actualizar o cambiar filtros',
+      'Pull down to refresh or change filters':
+          'Desliza hacia abajo para actualizar o cambiar filtros',
       'Pending COD Collection': 'Recaudación COD pendiente',
-      'To be collected upon parcel delivery': 'A cobrar en la entrega del paquete',
+      'To be collected upon parcel delivery':
+          'A cobrar en la entrega del paquete',
       'Daily Performance': 'Rendimiento diario',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Efectivo COD entregado pendiente de liquidación en sucursal',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Efectivo COD entregado pendiente de liquidación en sucursal',
       'Awaiting settlement': 'En espera de liquidación',
-      'No COD deliveries assigned.': 'No hay entregas contra entrega asignadas.',
+      'No COD deliveries assigned.':
+          'No hay entregas contra entrega asignadas.',
       'Rider Account Active': 'Cuenta de repartidor activa',
       'Picker Account Active': 'Cuenta de recolector activa',
       'Update your login password': 'Actualiza tu contraseña de acceso',
       'App Version': 'Versión de la aplicación',
       'Scan Parcel AWB': 'Escanear guía de envío',
       'Choose Profile Picture': 'Elegir foto de perfil',
-      'Upload a custom photo or pick an official website avatar': 'Sube una foto personalizada o elige un avatar',
+      'Upload a custom photo or pick an official website avatar':
+          'Sube una foto personalizada o elige un avatar',
       'Website Preset Avatars': 'Avatares preestablecidos',
       'System Theme (Auto)': 'Tema del sistema (Automático)',
-      'Matches device system light / dark settings': 'Coincide con los ajustes de luz/oscuridad del dispositivo',
-      'Sleek dark theme optimized for night duty': 'Elegante tema oscuro optimizado para la noche',
-      'Clean high-contrast theme for daylight visibility': 'Tema claro de alto contraste para visibilidad diurna',
+      'Matches device system light / dark settings':
+          'Coincide con los ajustes de luz/oscuridad del dispositivo',
+      'Sleek dark theme optimized for night duty':
+          'Elegante tema oscuro optimizado para la noche',
+      'Clean high-contrast theme for daylight visibility':
+          'Tema claro de alto contraste para visibilidad diurna',
       'Change Password': 'Cambiar contraseña',
-      'Update your rider account security password': 'Actualiza la contraseña de seguridad de tu cuenta',
-      'Are you sure you want to sign out of the Driver App?': '¿Seguro que deseas cerrar sesión en la aplicación?',
+      'Update your rider account security password':
+          'Actualiza la contraseña de seguridad de tu cuenta',
+      'Are you sure you want to sign out of the Driver App?':
+          '¿Seguro que deseas cerrar sesión en la aplicación?',
       'Scan Parcel QR / Barcode': 'Escanear QR / Código de barras de paquete',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Escanear o escribir el código filtra automáticamente tu lista de entregas.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Escanear o escribir el código filtra automáticamente tu lista de entregas.',
       'Scan Parcel QR Code': 'Escanear código QR del paquete',
       'Tap to Scan QR Code': 'Toca para escanear código QR',
-      'Read driver terms & service policies': 'Leer los términos y políticas del servicio',
-      'Data usage & privacy standards': 'Estándares de privacidad y uso de datos',
-      'Account & data deletion options': 'Opciones de eliminación de cuenta y datos',
+      'Read driver terms & service policies':
+          'Leer los términos y políticas del servicio',
+      'Data usage & privacy standards':
+          'Estándares de privacidad y uso de datos',
+      'Account & data deletion options':
+          'Opciones de eliminación de cuenta y datos',
       'To': 'Para',
       'COD Pending Cash': 'Efectivo COD pendiente',
-      'Choose your preferred visual appearance mode': 'Elige tu modo de apariencia preferido',
+      'Choose your preferred visual appearance mode':
+          'Elige tu modo de apariencia preferido',
       'Delivery OTP *': 'OTP de entrega *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Apunta la cámara al código QR para rellenar y buscar automáticamente.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Apunta la cámara al código QR para rellenar y buscar automáticamente.',
       'Proof of Delivery (POD)': 'Comprobante de entrega (POD)',
       'Scan QR': 'Escanear QR',
       'Theme Preference': 'Preferencia de tema',
       'GPS Location is Turned OFF': 'La ubicación GPS está desactivada',
       'Location Access Mandatory': 'Acceso a la ubicación obligatorio',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'La aplicación requiere ubicación GPS para asignar pedidos y seguimiento en vivo.\n\nActiva la ubicación en ajustes para continuar.',
-      'Share Shift Handover on WhatsApp': 'Compartir Entrega de Turno en WhatsApp',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Modo Sin Conexión — Entregas cifradas y en cola local',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Internet Restablecido — Sincronizando entregas con el servidor...',
-      'offline deliveries queued (will auto-sync when online)': 'entregas sin conexión en cola (se sincronizarán en línea)',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'La aplicación requiere ubicación GPS para asignar pedidos y seguimiento en vivo.\n\nActiva la ubicación en ajustes para continuar.',
+      'Share Shift Handover on WhatsApp':
+          'Compartir Entrega de Turno en WhatsApp',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Modo Sin Conexión — Entregas cifradas y en cola local',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Internet Restablecido — Sincronizando entregas con el servidor...',
+      'offline deliveries queued (will auto-sync when online)':
+          'entregas sin conexión en cola (se sincronizarán en línea)',
       'Paste': 'Pegar',
       'Delivered Cash': 'Efectivo Cobrado',
       'Unsettled Cash': 'Efectivo Pendiente de Liquidar',
@@ -1029,19 +1350,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Entrega de Turno Completada',
       'Camera Permission Required': 'Permiso de Cámara Requerido',
       'Location Permission Required': 'Permiso de Ubicación Requerido',
-      'Please allow location access to continue delivering': 'Permita el acceso a la ubicación para continuar entregando',
-      'Please allow camera access to take proof of delivery photos': 'Permita el acceso a la cámara para tomar fotos de comprobante',
+      'Please allow location access to continue delivering':
+          'Permita el acceso a la ubicación para continuar entregando',
+      'Please allow camera access to take proof of delivery photos':
+          'Permita el acceso a la cámara para tomar fotos de comprobante',
       'Signature Required': 'Firma Requerida',
-      'Receiver signature is mandatory for POD verification': 'La firma del receptor es obligatoria para verificar la entrega',
+      'Receiver signature is mandatory for POD verification':
+          'La firma del receptor es obligatoria para verificar la entrega',
       'Delivery OTP Verified': 'Código OTP de Entrega Verificado',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'Código OTP incorrecto. Solicite el código de 4 dígitos al cliente.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'Código OTP incorrecto. Solicite el código de 4 dígitos al cliente.',
       'Offline Delivery Queued': 'Entrega Sin Conexión en Cola',
-      'Delivery recorded locally and will sync when internet is available.': 'Entrega guardada localmente, se sincronizará al haber internet.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Entrega guardada localmente, se sincronizará al haber internet.',
       'All Pick Tasks Completed': 'Todas las Tareas de Picking Completadas',
-      'No active warehouse pick tasks found': 'No se encontraron tareas de picking activas en el almacén',
-      'Network Error. Please check your internet connection.': 'Error de Red. Verifique su conexión a internet.',
-      'Session Expired. Please sign in again.': 'Sesión Expirada. Inicie sesión nuevamente.',
+      'No active warehouse pick tasks found':
+          'No se encontraron tareas de picking activas en el almacén',
+      'Network Error. Please check your internet connection.':
+          'Error de Red. Verifique su conexión a internet.',
+      'Session Expired. Please sign in again.':
+          'Sesión Expirada. Inicie sesión nuevamente.',
       'Delivery Completed Successfully': 'Entrega Completada con Éxito',
+      'Call': 'Llamar',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Navegar',
+      'Load more parcels': 'Cargar más paquetes',
+      'Loading more parcels...': 'Cargando más paquetes...',
+      'Submitting...': 'Enviando...',
+      'Share live location during delivery':
+          'Compartir ubicación en vivo durante la entrega',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Solo cuando un paquete está en reparto. Desactívalo cuando quieras.',
     },
     'es-do': {
       'Rider Portal': 'Portal del Repartidor',
@@ -1056,7 +1395,8 @@ class AppTranslations {
       'Delivered': 'Entregado',
       'COD Parcels Log': 'Registro de Paquetes COD',
       'Parcel Search & QR Scanner': 'Búsqueda de Paquetes y Escáner QR',
-      'Type tracking code or tap QR icon to scan': 'Escriba el código de seguimiento o toque el icono QR para escanear',
+      'Type tracking code or tap QR icon to scan':
+          'Escriba el código de seguimiento o toque el icono QR para escanear',
       'Open Camera Scanner': 'Abrir Escáner de Cámara',
       'Account & Security': 'Cuenta y Seguridad',
       'App Settings & Preferences': 'Configuraciones y Preferencias de la App',
@@ -1066,7 +1406,11 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Entregado (POD Verificado)',
       'Mark Delivered & POD': 'Marcar como Entregado y POD',
       'Receiver Name *': 'Nombre del Receptor *',
-      'Photo Proof (Camera or Gallery)': 'Prueba Fotográfica (Cámara o Galería)',
+      'Cash Collected *': 'Efectivo Cobrado *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'El efectivo esperado está precargado. Cámbielo solo si el receptor pagó una cantidad diferente.',
+      'Photo Proof (Camera or Gallery)':
+          'Prueba Fotográfica (Cámara o Galería)',
       'Camera': 'Cámara',
       'Gallery': 'Galería',
       'Customer Digital Signature': 'Firma Digital del Cliente',
@@ -1076,7 +1420,8 @@ class AppTranslations {
       'Cancel': 'Cancelar',
       'Update Password': 'Actualizar Contraseña',
       'Select App Language': 'Seleccionar Idioma de la App',
-      'Choose your preferred language for the Rider Portal': 'Elija su idioma preferido para el Portal del Repartidor',
+      'Choose your preferred language for the Rider Portal':
+          'Elija su idioma preferido para el Portal del Repartidor',
       'Search Parcels...': 'Buscar Paquetes...',
       'Pending': 'Pendiente',
       'In Transit': 'En Tránsito',
@@ -1092,13 +1437,17 @@ class AppTranslations {
       'Sign In': 'Iniciar Sesión',
       'Authenticating...': 'Autenticando...',
       'Reset Your Password': 'Restablecer su Contraseña',
-      'Enter your email address to receive an official password reset link.': 'Ingrese su correo electrónico para recibir un enlace oficial de restablecimiento.',
+      'Enter your email address to receive an official password reset link.':
+          'Ingrese su correo electrónico para recibir un enlace oficial de restablecimiento.',
       'Send Reset Link': 'Enviar Enlace de Restablecimiento',
       'TURN ON GPS': 'ENCENDER GPS',
-      'GPS Location Services Disabled': 'Servicios de Ubicación GPS Desactivados',
+      'GPS Location Services Disabled':
+          'Servicios de Ubicación GPS Desactivados',
       'Grant Location Permission': 'Otorgar Permiso de Ubicación',
-      'Please enable GPS location services on your device to continue using the app.': 'Habilite los servicios de ubicación GPS en su dispositivo para continuar.',
-      'Location permission is required for real-time delivery tracking.': 'Se requiere permiso de ubicación para el seguimiento en tiempo real.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Habilite los servicios de ubicación GPS en su dispositivo para continuar.',
+      'Location permission is required for real-time delivery tracking.':
+          'Se requiere permiso de ubicación para el seguimiento en tiempo real.',
       'Current Password': 'Contraseña Actual',
       'New Password': 'Nueva Contraseña',
       'Confirm New Password': 'Confirmar Nueva Contraseña',
@@ -1143,57 +1492,80 @@ class AppTranslations {
       'Total Paid': 'Total pagado',
       'Recent Payouts': 'Pagos recientes',
       'No payouts yet': 'No hay pagos aún',
-      'Search by Tracking #, Name, Address...': 'Buscar por n.° de seguimiento, nombre, dirección...',
-      'Search by tracking # or receiver...': 'Buscar por n.° de seguimiento o destinatario...',
+      'Search by Tracking #, Name, Address...':
+          'Buscar por n.° de seguimiento, nombre, dirección...',
+      'Search by tracking # or receiver...':
+          'Buscar por n.° de seguimiento o destinatario...',
       'All Parcels': 'Todos los paquetes',
       'Delivered Today': 'Entregado hoy',
       'No matching parcels found.': 'No se encontraron paquetes coincidentes.',
       'No Deliveries Found': 'No se encontraron entregas',
-      'Pull down to refresh or change filters': 'Desliza hacia abajo para actualizar o cambiar filtros',
+      'Pull down to refresh or change filters':
+          'Desliza hacia abajo para actualizar o cambiar filtros',
       'Pending COD Collection': 'Recaudación COD pendiente',
-      'To be collected upon parcel delivery': 'A cobrar en la entrega del paquete',
+      'To be collected upon parcel delivery':
+          'A cobrar en la entrega del paquete',
       'Daily Performance': 'Rendimiento diario',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Efectivo COD entregado pendiente de liquidación en sucursal',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Efectivo COD entregado pendiente de liquidación en sucursal',
       'Awaiting settlement': 'En espera de liquidación',
-      'No COD deliveries assigned.': 'No hay entregas contra entrega asignadas.',
+      'No COD deliveries assigned.':
+          'No hay entregas contra entrega asignadas.',
       'Rider Account Active': 'Cuenta de repartidor activa',
       'Picker Account Active': 'Cuenta de recolector activa',
       'Update your login password': 'Actualiza tu contraseña de acceso',
       'App Version': 'Versión de la aplicación',
       'Scan Parcel AWB': 'Escanear guía de envío',
       'Choose Profile Picture': 'Elegir foto de perfil',
-      'Upload a custom photo or pick an official website avatar': 'Sube una foto personalizada o elige un avatar',
+      'Upload a custom photo or pick an official website avatar':
+          'Sube una foto personalizada o elige un avatar',
       'Website Preset Avatars': 'Avatares preestablecidos',
       'System Theme (Auto)': 'Tema del sistema (Automático)',
-      'Matches device system light / dark settings': 'Coincide con los ajustes de luz/oscuridad del dispositivo',
-      'Sleek dark theme optimized for night duty': 'Elegante tema oscuro optimizado para la noche',
-      'Clean high-contrast theme for daylight visibility': 'Tema claro de alto contraste para visibilidad diurna',
+      'Matches device system light / dark settings':
+          'Coincide con los ajustes de luz/oscuridad del dispositivo',
+      'Sleek dark theme optimized for night duty':
+          'Elegante tema oscuro optimizado para la noche',
+      'Clean high-contrast theme for daylight visibility':
+          'Tema claro de alto contraste para visibilidad diurna',
       'Change Password': 'Cambiar contraseña',
-      'Update your rider account security password': 'Actualiza la contraseña de seguridad de tu cuenta',
-      'Are you sure you want to sign out of the Driver App?': '¿Seguro que deseas cerrar sesión en la aplicación?',
+      'Update your rider account security password':
+          'Actualiza la contraseña de seguridad de tu cuenta',
+      'Are you sure you want to sign out of the Driver App?':
+          '¿Seguro que deseas cerrar sesión en la aplicación?',
       'Scan Parcel QR / Barcode': 'Escanear QR / Código de barras de paquete',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Escanear o escribir el código filtra automáticamente tu lista de entregas.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Escanear o escribir el código filtra automáticamente tu lista de entregas.',
       'Scan Parcel QR Code': 'Escanear código QR del paquete',
       'Tap to Scan QR Code': 'Toca para escanear código QR',
-      'Read driver terms & service policies': 'Leer los términos y políticas del servicio',
-      'Data usage & privacy standards': 'Estándares de privacidad y uso de datos',
-      'Account & data deletion options': 'Opciones de eliminación de cuenta y datos',
+      'Read driver terms & service policies':
+          'Leer los términos y políticas del servicio',
+      'Data usage & privacy standards':
+          'Estándares de privacidad y uso de datos',
+      'Account & data deletion options':
+          'Opciones de eliminación de cuenta y datos',
       'To': 'Para',
       'COD Pending Cash': 'Efectivo COD pendiente',
-      'Choose your preferred visual appearance mode': 'Elige tu modo de apariencia preferido',
+      'Choose your preferred visual appearance mode':
+          'Elige tu modo de apariencia preferido',
       'Delivery OTP *': 'OTP de entrega *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Apunta la cámara al código QR para rellenar y buscar automáticamente.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Apunta la cámara al código QR para rellenar y buscar automáticamente.',
       'Proof of Delivery (POD)': 'Comprobante de entrega (POD)',
       'Scan QR': 'Escanear QR',
       'Theme Preference': 'Preferencia de tema',
       'GPS Location is Turned OFF': 'La ubicación GPS está desactivada',
       'Location Access Mandatory': 'Acceso a la ubicación obligatorio',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'La aplicación requiere ubicación GPS para asignar pedidos y seguimiento en vivo.\n\nActiva la ubicación en ajustes para continuar.',
-      'Share Shift Handover on WhatsApp': 'Compartir Entrega de Turno en WhatsApp',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Modo Sin Conexión — Entregas cifradas y en cola local',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Internet Restablecido — Sincronizando entregas con el servidor...',
-      'offline deliveries queued (will auto-sync when online)': 'entregas sin conexión en cola (se sincronizarán en línea)',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'La aplicación requiere ubicación GPS para asignar pedidos y seguimiento en vivo.\n\nActiva la ubicación en ajustes para continuar.',
+      'Share Shift Handover on WhatsApp':
+          'Compartir Entrega de Turno en WhatsApp',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Modo Sin Conexión — Entregas cifradas y en cola local',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Internet Restablecido — Sincronizando entregas con el servidor...',
+      'offline deliveries queued (will auto-sync when online)':
+          'entregas sin conexión en cola (se sincronizarán en línea)',
       'Paste': 'Pegar',
       'Delivered Cash': 'Efectivo Cobrado',
       'Unsettled Cash': 'Efectivo Pendiente de Liquidar',
@@ -1202,19 +1574,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Entrega de Turno Completada',
       'Camera Permission Required': 'Permiso de Cámara Requerido',
       'Location Permission Required': 'Permiso de Ubicación Requerido',
-      'Please allow location access to continue delivering': 'Permita el acceso a la ubicación para continuar entregando',
-      'Please allow camera access to take proof of delivery photos': 'Permita el acceso a la cámara para tomar fotos de comprobante',
+      'Please allow location access to continue delivering':
+          'Permita el acceso a la ubicación para continuar entregando',
+      'Please allow camera access to take proof of delivery photos':
+          'Permita el acceso a la cámara para tomar fotos de comprobante',
       'Signature Required': 'Firma Requerida',
-      'Receiver signature is mandatory for POD verification': 'La firma del receptor es obligatoria para verificar la entrega',
+      'Receiver signature is mandatory for POD verification':
+          'La firma del receptor es obligatoria para verificar la entrega',
       'Delivery OTP Verified': 'Código OTP de Entrega Verificado',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'Código OTP incorrecto. Solicite el código de 4 dígitos al cliente.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'Código OTP incorrecto. Solicite el código de 4 dígitos al cliente.',
       'Offline Delivery Queued': 'Entrega Sin Conexión en Cola',
-      'Delivery recorded locally and will sync when internet is available.': 'Entrega guardada localmente, se sincronizará al haber internet.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Entrega guardada localmente, se sincronizará al haber internet.',
       'All Pick Tasks Completed': 'Todas las Tareas de Picking Completadas',
-      'No active warehouse pick tasks found': 'No se encontraron tareas de picking activas en el almacén',
-      'Network Error. Please check your internet connection.': 'Error de Red. Verifique su conexión a internet.',
-      'Session Expired. Please sign in again.': 'Sesión Expirada. Inicie sesión nuevamente.',
+      'No active warehouse pick tasks found':
+          'No se encontraron tareas de picking activas en el almacén',
+      'Network Error. Please check your internet connection.':
+          'Error de Red. Verifique su conexión a internet.',
+      'Session Expired. Please sign in again.':
+          'Sesión Expirada. Inicie sesión nuevamente.',
       'Delivery Completed Successfully': 'Entrega Completada con Éxito',
+      'Call': 'Llamar',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Navegar',
+      'Load more parcels': 'Cargar más paquetes',
+      'Loading more parcels...': 'Cargando más paquetes...',
+      'Submitting...': 'Enviando...',
+      'Share live location during delivery':
+          'Compartir ubicación en vivo durante la entrega',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Solo cuando un paquete está en reparto. Desactívalo cuando quieras.',
     },
     'es': {
       'Rider Portal': 'Portal del Repartidor',
@@ -1229,7 +1619,8 @@ class AppTranslations {
       'Delivered': 'Entregado',
       'COD Parcels Log': 'Registro de Paquetes COD',
       'Parcel Search & QR Scanner': 'Búsqueda de Paquetes y Escáner QR',
-      'Type tracking code or tap QR icon to scan': 'Escriba el código de seguimiento o toque el icono QR para escanear',
+      'Type tracking code or tap QR icon to scan':
+          'Escriba el código de seguimiento o toque el icono QR para escanear',
       'Open Camera Scanner': 'Abrir Escáner de Cámara',
       'Account & Security': 'Cuenta y Seguridad',
       'App Settings & Preferences': 'Configuraciones y Preferencias de la App',
@@ -1239,7 +1630,11 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Entregado (POD Verificado)',
       'Mark Delivered & POD': 'Marcar como Entregado y POD',
       'Receiver Name *': 'Nombre del Receptor *',
-      'Photo Proof (Camera or Gallery)': 'Prueba Fotográfica (Cámara o Galería)',
+      'Cash Collected *': 'Efectivo Cobrado *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'El efectivo esperado está precargado. Cámbielo solo si el receptor pagó una cantidad diferente.',
+      'Photo Proof (Camera or Gallery)':
+          'Prueba Fotográfica (Cámara o Galería)',
       'Camera': 'Cámara',
       'Gallery': 'Galería',
       'Customer Digital Signature': 'Firma Digital del Cliente',
@@ -1249,7 +1644,8 @@ class AppTranslations {
       'Cancel': 'Cancelar',
       'Update Password': 'Actualizar Contraseña',
       'Select App Language': 'Seleccionar Idioma de la App',
-      'Choose your preferred language for the Rider Portal': 'Elija su idioma preferido para el Portal del Repartidor',
+      'Choose your preferred language for the Rider Portal':
+          'Elija su idioma preferido para el Portal del Repartidor',
       'Search Parcels...': 'Buscar Paquetes...',
       'Pending': 'Pendiente',
       'In Transit': 'En Tránsito',
@@ -1265,13 +1661,17 @@ class AppTranslations {
       'Sign In': 'Iniciar Sesión',
       'Authenticating...': 'Autenticando...',
       'Reset Your Password': 'Restablecer su Contraseña',
-      'Enter your email address to receive an official password reset link.': 'Ingrese su correo electrónico para recibir un enlace oficial de restablecimiento.',
+      'Enter your email address to receive an official password reset link.':
+          'Ingrese su correo electrónico para recibir un enlace oficial de restablecimiento.',
       'Send Reset Link': 'Enviar Enlace de Restablecimiento',
       'TURN ON GPS': 'ENCENDER GPS',
-      'GPS Location Services Disabled': 'Servicios de Ubicación GPS Desactivados',
+      'GPS Location Services Disabled':
+          'Servicios de Ubicación GPS Desactivados',
       'Grant Location Permission': 'Otorgar Permiso de Ubicación',
-      'Please enable GPS location services on your device to continue using the app.': 'Habilite los servicios de ubicación GPS en su dispositivo para continuar.',
-      'Location permission is required for real-time delivery tracking.': 'Se requiere permiso de ubicación para el seguimiento en tiempo real.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Habilite los servicios de ubicación GPS en su dispositivo para continuar.',
+      'Location permission is required for real-time delivery tracking.':
+          'Se requiere permiso de ubicación para el seguimiento en tiempo real.',
       'Current Password': 'Contraseña Actual',
       'New Password': 'Nueva Contraseña',
       'Confirm New Password': 'Confirmar Nueva Contraseña',
@@ -1316,57 +1716,80 @@ class AppTranslations {
       'Total Paid': 'Total pagado',
       'Recent Payouts': 'Pagos recientes',
       'No payouts yet': 'No hay pagos aún',
-      'Search by Tracking #, Name, Address...': 'Buscar por n.° de seguimiento, nombre, dirección...',
-      'Search by tracking # or receiver...': 'Buscar por n.° de seguimiento o destinatario...',
+      'Search by Tracking #, Name, Address...':
+          'Buscar por n.° de seguimiento, nombre, dirección...',
+      'Search by tracking # or receiver...':
+          'Buscar por n.° de seguimiento o destinatario...',
       'All Parcels': 'Todos los paquetes',
       'Delivered Today': 'Entregado hoy',
       'No matching parcels found.': 'No se encontraron paquetes coincidentes.',
       'No Deliveries Found': 'No se encontraron entregas',
-      'Pull down to refresh or change filters': 'Desliza hacia abajo para actualizar o cambiar filtros',
+      'Pull down to refresh or change filters':
+          'Desliza hacia abajo para actualizar o cambiar filtros',
       'Pending COD Collection': 'Recaudación COD pendiente',
-      'To be collected upon parcel delivery': 'A cobrar en la entrega del paquete',
+      'To be collected upon parcel delivery':
+          'A cobrar en la entrega del paquete',
       'Daily Performance': 'Rendimiento diario',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Efectivo COD entregado pendiente de liquidación en sucursal',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Efectivo COD entregado pendiente de liquidación en sucursal',
       'Awaiting settlement': 'En espera de liquidación',
-      'No COD deliveries assigned.': 'No hay entregas contra entrega asignadas.',
+      'No COD deliveries assigned.':
+          'No hay entregas contra entrega asignadas.',
       'Rider Account Active': 'Cuenta de repartidor activa',
       'Picker Account Active': 'Cuenta de recolector activa',
       'Update your login password': 'Actualiza tu contraseña de acceso',
       'App Version': 'Versión de la aplicación',
       'Scan Parcel AWB': 'Escanear guía de envío',
       'Choose Profile Picture': 'Elegir foto de perfil',
-      'Upload a custom photo or pick an official website avatar': 'Sube una foto personalizada o elige un avatar',
+      'Upload a custom photo or pick an official website avatar':
+          'Sube una foto personalizada o elige un avatar',
       'Website Preset Avatars': 'Avatares preestablecidos',
       'System Theme (Auto)': 'Tema del sistema (Automático)',
-      'Matches device system light / dark settings': 'Coincide con los ajustes de luz/oscuridad del dispositivo',
-      'Sleek dark theme optimized for night duty': 'Elegante tema oscuro optimizado para la noche',
-      'Clean high-contrast theme for daylight visibility': 'Tema claro de alto contraste para visibilidad diurna',
+      'Matches device system light / dark settings':
+          'Coincide con los ajustes de luz/oscuridad del dispositivo',
+      'Sleek dark theme optimized for night duty':
+          'Elegante tema oscuro optimizado para la noche',
+      'Clean high-contrast theme for daylight visibility':
+          'Tema claro de alto contraste para visibilidad diurna',
       'Change Password': 'Cambiar contraseña',
-      'Update your rider account security password': 'Actualiza la contraseña de seguridad de tu cuenta',
-      'Are you sure you want to sign out of the Driver App?': '¿Seguro que deseas cerrar sesión en la aplicación?',
+      'Update your rider account security password':
+          'Actualiza la contraseña de seguridad de tu cuenta',
+      'Are you sure you want to sign out of the Driver App?':
+          '¿Seguro que deseas cerrar sesión en la aplicación?',
       'Scan Parcel QR / Barcode': 'Escanear QR / Código de barras de paquete',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Escanear o escribir el código filtra automáticamente tu lista de entregas.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Escanear o escribir el código filtra automáticamente tu lista de entregas.',
       'Scan Parcel QR Code': 'Escanear código QR del paquete',
       'Tap to Scan QR Code': 'Toca para escanear código QR',
-      'Read driver terms & service policies': 'Leer los términos y políticas del servicio',
-      'Data usage & privacy standards': 'Estándares de privacidad y uso de datos',
-      'Account & data deletion options': 'Opciones de eliminación de cuenta y datos',
+      'Read driver terms & service policies':
+          'Leer los términos y políticas del servicio',
+      'Data usage & privacy standards':
+          'Estándares de privacidad y uso de datos',
+      'Account & data deletion options':
+          'Opciones de eliminación de cuenta y datos',
       'To': 'Para',
       'COD Pending Cash': 'Efectivo COD pendiente',
-      'Choose your preferred visual appearance mode': 'Elige tu modo de apariencia preferido',
+      'Choose your preferred visual appearance mode':
+          'Elige tu modo de apariencia preferido',
       'Delivery OTP *': 'OTP de entrega *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Apunta la cámara al código QR para rellenar y buscar automáticamente.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Apunta la cámara al código QR para rellenar y buscar automáticamente.',
       'Proof of Delivery (POD)': 'Comprobante de entrega (POD)',
       'Scan QR': 'Escanear QR',
       'Theme Preference': 'Preferencia de tema',
       'GPS Location is Turned OFF': 'La ubicación GPS está desactivada',
       'Location Access Mandatory': 'Acceso a la ubicación obligatorio',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'La aplicación requiere ubicación GPS para asignar pedidos y seguimiento en vivo.\n\nActiva la ubicación en ajustes para continuar.',
-      'Share Shift Handover on WhatsApp': 'Compartir Entrega de Turno en WhatsApp',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Modo Sin Conexión — Entregas cifradas y en cola local',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Internet Restablecido — Sincronizando entregas con el servidor...',
-      'offline deliveries queued (will auto-sync when online)': 'entregas sin conexión en cola (se sincronizarán en línea)',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'La aplicación requiere ubicación GPS para asignar pedidos y seguimiento en vivo.\n\nActiva la ubicación en ajustes para continuar.',
+      'Share Shift Handover on WhatsApp':
+          'Compartir Entrega de Turno en WhatsApp',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Modo Sin Conexión — Entregas cifradas y en cola local',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Internet Restablecido — Sincronizando entregas con el servidor...',
+      'offline deliveries queued (will auto-sync when online)':
+          'entregas sin conexión en cola (se sincronizarán en línea)',
       'Paste': 'Pegar',
       'Delivered Cash': 'Efectivo Cobrado',
       'Unsettled Cash': 'Efectivo Pendiente de Liquidar',
@@ -1375,19 +1798,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Entrega de Turno Completada',
       'Camera Permission Required': 'Permiso de Cámara Requerido',
       'Location Permission Required': 'Permiso de Ubicación Requerido',
-      'Please allow location access to continue delivering': 'Permita el acceso a la ubicación para continuar entregando',
-      'Please allow camera access to take proof of delivery photos': 'Permita el acceso a la cámara para tomar fotos de comprobante',
+      'Please allow location access to continue delivering':
+          'Permita el acceso a la ubicación para continuar entregando',
+      'Please allow camera access to take proof of delivery photos':
+          'Permita el acceso a la cámara para tomar fotos de comprobante',
       'Signature Required': 'Firma Requerida',
-      'Receiver signature is mandatory for POD verification': 'La firma del receptor es obligatoria para verificar la entrega',
+      'Receiver signature is mandatory for POD verification':
+          'La firma del receptor es obligatoria para verificar la entrega',
       'Delivery OTP Verified': 'Código OTP de Entrega Verificado',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'Código OTP incorrecto. Solicite el código de 4 dígitos al cliente.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'Código OTP incorrecto. Solicite el código de 4 dígitos al cliente.',
       'Offline Delivery Queued': 'Entrega Sin Conexión en Cola',
-      'Delivery recorded locally and will sync when internet is available.': 'Entrega guardada localmente, se sincronizará al haber internet.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Entrega guardada localmente, se sincronizará al haber internet.',
       'All Pick Tasks Completed': 'Todas las Tareas de Picking Completadas',
-      'No active warehouse pick tasks found': 'No se encontraron tareas de picking activas en el almacén',
-      'Network Error. Please check your internet connection.': 'Error de Red. Verifique su conexión a internet.',
-      'Session Expired. Please sign in again.': 'Sesión Expirada. Inicie sesión nuevamente.',
+      'No active warehouse pick tasks found':
+          'No se encontraron tareas de picking activas en el almacén',
+      'Network Error. Please check your internet connection.':
+          'Error de Red. Verifique su conexión a internet.',
+      'Session Expired. Please sign in again.':
+          'Sesión Expirada. Inicie sesión nuevamente.',
       'Delivery Completed Successfully': 'Entrega Completada con Éxito',
+      'Call': 'Llamar',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Navegar',
+      'Load more parcels': 'Cargar más paquetes',
+      'Loading more parcels...': 'Cargando más paquetes...',
+      'Submitting...': 'Enviando...',
+      'Share live location during delivery':
+          'Compartir ubicación en vivo durante la entrega',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Solo cuando un paquete está en reparto. Desactívalo cuando quieras.',
     },
     'fr': {
       'Rider Portal': 'Portail du Livreur',
@@ -1402,7 +1843,8 @@ class AppTranslations {
       'Delivered': 'Livré',
       'COD Parcels Log': 'Journal des Colis COD',
       'Parcel Search & QR Scanner': 'Recherche de Colis & Scanner QR',
-      'Type tracking code or tap QR icon to scan': 'Entrez le code de suivi ou appuyez sur l\'icône QR pour scanner',
+      'Type tracking code or tap QR icon to scan':
+          'Entrez le code de suivi ou appuyez sur l\'icône QR pour scanner',
       'Open Camera Scanner': 'Ouvrir le Scanner Caméra',
       'Account & Security': 'Compte & Sécurité',
       'App Settings & Preferences': 'Paramètres & Préférences de l\'App',
@@ -1412,6 +1854,9 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Livré (POD Vérifié)',
       'Mark Delivered & POD': 'Marquer Livré & POD',
       'Receiver Name *': 'Nom du Destinataire *',
+      'Cash Collected *': 'Espèces Collectées *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'Le montant attendu est pré-rempli. Modifiez-le uniquement si le destinataire a payé un montant différent.',
       'Photo Proof (Camera or Gallery)': 'Preuve Photo (Caméra ou Galerie)',
       'Camera': 'Caméra',
       'Gallery': 'Galerie',
@@ -1422,7 +1867,8 @@ class AppTranslations {
       'Cancel': 'Annuler',
       'Update Password': 'Mettre à Jour le Mot de Passe',
       'Select App Language': 'Sélectionner la Langue de l\'App',
-      'Choose your preferred language for the Rider Portal': 'Choisissez votre langue préférée pour le Portail du Livreur',
+      'Choose your preferred language for the Rider Portal':
+          'Choisissez votre langue préférée pour le Portail du Livreur',
       'Search Parcels...': 'Rechercher des colis...',
       'Pending': 'En Attente',
       'In Transit': 'En Transit',
@@ -1438,13 +1884,17 @@ class AppTranslations {
       'Sign In': 'Se Connecter',
       'Authenticating...': 'Authentification...',
       'Reset Your Password': 'Réinitialiser votre Mot de Passe',
-      'Enter your email address to receive an official password reset link.': 'Entrez votre e-mail pour recevoir un lien de réinitialisation.',
+      'Enter your email address to receive an official password reset link.':
+          'Entrez votre e-mail pour recevoir un lien de réinitialisation.',
       'Send Reset Link': 'Envoyer le Lien de Réinitialisation',
       'TURN ON GPS': 'ACTIVER LE GPS',
-      'GPS Location Services Disabled': 'Services de Localisation GPS Désactivés',
+      'GPS Location Services Disabled':
+          'Services de Localisation GPS Désactivés',
       'Grant Location Permission': 'Accorder la Permission de Localisation',
-      'Please enable GPS location services on your device to continue using the app.': 'Veuillez activer les services de localisation GPS sur votre appareil pour continuer.',
-      'Location permission is required for real-time delivery tracking.': 'La permission de localisation est requise pour le suivi en temps réel.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Veuillez activer les services de localisation GPS sur votre appareil pour continuer.',
+      'Location permission is required for real-time delivery tracking.':
+          'La permission de localisation est requise pour le suivi en temps réel.',
       'Current Password': 'Mot de Passe Actuel',
       'New Password': 'Nouveau Mot de Passe',
       'Confirm New Password': 'Confirmer le Nouveau Mot de Passe',
@@ -1489,57 +1939,81 @@ class AppTranslations {
       'Total Paid': 'Total payé',
       'Recent Payouts': 'Paiements récents',
       'No payouts yet': 'Aucun paiement pour le moment',
-      'Search by Tracking #, Name, Address...': 'Rechercher par n° de suivi, nom, adresse...',
-      'Search by tracking # or receiver...': 'Rechercher par n° de suivi ou destinataire...',
+      'Search by Tracking #, Name, Address...':
+          'Rechercher par n° de suivi, nom, adresse...',
+      'Search by tracking # or receiver...':
+          'Rechercher par n° de suivi ou destinataire...',
       'All Parcels': 'Tous les colis',
       'Delivered Today': 'Livré aujourd\'hui',
       'No matching parcels found.': 'Aucun colis correspondant trouvé.',
       'No Deliveries Found': 'Aucune livraison trouvée',
-      'Pull down to refresh or change filters': 'Tirez vers le bas pour actualiser ou modifier les filtres',
+      'Pull down to refresh or change filters':
+          'Tirez vers le bas pour actualiser ou modifier les filtres',
       'Pending COD Collection': 'Collecte COD en attente',
-      'To be collected upon parcel delivery': 'À collecter lors de la livraison du colis',
+      'To be collected upon parcel delivery':
+          'À collecter lors de la livraison du colis',
       'Daily Performance': 'Performance quotidienne',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Espèces COD livrées en attente de règlement en agence',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Espèces COD livrées en attente de règlement en agence',
       'Awaiting settlement': 'En attente de règlement',
-      'No COD deliveries assigned.': 'Aucune livraison contre remboursement assignée.',
+      'No COD deliveries assigned.':
+          'Aucune livraison contre remboursement assignée.',
       'Rider Account Active': 'Compte livreur actif',
       'Picker Account Active': 'Compte préparateur actif',
-      'Update your login password': 'Mettez à jour votre mot de passe de connexion',
+      'Update your login password':
+          'Mettez à jour votre mot de passe de connexion',
       'App Version': 'Version de l\'application',
       'Scan Parcel AWB': 'Scanner la LTA du colis',
       'Choose Profile Picture': 'Choisir une photo de profil',
-      'Upload a custom photo or pick an official website avatar': 'Téléchargez une photo personnalisée ou choisissez un avatar',
+      'Upload a custom photo or pick an official website avatar':
+          'Téléchargez une photo personnalisée ou choisissez un avatar',
       'Website Preset Avatars': 'Avatars prédéfinis du site',
       'System Theme (Auto)': 'Thème du système (Auto)',
-      'Matches device system light / dark settings': 'Correspond aux paramètres clair/sombre de l\'appareil',
-      'Sleek dark theme optimized for night duty': 'Thème sombre élégant optimisé pour la nuit',
-      'Clean high-contrast theme for daylight visibility': 'Thème clair à contraste élevé pour le jour',
+      'Matches device system light / dark settings':
+          'Correspond aux paramètres clair/sombre de l\'appareil',
+      'Sleek dark theme optimized for night duty':
+          'Thème sombre élégant optimisé pour la nuit',
+      'Clean high-contrast theme for daylight visibility':
+          'Thème clair à contraste élevé pour le jour',
       'Change Password': 'Changer le mot de passe',
-      'Update your rider account security password': 'Mettez à jour le mot de passe de sécurité de votre compte',
-      'Are you sure you want to sign out of the Driver App?': 'Voulez-vous vraiment vous déconnecter de l\'application ?',
+      'Update your rider account security password':
+          'Mettez à jour le mot de passe de sécurité de votre compte',
+      'Are you sure you want to sign out of the Driver App?':
+          'Voulez-vous vraiment vous déconnecter de l\'application ?',
       'Scan Parcel QR / Barcode': 'Scanner le QR/code-barres du colis',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Scanner ou saisir le code filtre automatiquement votre liste de livraison.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Scanner ou saisir le code filtre automatiquement votre liste de livraison.',
       'Scan Parcel QR Code': 'Scanner le code QR du colis',
       'Tap to Scan QR Code': 'Appuyez pour scanner le code QR',
-      'Read driver terms & service policies': 'Lire les conditions et politiques de service',
-      'Data usage & privacy standards': 'Normes d\'utilisation des données et confidentialité',
-      'Account & data deletion options': 'Options de suppression de compte et de données',
+      'Read driver terms & service policies':
+          'Lire les conditions et politiques de service',
+      'Data usage & privacy standards':
+          'Normes d\'utilisation des données et confidentialité',
+      'Account & data deletion options':
+          'Options de suppression de compte et de données',
       'To': 'À',
       'COD Pending Cash': 'Espèces COD en attente',
-      'Choose your preferred visual appearance mode': 'Choisissez votre mode d\'apparence préféré',
+      'Choose your preferred visual appearance mode':
+          'Choisissez votre mode d\'apparence préféré',
       'Delivery OTP *': 'Code OTP de livraison *',
       'OTP:': 'Code OTP :',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Pointez la caméra vers le code QR pour le scanner automatiquement.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Pointez la caméra vers le code QR pour le scanner automatiquement.',
       'Proof of Delivery (POD)': 'Preuve de livraison (POD)',
       'Scan QR': 'Scanner QR',
       'Theme Preference': 'Préférence de thème',
       'GPS Location is Turned OFF': 'La localisation GPS est désactivée',
       'Location Access Mandatory': 'Accès à la localisation obligatoire',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'L\'application nécessite la localisation GPS pour les commandes et le suivi en direct.\n\nVeuillez activer la localisation dans les paramètres.',
-      'Share Shift Handover on WhatsApp': 'Partager la Fin de Service sur WhatsApp',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Mode Hors Ligne Actif — Livraisons chiffrées et mises en file d\'attente',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Internet Rétabli — Synchronisation des livraisons avec le serveur...',
-      'offline deliveries queued (will auto-sync when online)': 'livraisons hors ligne en attente (sync auto dès connexion)',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'L\'application nécessite la localisation GPS pour les commandes et le suivi en direct.\n\nVeuillez activer la localisation dans les paramètres.',
+      'Share Shift Handover on WhatsApp':
+          'Partager la Fin de Service sur WhatsApp',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Mode Hors Ligne Actif — Livraisons chiffrées et mises en file d\'attente',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Internet Rétabli — Synchronisation des livraisons avec le serveur...',
+      'offline deliveries queued (will auto-sync when online)':
+          'livraisons hors ligne en attente (sync auto dès connexion)',
       'Paste': 'Coller',
       'Delivered Cash': 'Espèces Encaissées',
       'Unsettled Cash': 'Espèces Non Réglées',
@@ -1548,19 +2022,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Passation de Livraison Terminée',
       'Camera Permission Required': 'Autorisation Appareil Photo Requise',
       'Location Permission Required': 'Autorisation de Localisation Requise',
-      'Please allow location access to continue delivering': 'Veuillez autoriser la localisation pour continuer les livraisons',
-      'Please allow camera access to take proof of delivery photos': 'Veuillez autoriser l\'appareil photo pour la preuve de livraison',
+      'Please allow location access to continue delivering':
+          'Veuillez autoriser la localisation pour continuer les livraisons',
+      'Please allow camera access to take proof of delivery photos':
+          'Veuillez autoriser l\'appareil photo pour la preuve de livraison',
       'Signature Required': 'Signature Obligatoire',
-      'Receiver signature is mandatory for POD verification': 'La signature du destinataire est requise pour la preuve de livraison',
+      'Receiver signature is mandatory for POD verification':
+          'La signature du destinataire est requise pour la preuve de livraison',
       'Delivery OTP Verified': 'Code OTP de Livraison Validé',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'Code OTP incorrect. Demandez le code à 4 chiffres au client.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'Code OTP incorrect. Demandez le code à 4 chiffres au client.',
       'Offline Delivery Queued': 'Livraison Hors Ligne Enregistrée',
-      'Delivery recorded locally and will sync when internet is available.': 'Livraison enregistrée localement, sera synchronisée en ligne.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Livraison enregistrée localement, sera synchronisée en ligne.',
       'All Pick Tasks Completed': 'Toutes les Tâches de Picking Terminées',
-      'No active warehouse pick tasks found': 'Aucune tâche de picking d\'entrepôt active',
-      'Network Error. Please check your internet connection.': 'Erreur Réseau. Veuillez vérifier votre connexion.',
-      'Session Expired. Please sign in again.': 'Session Expirée. Veuillez vous reconnecter.',
+      'No active warehouse pick tasks found':
+          'Aucune tâche de picking d\'entrepôt active',
+      'Network Error. Please check your internet connection.':
+          'Erreur Réseau. Veuillez vérifier votre connexion.',
+      'Session Expired. Please sign in again.':
+          'Session Expirée. Veuillez vous reconnecter.',
       'Delivery Completed Successfully': 'Livraison Effectuée avec Succès',
+      'Call': 'Appeler',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Itinéraire',
+      'Load more parcels': 'Charger plus de colis',
+      'Loading more parcels...': 'Chargement de plus de colis...',
+      'Submitting...': 'Envoi en cours...',
+      'Share live location during delivery':
+          'Partager la position en direct pendant la livraison',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Uniquement quand un colis est en livraison. Désactivez à tout moment.',
     },
     'hi': {
       'Rider Portal': 'राइडर पोर्टल',
@@ -1575,7 +2067,8 @@ class AppTranslations {
       'Delivered': 'पहुंचा दिया',
       'COD Parcels Log': 'सीओडी पार्सल लॉग',
       'Parcel Search & QR Scanner': 'पार्सल खोज और क्यूआर स्कैनर',
-      'Type tracking code or tap QR icon to scan': 'ट्रैकिंग कोड टाइप करें या स्कैन करने के लिए क्यूआर आइकन पर टैप करें',
+      'Type tracking code or tap QR icon to scan':
+          'ट्रैकिंग कोड टाइप करें या स्कैन करने के लिए क्यूआर आइकन पर टैप करें',
       'Open Camera Scanner': 'कैमरा स्कैनर खोलें',
       'Account & Security': 'खाता और सुरक्षा',
       'App Settings & Preferences': 'ऐप सेटिंग्स और प्राथमिकताएं',
@@ -1585,6 +2078,9 @@ class AppTranslations {
       'Delivered (POD Verified)': 'वितरित (पीओडी सत्यापित)',
       'Mark Delivered & POD': 'वितरित और पीओडी चिह्नित करें',
       'Receiver Name *': 'प्राप्तकर्ता का नाम *',
+      'Cash Collected *': 'प्राप्त नकद *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'अपेक्षित नकद पहले से भरा हुआ है। इसे केवल तभी बदलें जब प्राप्तकर्ता ने अलग राशि का भुगतान किया हो।',
       'Photo Proof (Camera or Gallery)': 'फोटो प्रमाण (कैमरा या गैलरी)',
       'Camera': 'कैमरा',
       'Gallery': 'गैलरी',
@@ -1595,7 +2091,8 @@ class AppTranslations {
       'Cancel': 'रद्द करें',
       'Update Password': 'पासवर्ड अपडेट करें',
       'Select App Language': 'ऐप भाषा चुनें',
-      'Choose your preferred language for the Rider Portal': 'राइडर पोर्टल के लिए अपनी पसंदीदा भाषा चुनें',
+      'Choose your preferred language for the Rider Portal':
+          'राइडर पोर्टल के लिए अपनी पसंदीदा भाषा चुनें',
       'Search Parcels...': 'पार्सल खोजें...',
       'Pending': 'लंबित',
       'In Transit': 'रास्ते में',
@@ -1603,7 +2100,8 @@ class AppTranslations {
       'Out for Delivery': 'वितरण के लिए बाहर',
       'Returned': 'लौटा दिया',
       'Cheetah Driver Portal': 'चीता ड्राइवर पोर्टल',
-      'Official Rider & Delivery Agent App': 'आधिकारिक राइडर और डिलीवरी एजेंट ऐप',
+      'Official Rider & Delivery Agent App':
+          'आधिकारिक राइडर और डिलीवरी एजेंट ऐप',
       'Email Address': 'ईमेल पता',
       'Password': 'पासवर्ड',
       'e.g. rider@your-domain.example': 'उदा. rider@your-domain.example',
@@ -1611,13 +2109,16 @@ class AppTranslations {
       'Sign In': 'साइन इन करें',
       'Authenticating...': 'प्रमाणीकरण...',
       'Reset Your Password': 'अपना पासवर्ड रीसेट करें',
-      'Enter your email address to receive an official password reset link.': 'आधिकारिक पासवर्ड रीसेट लिंक प्राप्त करने के लिए अपना ईमेल दर्ज करें।',
+      'Enter your email address to receive an official password reset link.':
+          'आधिकारिक पासवर्ड रीसेट लिंक प्राप्त करने के लिए अपना ईमेल दर्ज करें।',
       'Send Reset Link': 'रीसेट लिंक भेजें',
       'TURN ON GPS': 'जीपीएस चालू करें',
       'GPS Location Services Disabled': 'जीपीएस स्थान सेवाएं अक्षम हैं',
       'Grant Location Permission': 'स्थान अनुमति दें',
-      'Please enable GPS location services on your device to continue using the app.': 'ऐप का उपयोग जारी रखने के लिए कृपया अपने डिवाइस पर जीपीएस स्थान सेवाएं सक्षम करें।',
-      'Location permission is required for real-time delivery tracking.': 'वास्तविक समय वितरण ट्रैकिंग के लिए स्थान अनुमति आवश्यक है।',
+      'Please enable GPS location services on your device to continue using the app.':
+          'ऐप का उपयोग जारी रखने के लिए कृपया अपने डिवाइस पर जीपीएस स्थान सेवाएं सक्षम करें।',
+      'Location permission is required for real-time delivery tracking.':
+          'वास्तविक समय वितरण ट्रैकिंग के लिए स्थान अनुमति आवश्यक है।',
       'Current Password': 'वर्तमान पासवर्ड',
       'New Password': 'नया पासवर्ड',
       'Confirm New Password': 'नये पासवर्ड की पुष्टि करें',
@@ -1662,17 +2163,22 @@ class AppTranslations {
       'Total Paid': 'कुल भुगतान किया गया',
       'Recent Payouts': 'हालिया भुगतान',
       'No payouts yet': 'अभी तक कोई भुगतान नहीं हुआ है',
-      'Search by Tracking #, Name, Address...': 'ट्रैकिंग नंबर, नाम या पते से खोजें...',
-      'Search by tracking # or receiver...': 'ट्रैकिंग नंबर या प्राप्तकर्ता से खोजें...',
+      'Search by Tracking #, Name, Address...':
+          'ट्रैकिंग नंबर, नाम या पते से खोजें...',
+      'Search by tracking # or receiver...':
+          'ट्रैकिंग नंबर या प्राप्तकर्ता से खोजें...',
       'All Parcels': 'सभी पार्सल',
       'Delivered Today': 'आज वितरित किया गया',
       'No matching parcels found.': 'कोई मेल खाता पार्सल नहीं मिला।',
       'No Deliveries Found': 'कोई डिलीवरी नहीं मिली',
-      'Pull down to refresh or change filters': 'रीफ्रेश करने के लिए नीचे खींचें या फ़िल्टर बदलें',
+      'Pull down to refresh or change filters':
+          'रीफ्रेश करने के लिए नीचे खींचें या फ़िल्टर बदलें',
       'Pending COD Collection': 'लंबित सीओडी संग्रह',
-      'To be collected upon parcel delivery': 'पार्सल डिलीवरी पर एकत्र किया जाना है',
+      'To be collected upon parcel delivery':
+          'पार्सल डिलीवरी पर एकत्र किया जाना है',
       'Daily Performance': 'दैनिक प्रदर्शन',
-      'Delivered COD Cash Awaiting Branch Settlement': 'वितरित सीओडी नकद शाखा निपटान की प्रतीक्षा में',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'वितरित सीओडी नकद शाखा निपटान की प्रतीक्षा में',
       'Awaiting settlement': 'निपटान की प्रतीक्षा में',
       'No COD deliveries assigned.': 'कोई सीओडी डिलीवरी निर्दिष्ट नहीं है।',
       'Rider Account Active': 'राइडर खाता सक्रिय है',
@@ -1681,38 +2187,53 @@ class AppTranslations {
       'App Version': 'ऐप संस्करण',
       'Scan Parcel AWB': 'पार्सल एडब्ल्यूबी स्कैन करें',
       'Choose Profile Picture': 'प्रोफ़ाइल चित्र चुनें',
-      'Upload a custom photo or pick an official website avatar': 'कस्टम फ़ोटो अपलोड करें या आधिकारिक अवतार चुनें',
+      'Upload a custom photo or pick an official website avatar':
+          'कस्टम फ़ोटो अपलोड करें या आधिकारिक अवतार चुनें',
       'Website Preset Avatars': 'वेबसाइट प्रीसेट अवतार',
       'System Theme (Auto)': 'सिस्टम थीम (स्वचालित)',
-      'Matches device system light / dark settings': 'डिवाइस के लाइट / डार्क सेटिंग्स से मेल खाता है',
-      'Sleek dark theme optimized for night duty': 'रात की ड्यूटी के लिए उपयुक्त डार्क थीम',
-      'Clean high-contrast theme for daylight visibility': 'दिन के उजाले के लिए उच्च कंट्रास्ट लाइट थीम',
+      'Matches device system light / dark settings':
+          'डिवाइस के लाइट / डार्क सेटिंग्स से मेल खाता है',
+      'Sleek dark theme optimized for night duty':
+          'रात की ड्यूटी के लिए उपयुक्त डार्क थीम',
+      'Clean high-contrast theme for daylight visibility':
+          'दिन के उजाले के लिए उच्च कंट्रास्ट लाइट थीम',
       'Change Password': 'पासवर्ड बदलें',
-      'Update your rider account security password': 'अपने खाते का सुरक्षा पासवर्ड अपडेट करें',
-      'Are you sure you want to sign out of the Driver App?': 'क्या आप वाकई ऐप से साइन आउट करना चाहते हैं?',
+      'Update your rider account security password':
+          'अपने खाते का सुरक्षा पासवर्ड अपडेट करें',
+      'Are you sure you want to sign out of the Driver App?':
+          'क्या आप वाकई ऐप से साइन आउट करना चाहते हैं?',
       'Scan Parcel QR / Barcode': 'पार्सल QR / बारकोड स्कैन करें',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'पार्सल कोड स्कैन या टाइप करने से आपकी डिलीवरी सूची अपने आप फ़िल्टर हो जाएगी।',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'पार्सल कोड स्कैन या टाइप करने से आपकी डिलीवरी सूची अपने आप फ़िल्टर हो जाएगी।',
       'Scan Parcel QR Code': 'पार्सल क्यूआर कोड स्कैन करें',
       'Tap to Scan QR Code': 'क्यूआर कोड स्कैन करने के लिए टैप करें',
-      'Read driver terms & service policies': 'ड्राइवर नियम और सेवा नीतियां पढ़ें',
+      'Read driver terms & service policies':
+          'ड्राइवर नियम और सेवा नीतियां पढ़ें',
       'Data usage & privacy standards': 'डेटा उपयोग और गोपनीयता मानक',
       'Account & data deletion options': 'खाता और डेटा हटाने के विकल्प',
       'To': 'प्राप्तकर्ता',
       'COD Pending Cash': 'सीओडी बकाया नकद',
-      'Choose your preferred visual appearance mode': 'अपना पसंदीदा विज़ुअल अपीयरेंस मोड चुनें',
+      'Choose your preferred visual appearance mode':
+          'अपना पसंदीदा विज़ुअल अपीयरेंस मोड चुनें',
       'Delivery OTP *': 'डिलीवरी ओटीपी *',
       'OTP:': 'ओटीपी:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'कैमरा क्यूआर कोड पर रखें। स्कैन किया गया कोड अपने आप खोज लेगा।',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'कैमरा क्यूआर कोड पर रखें। स्कैन किया गया कोड अपने आप खोज लेगा।',
       'Proof of Delivery (POD)': 'डिलीवरी का प्रमाण (POD)',
       'Scan QR': 'QR स्कैन करें',
       'Theme Preference': 'थीम प्राथमिकता',
       'GPS Location is Turned OFF': 'GPS लोकेशन बंद है',
       'Location Access Mandatory': 'स्थान पहुंच अनिवार्य है',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'डिलीवरी ऑर्डर और लाइव ट्रैकिंग के लिए GPS लोकेशन अनिवार्य है।\n\nकृपया आगे बढ़ने के लिए सेटिंग्स में लोकेशन ऑन करें।',
-      'Share Shift Handover on WhatsApp': 'व्हाट्सएप पर शिफ्ट हैंडओवर साझा करें',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'ऑफ़लाइन मोड सक्रिय — डिलीवरी एन्क्रिप्ट होकर स्थानीय रूप से सुरक्षित होंगी',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'इंटरनेट बहाल — सर्वर के साथ डिलीवरी सिंक हो रही हैं...',
-      'offline deliveries queued (will auto-sync when online)': 'ऑफ़लाइन डिलीवरी कतार में हैं (ऑनलाइन होने पर सिंक होंगी)',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'डिलीवरी ऑर्डर और लाइव ट्रैकिंग के लिए GPS लोकेशन अनिवार्य है।\n\nकृपया आगे बढ़ने के लिए सेटिंग्स में लोकेशन ऑन करें।',
+      'Share Shift Handover on WhatsApp':
+          'व्हाट्सएप पर शिफ्ट हैंडओवर साझा करें',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'ऑफ़लाइन मोड सक्रिय — डिलीवरी एन्क्रिप्ट होकर स्थानीय रूप से सुरक्षित होंगी',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'इंटरनेट बहाल — सर्वर के साथ डिलीवरी सिंक हो रही हैं...',
+      'offline deliveries queued (will auto-sync when online)':
+          'ऑफ़लाइन डिलीवरी कतार में हैं (ऑनलाइन होने पर सिंक होंगी)',
       'Paste': 'पेस्ट करें',
       'Delivered Cash': 'वितरित नकद',
       'Unsettled Cash': 'अनसुलझा नकद',
@@ -1721,19 +2242,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'डिलीवरी हैंडओवर पूरा हुआ',
       'Camera Permission Required': 'कैमरा अनुमति आवश्यक है',
       'Location Permission Required': 'लोकेशन अनुमति आवश्यक है',
-      'Please allow location access to continue delivering': 'डिलीवरी जारी रखने के लिए लोकेशन अनुमति दें',
-      'Please allow camera access to take proof of delivery photos': 'डिलीवरी प्रमाण फोटो के लिए कैमरा अनुमति दें',
+      'Please allow location access to continue delivering':
+          'डिलीवरी जारी रखने के लिए लोकेशन अनुमति दें',
+      'Please allow camera access to take proof of delivery photos':
+          'डिलीवरी प्रमाण फोटो के लिए कैमरा अनुमति दें',
       'Signature Required': 'हस्ताक्षर आवश्यक है',
-      'Receiver signature is mandatory for POD verification': 'डिलीवरी सत्यापन के लिए प्राप्तकर्ता का हस्ताक्षर अनिवार्य है',
+      'Receiver signature is mandatory for POD verification':
+          'डिलीवरी सत्यापन के लिए प्राप्तकर्ता का हस्ताक्षर अनिवार्य है',
       'Delivery OTP Verified': 'डिलीवरी ओटीपी सत्यापित',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'गलत ओटीपी। कृपया ग्राहक से 4 अंकों का सही कोड मांगें।',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'गलत ओटीपी। कृपया ग्राहक से 4 अंकों का सही कोड मांगें।',
       'Offline Delivery Queued': 'ऑफ़लाइन डिलीवरी कतारबद्ध',
-      'Delivery recorded locally and will sync when internet is available.': 'डिलीवरी डिवाइस में सहेजी गई है, इंटरनेट मिलने पर सिंक होगी।',
+      'Delivery recorded locally and will sync when internet is available.':
+          'डिलीवरी डिवाइस में सहेजी गई है, इंटरनेट मिलने पर सिंक होगी।',
       'All Pick Tasks Completed': 'सभी पिकिंग कार्य पूर्ण हुए',
-      'No active warehouse pick tasks found': 'कोई सक्रिय गोदाम पिकिंग कार्य नहीं मिला',
-      'Network Error. Please check your internet connection.': 'नेटवर्क त्रुटि। कृपया इंटरनेट कनेक्शन जांचें।',
-      'Session Expired. Please sign in again.': 'सत्र समाप्त। कृपया पुनः साइन इन करें।',
+      'No active warehouse pick tasks found':
+          'कोई सक्रिय गोदाम पिकिंग कार्य नहीं मिला',
+      'Network Error. Please check your internet connection.':
+          'नेटवर्क त्रुटि। कृपया इंटरनेट कनेक्शन जांचें।',
+      'Session Expired. Please sign in again.':
+          'सत्र समाप्त। कृपया पुनः साइन इन करें।',
       'Delivery Completed Successfully': 'डिलीवरी सफलतापूर्वक पूर्ण हुई',
+      'Call': 'कॉल करें',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'रास्ता देखें',
+      'Load more parcels': 'और पार्सल लोड करें',
+      'Loading more parcels...': 'और पार्सल लोड हो रहे हैं...',
+      'Submitting...': 'जमा हो रहा है...',
+      'Share live location during delivery':
+          'डिलीवरी के दौरान लाइव लोकेशन साझा करें',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'केवल जब पार्सल डिलीवरी के लिए निकला हो। कभी भी बंद करें।',
     },
     'id': {
       'Rider Portal': 'Portal Kurir',
@@ -1748,7 +2287,8 @@ class AppTranslations {
       'Delivered': 'Terkirim',
       'COD Parcels Log': 'Catatan Paket COD',
       'Parcel Search & QR Scanner': 'Pencarian Paket & Pemindai QR',
-      'Type tracking code or tap QR icon to scan': 'Ketik kode pelacakan atau ketuk ikon QR untuk memindai',
+      'Type tracking code or tap QR icon to scan':
+          'Ketik kode pelacakan atau ketuk ikon QR untuk memindai',
       'Open Camera Scanner': 'Buka Pemindai Kamera',
       'Account & Security': 'Akun & Keamanan',
       'App Settings & Preferences': 'Pengaturan & Preferensi Aplikasi',
@@ -1758,6 +2298,9 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Terkirim (POD Terverifikasi)',
       'Mark Delivered & POD': 'Tandai Terkirim & POD',
       'Receiver Name *': 'Nama Penerima *',
+      'Cash Collected *': 'Uang Tunai Terkumpul *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'Uang tunai yang diharapkan sudah terisi. Ubah hanya jika penerima membayar jumlah yang berbeda.',
       'Photo Proof (Camera or Gallery)': 'Bukti Foto (Kamera atau Galeri)',
       'Camera': 'Kamera',
       'Gallery': 'Galeri',
@@ -1768,7 +2311,8 @@ class AppTranslations {
       'Cancel': 'Batal',
       'Update Password': 'Perbarui Kata Sandi',
       'Select App Language': 'Pilih Bahasa Aplikasi',
-      'Choose your preferred language for the Rider Portal': 'Pilih bahasa pilihan Anda untuk Portal Kurir',
+      'Choose your preferred language for the Rider Portal':
+          'Pilih bahasa pilihan Anda untuk Portal Kurir',
       'Search Parcels...': 'Cari Paket...',
       'Pending': 'Tertunda',
       'In Transit': 'Dalam Perjalanan',
@@ -1776,7 +2320,8 @@ class AppTranslations {
       'Out for Delivery': 'Sedang Dikirim',
       'Returned': 'Dikembalikan',
       'Cheetah Driver Portal': 'Portal Pengemudi Cheetah',
-      'Official Rider & Delivery Agent App': 'Aplikasi Resmi Kurir & Agen Pengiriman',
+      'Official Rider & Delivery Agent App':
+          'Aplikasi Resmi Kurir & Agen Pengiriman',
       'Email Address': 'Alamat Email',
       'Password': 'Kata Sandi',
       'e.g. rider@your-domain.example': 'misal rider@your-domain.example',
@@ -1784,13 +2329,16 @@ class AppTranslations {
       'Sign In': 'Masuk',
       'Authenticating...': 'Mengautentikasi...',
       'Reset Your Password': 'Atur Ulang Kata Sandi Anda',
-      'Enter your email address to receive an official password reset link.': 'Masukkan alamat email Anda untuk menerima tautan atur ulang kata sandi resmi.',
+      'Enter your email address to receive an official password reset link.':
+          'Masukkan alamat email Anda untuk menerima tautan atur ulang kata sandi resmi.',
       'Send Reset Link': 'Kirim Tautan Atur Ulang',
       'TURN ON GPS': 'NYALAKAN GPS',
       'GPS Location Services Disabled': 'Layanan Lokasi GPS Dinonaktifkan',
       'Grant Location Permission': 'Berikan Izin Lokasi',
-      'Please enable GPS location services on your device to continue using the app.': 'Harap aktifkan layanan lokasi GPS di perangkat Anda untuk melanjutkan penggunaan aplikasi.',
-      'Location permission is required for real-time delivery tracking.': 'Izin lokasi diperlukan untuk pelacakan pengiriman secara langsung.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Harap aktifkan layanan lokasi GPS di perangkat Anda untuk melanjutkan penggunaan aplikasi.',
+      'Location permission is required for real-time delivery tracking.':
+          'Izin lokasi diperlukan untuk pelacakan pengiriman secara langsung.',
       'Current Password': 'Kata Sandi Saat Ini',
       'New Password': 'Kata Sandi Baru',
       'Confirm New Password': 'Konfirmasi Kata Sandi Baru',
@@ -1835,57 +2383,78 @@ class AppTranslations {
       'Total Paid': 'Total Dibayar',
       'Recent Payouts': 'Pembayaran Terbaru',
       'No payouts yet': 'Belum ada pembayaran',
-      'Search by Tracking #, Name, Address...': 'Cari berdasarkan no resi, nama, alamat...',
-      'Search by tracking # or receiver...': 'Cari berdasarkan no resi atau penerima...',
+      'Search by Tracking #, Name, Address...':
+          'Cari berdasarkan no resi, nama, alamat...',
+      'Search by tracking # or receiver...':
+          'Cari berdasarkan no resi atau penerima...',
       'All Parcels': 'Semua Paket',
       'Delivered Today': 'Terkirim Hari Ini',
       'No matching parcels found.': 'Tidak ada paket yang cocok ditemukan.',
       'No Deliveries Found': 'Tidak Ada Pengiriman Ditemukan',
-      'Pull down to refresh or change filters': 'Tarik ke bawah untuk menyegarkan atau ubah filter',
+      'Pull down to refresh or change filters':
+          'Tarik ke bawah untuk menyegarkan atau ubah filter',
       'Pending COD Collection': 'Penagihan COD Tertunda',
-      'To be collected upon parcel delivery': 'Akan ditagih saat pengiriman paket',
+      'To be collected upon parcel delivery':
+          'Akan ditagih saat pengiriman paket',
       'Daily Performance': 'Kinerja Harian',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Uang COD Terkirim Menunggu Penyelesaian Cabang',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Uang COD Terkirim Menunggu Penyelesaian Cabang',
       'Awaiting settlement': 'Menunggu penyelesaian',
-      'No COD deliveries assigned.': 'Tidak ada pengiriman COD yang ditugaskan.',
+      'No COD deliveries assigned.':
+          'Tidak ada pengiriman COD yang ditugaskan.',
       'Rider Account Active': 'Akun Kurir Aktif',
       'Picker Account Active': 'Akun Pengambil Aktif',
       'Update your login password': 'Perbarui kata sandi masuk Anda',
       'App Version': 'Versi Aplikasi',
       'Scan Parcel AWB': 'Pindai Resi Paket',
       'Choose Profile Picture': 'Pilih Foto Profil',
-      'Upload a custom photo or pick an official website avatar': 'Unggah foto khusus atau pilih avatar resmi',
+      'Upload a custom photo or pick an official website avatar':
+          'Unggah foto khusus atau pilih avatar resmi',
       'Website Preset Avatars': 'Avatar Standar Situs Web',
       'System Theme (Auto)': 'Tema Sistem (Otomatis)',
-      'Matches device system light / dark settings': 'Sesuai dengan pengaturan terang/gelap perangkat',
-      'Sleek dark theme optimized for night duty': 'Tema gelap elegan dioptimalkan untuk tugas malam',
-      'Clean high-contrast theme for daylight visibility': 'Tema terang kontras tinggi untuk siang hari',
+      'Matches device system light / dark settings':
+          'Sesuai dengan pengaturan terang/gelap perangkat',
+      'Sleek dark theme optimized for night duty':
+          'Tema gelap elegan dioptimalkan untuk tugas malam',
+      'Clean high-contrast theme for daylight visibility':
+          'Tema terang kontras tinggi untuk siang hari',
       'Change Password': 'Ubah Kata Sandi',
-      'Update your rider account security password': 'Perbarui kata sandi keamanan akun Anda',
-      'Are you sure you want to sign out of the Driver App?': 'Apakah Anda yakin ingin keluar dari aplikasi?',
+      'Update your rider account security password':
+          'Perbarui kata sandi keamanan akun Anda',
+      'Are you sure you want to sign out of the Driver App?':
+          'Apakah Anda yakin ingin keluar dari aplikasi?',
       'Scan Parcel QR / Barcode': 'Pindai QR / Kode Batang Paket',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Memindai atau mengetik kode akan memfilter daftar pengiriman Anda secara otomatis.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Memindai atau mengetik kode akan memfilter daftar pengiriman Anda secara otomatis.',
       'Scan Parcel QR Code': 'Pindai Kode QR Paket',
       'Tap to Scan QR Code': 'Ketuk untuk Memindai Kode QR',
-      'Read driver terms & service policies': 'Baca ketentuan pengemudi & kebijakan layanan',
+      'Read driver terms & service policies':
+          'Baca ketentuan pengemudi & kebijakan layanan',
       'Data usage & privacy standards': 'Standar penggunaan data & privasi',
       'Account & data deletion options': 'Opsi penghapusan akun & data',
       'To': 'Kepada',
       'COD Pending Cash': 'Uang COD Tertunda',
-      'Choose your preferred visual appearance mode': 'Pilih mode tampilan visual yang Anda sukai',
+      'Choose your preferred visual appearance mode':
+          'Pilih mode tampilan visual yang Anda sukai',
       'Delivery OTP *': 'OTP Pengiriman *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Arahkan kamera ke kode QR untuk mencari otomatis.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Arahkan kamera ke kode QR untuk mencari otomatis.',
       'Proof of Delivery (POD)': 'Bukti Pengiriman (POD)',
       'Scan QR': 'Pindai QR',
       'Theme Preference': 'Preferensi Tema',
       'GPS Location is Turned OFF': 'Lokasi GPS Dimatikan',
       'Location Access Mandatory': 'Akses Lokasi Wajib',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'Aplikasi memerlukan lokasi GPS aktif untuk pesanan dan pelacakan langsung.\n\nSilakan aktifkan Lokasi di pengaturan untuk melanjutkan.',
-      'Share Shift Handover on WhatsApp': 'Bagikan Serah Terima Shift di WhatsApp',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Mode Offline Aktif — Pengiriman dienkripsi & antre secara lokal',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Internet Pulih — Menyinkronkan pengiriman dengan server...',
-      'offline deliveries queued (will auto-sync when online)': 'pengiriman offline dalam antrean (otomatis sinkron saat online)',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'Aplikasi memerlukan lokasi GPS aktif untuk pesanan dan pelacakan langsung.\n\nSilakan aktifkan Lokasi di pengaturan untuk melanjutkan.',
+      'Share Shift Handover on WhatsApp':
+          'Bagikan Serah Terima Shift di WhatsApp',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Mode Offline Aktif — Pengiriman dienkripsi & antre secara lokal',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Internet Pulih — Menyinkronkan pengiriman dengan server...',
+      'offline deliveries queued (will auto-sync when online)':
+          'pengiriman offline dalam antrean (otomatis sinkron saat online)',
       'Paste': 'Tempel',
       'Delivered Cash': 'Uang Tunai Terkumpul',
       'Unsettled Cash': 'Uang Tunai Belum Disetor',
@@ -1894,19 +2463,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Serah Terima Pengiriman Selesai',
       'Camera Permission Required': 'Izin Kamera Diperlukan',
       'Location Permission Required': 'Izin Lokasi Diperlukan',
-      'Please allow location access to continue delivering': 'Izinkan akses lokasi untuk melanjutkan pengantaran',
-      'Please allow camera access to take proof of delivery photos': 'Izinkan akses kamera untuk foto bukti pengiriman',
+      'Please allow location access to continue delivering':
+          'Izinkan akses lokasi untuk melanjutkan pengantaran',
+      'Please allow camera access to take proof of delivery photos':
+          'Izinkan akses kamera untuk foto bukti pengiriman',
       'Signature Required': 'Tanda Tangan Diperlukan',
-      'Receiver signature is mandatory for POD verification': 'Tanda tangan penerima wajib untuk verifikasi POD',
+      'Receiver signature is mandatory for POD verification':
+          'Tanda tangan penerima wajib untuk verifikasi POD',
       'Delivery OTP Verified': 'OTP Pengiriman Terverifikasi',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'OTP salah. Minta kode 4 digit yang benar dari pelanggan.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'OTP salah. Minta kode 4 digit yang benar dari pelanggan.',
       'Offline Delivery Queued': 'Pengiriman Offline Masuk Antrean',
-      'Delivery recorded locally and will sync when internet is available.': 'Pengiriman disimpan lokal dan akan sinkron saat online.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Pengiriman disimpan lokal dan akan sinkron saat online.',
       'All Pick Tasks Completed': 'Semua Tugas Picking Selesai',
-      'No active warehouse pick tasks found': 'Tidak ada tugas picking aktif di gudang',
-      'Network Error. Please check your internet connection.': 'Kesalahan Jaringan. Periksa koneksi internet Anda.',
-      'Session Expired. Please sign in again.': 'Sesi Berakhir. Silakan masuk kembali.',
+      'No active warehouse pick tasks found':
+          'Tidak ada tugas picking aktif di gudang',
+      'Network Error. Please check your internet connection.':
+          'Kesalahan Jaringan. Periksa koneksi internet Anda.',
+      'Session Expired. Please sign in again.':
+          'Sesi Berakhir. Silakan masuk kembali.',
       'Delivery Completed Successfully': 'Pengiriman Berhasil Diselesaikan',
+      'Call': 'Telepon',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Navigasi',
+      'Load more parcels': 'Muat paket lainnya',
+      'Loading more parcels...': 'Memuat paket lainnya...',
+      'Submitting...': 'Mengirim...',
+      'Share live location during delivery':
+          'Bagikan lokasi langsung saat pengiriman',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Hanya saat paket sedang diantar. Matikan kapan saja.',
     },
     'ja-jp': {
       'Rider Portal': 'ライダーポータル',
@@ -1921,7 +2508,8 @@ class AppTranslations {
       'Delivered': '配達済み',
       'COD Parcels Log': '代金引換荷物ログ',
       'Parcel Search & QR Scanner': '荷物検索とQRスキャナー',
-      'Type tracking code or tap QR icon to scan': '追跡コードを入力するか、QRアイコンをタップしてスキャンします',
+      'Type tracking code or tap QR icon to scan':
+          '追跡コードを入力するか、QRアイコンをタップしてスキャンします',
       'Open Camera Scanner': 'カメラスキャナーを開く',
       'Account & Security': 'アカウントとセキュリティ',
       'App Settings & Preferences': 'アプリの設定と環境設定',
@@ -1931,6 +2519,9 @@ class AppTranslations {
       'Delivered (POD Verified)': '配達済み (配達証明確認済み)',
       'Mark Delivered & POD': '配達済みマークと配達証明',
       'Receiver Name *': '受取人名 *',
+      'Cash Collected *': '回収した現金 *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          '予想される現金が事前に入力されています。受取人が異なる金額を支払った場合のみ変更してください。',
       'Photo Proof (Camera or Gallery)': '写真の証明 (カメラまたはギャラリー)',
       'Camera': 'カメラ',
       'Gallery': 'ギャラリー',
@@ -1941,7 +2532,8 @@ class AppTranslations {
       'Cancel': 'キャンセル',
       'Update Password': 'パスワードの更新',
       'Select App Language': 'アプリの言語を選択',
-      'Choose your preferred language for the Rider Portal': 'ライダーポータルの希望する言語を選択してください',
+      'Choose your preferred language for the Rider Portal':
+          'ライダーポータルの希望する言語を選択してください',
       'Search Parcels...': '荷物を検索...',
       'Pending': '保留中',
       'In Transit': '輸送中',
@@ -1957,13 +2549,16 @@ class AppTranslations {
       'Sign In': 'サインイン',
       'Authenticating...': '認証中...',
       'Reset Your Password': 'パスワードのリセット',
-      'Enter your email address to receive an official password reset link.': '公式のパスワードリセットリンクを受け取るには、メールアドレスを入力してください。',
+      'Enter your email address to receive an official password reset link.':
+          '公式のパスワードリセットリンクを受け取るには、メールアドレスを入力してください。',
       'Send Reset Link': 'リセットリンクを送信',
       'TURN ON GPS': 'GPSをオンにする',
       'GPS Location Services Disabled': 'GPS位置情報サービスが無効になっています',
       'Grant Location Permission': '位置情報の許可を与える',
-      'Please enable GPS location services on your device to continue using the app.': 'アプリの使用を続けるには、デバイスでGPS位置情報サービスを有効にしてください。',
-      'Location permission is required for real-time delivery tracking.': 'リアルタイムの配達追跡には位置情報の許可が必要です。',
+      'Please enable GPS location services on your device to continue using the app.':
+          'アプリの使用を続けるには、デバイスでGPS位置情報サービスを有効にしてください。',
+      'Location permission is required for real-time delivery tracking.':
+          'リアルタイムの配達追跡には位置情報の許可が必要です。',
       'Current Password': '現在のパスワード',
       'New Password': '新しいパスワード',
       'Confirm New Password': '新しいパスワードの確認',
@@ -2027,17 +2622,21 @@ class AppTranslations {
       'App Version': 'アプリバージョン',
       'Scan Parcel AWB': '荷物運送状のスキャン',
       'Choose Profile Picture': 'プロフィール写真を選択',
-      'Upload a custom photo or pick an official website avatar': '写真をアップロードするかアバターを選択してください',
+      'Upload a custom photo or pick an official website avatar':
+          '写真をアップロードするかアバターを選択してください',
       'Website Preset Avatars': 'ウェブサイトのプリセットアバター',
       'System Theme (Auto)': 'システムテーマ (自動)',
       'Matches device system light / dark settings': 'デバイスのライト/ダーク設定に合わせる',
       'Sleek dark theme optimized for night duty': '夜間勤務に最適化されたダークテーマ',
-      'Clean high-contrast theme for daylight visibility': '日中の視認性に優れたクリーンなライトテーマ',
+      'Clean high-contrast theme for daylight visibility':
+          '日中の視認性に優れたクリーンなライトテーマ',
       'Change Password': 'パスワード変更',
       'Update your rider account security password': 'アカウントのセキュリティパスワードを更新',
-      'Are you sure you want to sign out of the Driver App?': 'アプリからサインアウトしてもよろしいですか？',
+      'Are you sure you want to sign out of the Driver App?':
+          'アプリからサインアウトしてもよろしいですか？',
       'Scan Parcel QR / Barcode': '荷物のQR/バーコードをスキャン',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'コードをスキャンまたは入力すると配達リストが自動的に絞り込まれます。',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'コードをスキャンまたは入力すると配達リストが自動的に絞り込まれます。',
       'Scan Parcel QR Code': '荷物のQRコードをスキャン',
       'Tap to Scan QR Code': 'タップしてQRコードをスキャン',
       'Read driver terms & service policies': '配達員の利用規約とサービスポリシーを読む',
@@ -2048,17 +2647,22 @@ class AppTranslations {
       'Choose your preferred visual appearance mode': '好みの外観モードを選択してください',
       'Delivery OTP *': '配達用ワンタイムパスワード *',
       'OTP:': 'ワンタイムパスワード:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'カメラをQRコードに向けると自動入力され検索されます。',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'カメラをQRコードに向けると自動入力され検索されます。',
       'Proof of Delivery (POD)': '配達証明 (POD)',
       'Scan QR': 'QRスキャン',
       'Theme Preference': 'テーマ設定',
       'GPS Location is Turned OFF': 'GPS位置情報がオフになっています',
       'Location Access Mandatory': '位置情報の許可が必須です',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': '配達注文の割り当てとリアルタイム追跡のためにGPS位置情報が必要です。\n\n続行するには設定で位置情報をオンにしてください。',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          '配達注文の割り当てとリアルタイム追跡のためにGPS位置情報が必要です。\n\n続行するには設定で位置情報をオンにしてください。',
       'Share Shift Handover on WhatsApp': 'WhatsAppで引継ぎサマリーを共有',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'オフラインモード有効 — 配送データは端末内に暗号化して待機',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': '通信復旧 — サーバーと配送データを同期しています...',
-      'offline deliveries queued (will auto-sync when online)': '件のオフライン配送待機中（オンライン復帰時に自動同期）',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'オフラインモード有効 — 配送データは端末内に暗号化して待機',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          '通信復旧 — サーバーと配送データを同期しています...',
+      'offline deliveries queued (will auto-sync when online)':
+          '件のオフライン配送待機中（オンライン復帰時に自動同期）',
       'Paste': '貼り付け',
       'Delivered Cash': '配達済み回収現金',
       'Unsettled Cash': '未精算現金',
@@ -2067,19 +2671,34 @@ class AppTranslations {
       'Delivery Handover Completed': '配達引継ぎ完了',
       'Camera Permission Required': 'カメラのアクセス許可が必要です',
       'Location Permission Required': '位置情報のアクセス許可が必要です',
-      'Please allow location access to continue delivering': '配達を継続するには位置情報へのアクセスを許可してください',
-      'Please allow camera access to take proof of delivery photos': '配達完了写真の撮影にはカメラのアクセス許可が必要です',
+      'Please allow location access to continue delivering':
+          '配達を継続するには位置情報へのアクセスを許可してください',
+      'Please allow camera access to take proof of delivery photos':
+          '配達完了写真の撮影にはカメラのアクセス許可が必要です',
       'Signature Required': '受領サインが必要です',
-      'Receiver signature is mandatory for POD verification': '配達完了の証明には受取人のサインが必須です',
+      'Receiver signature is mandatory for POD verification':
+          '配達完了の証明には受取人のサインが必須です',
       'Delivery OTP Verified': '配達認証コード (OTP) 確認完了',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': '認証コードが一致しません。お客様に4桁の番号をご確認ください。',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          '認証コードが一致しません。お客様に4桁の番号をご確認ください。',
       'Offline Delivery Queued': 'オフライン配達データ待機中',
-      'Delivery recorded locally and will sync when internet is available.': '端末に記録されました。通信復帰時に自動送信されます。',
+      'Delivery recorded locally and will sync when internet is available.':
+          '端末に記録されました。通信復帰時に自動送信されます。',
       'All Pick Tasks Completed': 'すべてのピッキング作業が完了しました',
       'No active warehouse pick tasks found': '作業中の倉庫ピッキングタスクはありません',
-      'Network Error. Please check your internet connection.': '通信エラー。インターネット接続をご確認ください。',
+      'Network Error. Please check your internet connection.':
+          '通信エラー。インターネット接続をご確認ください。',
       'Session Expired. Please sign in again.': 'セッションの有効期限が切れました。再ログインしてください。',
       'Delivery Completed Successfully': '配達が正常に完了しました',
+      'Call': '電話',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'ナビ',
+      'Load more parcels': '荷物をもっと読み込む',
+      'Loading more parcels...': '荷物を読み込み中...',
+      'Submitting...': '送信中...',
+      'Share live location during delivery': '配達中にライブ位置を共有',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          '配達中の荷物があるときのみ。いつでもオフにできます。',
     },
     'ko-kr': {
       'Rider Portal': '라이더 포털',
@@ -2094,7 +2713,8 @@ class AppTranslations {
       'Delivered': '배달됨',
       'COD Parcels Log': '대금 교환 소포 기록',
       'Parcel Search & QR Scanner': '소포 검색 및 QR 스캐너',
-      'Type tracking code or tap QR icon to scan': '추적 코드를 입력하거나 QR 아이콘을 탭하여 스캔하세요',
+      'Type tracking code or tap QR icon to scan':
+          '추적 코드를 입력하거나 QR 아이콘을 탭하여 스캔하세요',
       'Open Camera Scanner': '카메라 스캐너 열기',
       'Account & Security': '계정 및 보안',
       'App Settings & Preferences': '앱 설정 및 기본 설정',
@@ -2104,6 +2724,9 @@ class AppTranslations {
       'Delivered (POD Verified)': '배달됨 (배달 증명 확인됨)',
       'Mark Delivered & POD': '배달됨으로 표시 및 배달 증명',
       'Receiver Name *': '수취인 이름 *',
+      'Cash Collected *': '수금한 현금 *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          '예상 현금이 미리 입력되어 있습니다. 수령인이 다른 금액을 지불한 경우에만 변경하세요.',
       'Photo Proof (Camera or Gallery)': '사진 증명 (카메라 또는 갤러리)',
       'Camera': '카메라',
       'Gallery': '갤러리',
@@ -2114,7 +2737,8 @@ class AppTranslations {
       'Cancel': '취소',
       'Update Password': '비밀번호 업데이트',
       'Select App Language': '앱 언어 선택',
-      'Choose your preferred language for the Rider Portal': '라이더 포털의 선호하는 언어를 선택하세요',
+      'Choose your preferred language for the Rider Portal':
+          '라이더 포털의 선호하는 언어를 선택하세요',
       'Search Parcels...': '소포 검색...',
       'Pending': '대기 중',
       'In Transit': '운송 중',
@@ -2130,13 +2754,16 @@ class AppTranslations {
       'Sign In': '로그인',
       'Authenticating...': '인증 중...',
       'Reset Your Password': '비밀번호 재설정',
-      'Enter your email address to receive an official password reset link.': '공식 비밀번호 재설정 링크를 받으려면 이메일 주소를 입력하세요.',
+      'Enter your email address to receive an official password reset link.':
+          '공식 비밀번호 재설정 링크를 받으려면 이메일 주소를 입력하세요.',
       'Send Reset Link': '재설정 링크 보내기',
       'TURN ON GPS': 'GPS 켜기',
       'GPS Location Services Disabled': 'GPS 위치 서비스 비활성화됨',
       'Grant Location Permission': '위치 권한 부여',
-      'Please enable GPS location services on your device to continue using the app.': '앱을 계속 사용하려면 기기에서 GPS 위치 서비스를 활성화하세요.',
-      'Location permission is required for real-time delivery tracking.': '실시간 배달 추적을 위해 위치 권한이 필요합니다.',
+      'Please enable GPS location services on your device to continue using the app.':
+          '앱을 계속 사용하려면 기기에서 GPS 위치 서비스를 활성화하세요.',
+      'Location permission is required for real-time delivery tracking.':
+          '실시간 배달 추적을 위해 위치 권한이 필요합니다.',
       'Current Password': '현재 비밀번호',
       'New Password': '새 비밀번호',
       'Confirm New Password': '새 비밀번호 확인',
@@ -2191,7 +2818,8 @@ class AppTranslations {
       'Pending COD Collection': '미수금 COD 수금',
       'To be collected upon parcel delivery': '소포 배송 시 수금 예정',
       'Daily Performance': '일일 실적',
-      'Delivered COD Cash Awaiting Branch Settlement': '지점 정산 대기 중인 배송 완료 COD 현금',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          '지점 정산 대기 중인 배송 완료 COD 현금',
       'Awaiting settlement': '정산 대기 중',
       'No COD deliveries assigned.': '할당된 COD 배송이 없습니다.',
       'Rider Account Active': '라이더 계정 활성화됨',
@@ -2200,17 +2828,20 @@ class AppTranslations {
       'App Version': '앱 버전',
       'Scan Parcel AWB': '소포 운송장 스캔',
       'Choose Profile Picture': '프로필 사진 선택',
-      'Upload a custom photo or pick an official website avatar': '맞춤 사진을 업로드하거나 공식 아바타를 선택하세요',
+      'Upload a custom photo or pick an official website avatar':
+          '맞춤 사진을 업로드하거나 공식 아바타를 선택하세요',
       'Website Preset Avatars': '웹사이트 기본 아바타',
       'System Theme (Auto)': '시스템 테마 (자동)',
       'Matches device system light / dark settings': '기기의 라이트/다크 모드 설정을 따릅니다',
       'Sleek dark theme optimized for night duty': '야간 근무에 최적화된 세련된 다크 테마',
-      'Clean high-contrast theme for daylight visibility': '낮 시간 가독성을 위한 깔끔한 고대비 테마',
+      'Clean high-contrast theme for daylight visibility':
+          '낮 시간 가독성을 위한 깔끔한 고대비 테마',
       'Change Password': '비밀번호 변경',
       'Update your rider account security password': '계정 보안 비밀번호를 업데이트하세요',
       'Are you sure you want to sign out of the Driver App?': '앱에서 로그아웃하시겠습니까?',
       'Scan Parcel QR / Barcode': '소포 QR / 바코드 스캔',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': '코드를 스캔하거나 입력하면 배송 목록이 자동으로 필터링됩니다.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          '코드를 스캔하거나 입력하면 배송 목록이 자동으로 필터링됩니다.',
       'Scan Parcel QR Code': '소포 QR 코드 스캔',
       'Tap to Scan QR Code': 'QR 코드를 스캔하려면 탭하세요',
       'Read driver terms & service policies': '드라이버 이용 약관 및 서비스 정책 읽기',
@@ -2221,17 +2852,22 @@ class AppTranslations {
       'Choose your preferred visual appearance mode': '선호하는 화면 모드를 선택하세요',
       'Delivery OTP *': '배송 OTP *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': '카메라로 QR 코드를 비추면 자동으로 검색됩니다.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          '카메라로 QR 코드를 비추면 자동으로 검색됩니다.',
       'Proof of Delivery (POD)': '배송 증명 (POD)',
       'Scan QR': 'QR 스캔',
       'Theme Preference': '테마 설정',
       'GPS Location is Turned OFF': 'GPS 위치가 꺼져 있습니다',
       'Location Access Mandatory': '위치 액세스 필수',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': '배송 주문 할당 및 실시간 추적을 위해 GPS 위치가 필요합니다.\n\n계속하려면 설정에서 위치를 켜주세요.',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          '배송 주문 할당 및 실시간 추적을 위해 GPS 위치가 필요합니다.\n\n계속하려면 설정에서 위치를 켜주세요.',
       'Share Shift Handover on WhatsApp': '카카오톡/WhatsApp으로 인수인계 공유',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': '오프라인 모드 활성화 — 배송 데이터가 암호화되어 로컬에 대기',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': '인터넷 연결됨 — 서버와 배송 데이터 동기화 중...',
-      'offline deliveries queued (will auto-sync when online)': '건의 오프라인 배송 대기 중 (온라인 시 자동 동기화)',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          '오프라인 모드 활성화 — 배송 데이터가 암호화되어 로컬에 대기',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          '인터넷 연결됨 — 서버와 배송 데이터 동기화 중...',
+      'offline deliveries queued (will auto-sync when online)':
+          '건의 오프라인 배송 대기 중 (온라인 시 자동 동기화)',
       'Paste': '붙여넣기',
       'Delivered Cash': '수납 완료 착불금',
       'Unsettled Cash': '미정산 착불금',
@@ -2240,19 +2876,34 @@ class AppTranslations {
       'Delivery Handover Completed': '배송 인수인계 완료',
       'Camera Permission Required': '카메라 권한 필요',
       'Location Permission Required': '위치 권한 필요',
-      'Please allow location access to continue delivering': '배송을 계속하려면 위치 정보 접근을 허용하세요',
-      'Please allow camera access to take proof of delivery photos': '배송 완료 사진 촬영을 위해 카메라 권한을 허용하세요',
+      'Please allow location access to continue delivering':
+          '배송을 계속하려면 위치 정보 접근을 허용하세요',
+      'Please allow camera access to take proof of delivery photos':
+          '배송 완료 사진 촬영을 위해 카메라 권한을 허용하세요',
       'Signature Required': '서명 필수',
-      'Receiver signature is mandatory for POD verification': '배송 완료 검증을 위해 수령인 서명이 필수입니다',
+      'Receiver signature is mandatory for POD verification':
+          '배송 완료 검증을 위해 수령인 서명이 필수입니다',
       'Delivery OTP Verified': '배송 인증코드(OTP) 검증 완료',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': '잘못된 OTP입니다. 고객에게 정확한 4자리 코드를 요청하세요.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          '잘못된 OTP입니다. 고객에게 정확한 4자리 코드를 요청하세요.',
       'Offline Delivery Queued': '오프라인 배송 대기열 추가됨',
-      'Delivery recorded locally and will sync when internet is available.': '배송이 기기에 저장되었으며, 인터넷 연결 시 동기화됩니다.',
+      'Delivery recorded locally and will sync when internet is available.':
+          '배송이 기기에 저장되었으며, 인터넷 연결 시 동기화됩니다.',
       'All Pick Tasks Completed': '모든 피킹 작업 완료됨',
       'No active warehouse pick tasks found': '진행 중인 창고 피킹 작업이 없습니다',
-      'Network Error. Please check your internet connection.': '네트워크 오류. 인터넷 연결을 확인하세요.',
+      'Network Error. Please check your internet connection.':
+          '네트워크 오류. 인터넷 연결을 확인하세요.',
       'Session Expired. Please sign in again.': '세션 만료. 다시 로그인해 주세요.',
       'Delivery Completed Successfully': '배송이 성공적으로 완료되었습니다',
+      'Call': '전화',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': '길찾기',
+      'Load more parcels': '소포 더 불러오기',
+      'Loading more parcels...': '소포 불러오는 중...',
+      'Submitting...': '제출 중...',
+      'Share live location during delivery': '배송 중 실시간 위치 공유',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          '배송 중인 소포가 있을 때만. 언제든 끌 수 있습니다.',
     },
     'nl-nl': {
       'Rider Portal': 'Rider Portaal',
@@ -2267,7 +2918,8 @@ class AppTranslations {
       'Delivered': 'Geleverd',
       'COD Parcels Log': 'Rembourspakketten Logboek',
       'Parcel Search & QR Scanner': 'Pakket Zoeken & QR Scanner',
-      'Type tracking code or tap QR icon to scan': 'Typ traceercode of tik op QR icoon om te scannen',
+      'Type tracking code or tap QR icon to scan':
+          'Typ traceercode of tik op QR icoon om te scannen',
       'Open Camera Scanner': 'Open Camera Scanner',
       'Account & Security': 'Account & Beveiliging',
       'App Settings & Preferences': 'App Instellingen & Voorkeuren',
@@ -2277,6 +2929,9 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Geleverd (POD Geverifieerd)',
       'Mark Delivered & POD': 'Markeer Geleverd & POD',
       'Receiver Name *': 'Naam Ontvanger *',
+      'Cash Collected *': 'Ontvangen Contant Geld *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'Het verwachte contante bedrag is vooraf ingevuld. Wijzig het alleen als de ontvanger een ander bedrag heeft betaald.',
       'Photo Proof (Camera or Gallery)': 'Fotobewijs (Camera of Galerij)',
       'Camera': 'Camera',
       'Gallery': 'Galerij',
@@ -2287,7 +2942,8 @@ class AppTranslations {
       'Cancel': 'Annuleren',
       'Update Password': 'Wachtwoord Bijwerken',
       'Select App Language': 'Selecteer App Taal',
-      'Choose your preferred language for the Rider Portal': 'Kies uw voorkeurstaal voor de Rider Portaal',
+      'Choose your preferred language for the Rider Portal':
+          'Kies uw voorkeurstaal voor de Rider Portaal',
       'Search Parcels...': 'Pakketten Zoeken...',
       'Pending': 'In Afwachting',
       'In Transit': 'Onderweg',
@@ -2303,13 +2959,16 @@ class AppTranslations {
       'Sign In': 'Inloggen',
       'Authenticating...': 'Authenticeren...',
       'Reset Your Password': 'Uw Wachtwoord Resetten',
-      'Enter your email address to receive an official password reset link.': 'Vul uw e-mailadres in om een officiële link voor wachtwoordreset te ontvangen.',
+      'Enter your email address to receive an official password reset link.':
+          'Vul uw e-mailadres in om een officiële link voor wachtwoordreset te ontvangen.',
       'Send Reset Link': 'Stuur Reset Link',
       'TURN ON GPS': 'ZET GPS AAN',
       'GPS Location Services Disabled': 'GPS Locatiediensten Uitgeschakeld',
       'Grant Location Permission': 'Verleen Locatie Toestemming',
-      'Please enable GPS location services on your device to continue using the app.': 'Schakel GPS locatiediensten in op uw apparaat om de app te blijven gebruiken.',
-      'Location permission is required for real-time delivery tracking.': 'Locatietoestemming is vereist voor het realtime volgen van leveringen.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Schakel GPS locatiediensten in op uw apparaat om de app te blijven gebruiken.',
+      'Location permission is required for real-time delivery tracking.':
+          'Locatietoestemming is vereist voor het realtime volgen van leveringen.',
       'Current Password': 'Huidig Wachtwoord',
       'New Password': 'Nieuw Wachtwoord',
       'Confirm New Password': 'Bevestig Nieuw Wachtwoord',
@@ -2354,17 +3013,21 @@ class AppTranslations {
       'Total Paid': 'Totaal betaald',
       'Recent Payouts': 'Recente uitbetalingen',
       'No payouts yet': 'Nog geen uitbetalingen',
-      'Search by Tracking #, Name, Address...': 'Zoek op trackingnummer, naam, adres...',
-      'Search by tracking # or receiver...': 'Zoek op trackingnummer of ontvanger...',
+      'Search by Tracking #, Name, Address...':
+          'Zoek op trackingnummer, naam, adres...',
+      'Search by tracking # or receiver...':
+          'Zoek op trackingnummer of ontvanger...',
       'All Parcels': 'Alle pakketten',
       'Delivered Today': 'Vandaag bezorgd',
       'No matching parcels found.': 'Geen overeenkomende pakketten gevonden.',
       'No Deliveries Found': 'Geen leveringen gevonden',
-      'Pull down to refresh or change filters': 'Trek omlaag om te vernieuwen of filters te wijzigen',
+      'Pull down to refresh or change filters':
+          'Trek omlaag om te vernieuwen of filters te wijzigen',
       'Pending COD Collection': 'Openstaande remboursinning',
       'To be collected upon parcel delivery': 'Te innen bij pakketbezorging',
       'Daily Performance': 'Dagelijkse prestaties',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Geleverd rembourscontant geld in afwachting van afwikkeling door filiaal',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Geleverd rembourscontant geld in afwachting van afwikkeling door filiaal',
       'Awaiting settlement': 'In afwachting van afwikkeling',
       'No COD deliveries assigned.': 'Geen remboursleveringen toegewezen.',
       'Rider Account Active': 'Koeriersaccount actief',
@@ -2373,38 +3036,54 @@ class AppTranslations {
       'App Version': 'App-versie',
       'Scan Parcel AWB': 'Scan vrachtbrief van pakket',
       'Choose Profile Picture': 'Kies profielfoto',
-      'Upload a custom photo or pick an official website avatar': 'Upload een foto of kies een avatar',
+      'Upload a custom photo or pick an official website avatar':
+          'Upload een foto of kies een avatar',
       'Website Preset Avatars': 'Vooraf ingestelde website-avatars',
       'System Theme (Auto)': 'Systeemthema (Automatisch)',
-      'Matches device system light / dark settings': 'Komt overeen met de licht/donker instellingen van het apparaat',
-      'Sleek dark theme optimized for night duty': 'Strak donker thema geoptimaliseerd voor nachtdienst',
-      'Clean high-contrast theme for daylight visibility': 'Helder thema met hoog contrast voor daglicht',
+      'Matches device system light / dark settings':
+          'Komt overeen met de licht/donker instellingen van het apparaat',
+      'Sleek dark theme optimized for night duty':
+          'Strak donker thema geoptimaliseerd voor nachtdienst',
+      'Clean high-contrast theme for daylight visibility':
+          'Helder thema met hoog contrast voor daglicht',
       'Change Password': 'Wachtwoord wijzigen',
-      'Update your rider account security password': 'Werk het beveiligingswachtwoord van uw account bij',
-      'Are you sure you want to sign out of the Driver App?': 'Weet u zeker dat u wilt uitloggen uit de app?',
+      'Update your rider account security password':
+          'Werk het beveiligingswachtwoord van uw account bij',
+      'Are you sure you want to sign out of the Driver App?':
+          'Weet u zeker dat u wilt uitloggen uit de app?',
       'Scan Parcel QR / Barcode': 'Scan QR / streepjescode van pakket',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Scannen of typen filtert automatisch uw bezorglijst.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Scannen of typen filtert automatisch uw bezorglijst.',
       'Scan Parcel QR Code': 'Scan QR-code van pakket',
       'Tap to Scan QR Code': 'Tik om QR-code te scannen',
-      'Read driver terms & service policies': 'Lees de voorwaarden en het beleid voor chauffeurs',
-      'Data usage & privacy standards': 'Normen voor gegevensgebruik en privacy',
-      'Account & data deletion options': 'Opties voor verwijdering van account en gegevens',
+      'Read driver terms & service policies':
+          'Lees de voorwaarden en het beleid voor chauffeurs',
+      'Data usage & privacy standards':
+          'Normen voor gegevensgebruik en privacy',
+      'Account & data deletion options':
+          'Opties voor verwijdering van account en gegevens',
       'To': 'Aan',
       'COD Pending Cash': 'Openstaand rembourscontant geld',
-      'Choose your preferred visual appearance mode': 'Kies uw gewenste weergavemodus',
+      'Choose your preferred visual appearance mode':
+          'Kies uw gewenste weergavemodus',
       'Delivery OTP *': 'Bezorg-OTP *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Richt de camera op de QR-code om automatisch te zoeken.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Richt de camera op de QR-code om automatisch te zoeken.',
       'Proof of Delivery (POD)': 'Bewijs van aflevering (POD)',
       'Scan QR': 'Scan QR',
       'Theme Preference': 'Themavoorkeur',
       'GPS Location is Turned OFF': 'GPS-locatie is uitgeschakeld',
       'Location Access Mandatory': 'Locatietoegang verplicht',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'De app vereist een actieve GPS-locatie voor bestellingen en live tracking.\n\nSchakel locatie in via instellingen om door te gaan.',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'De app vereist een actieve GPS-locatie voor bestellingen en live tracking.\n\nSchakel locatie in via instellingen om door te gaan.',
       'Share Shift Handover on WhatsApp': 'Deel Dienstoverdracht via WhatsApp',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Offline-modus Actief — Bezorgingen lokaal versleuteld in de wachtrij',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Internet Hersteld — Bezorgingen synchroniseren met server...',
-      'offline deliveries queued (will auto-sync when online)': 'offline bezorgingen in de wachtrij (synchroniseren automatisch)',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Offline-modus Actief — Bezorgingen lokaal versleuteld in de wachtrij',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Internet Hersteld — Bezorgingen synchroniseren met server...',
+      'offline deliveries queued (will auto-sync when online)':
+          'offline bezorgingen in de wachtrij (synchroniseren automatisch)',
       'Paste': 'Plakken',
       'Delivered Cash': 'Ontvangen Contant Geld',
       'Unsettled Cash': 'Nog Niet Afgerekend Contant Geld',
@@ -2413,19 +3092,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Overdracht Bezorging Voltooid',
       'Camera Permission Required': 'Cameratoegang Vereist',
       'Location Permission Required': 'Locatietoegang Vereist',
-      'Please allow location access to continue delivering': 'Geef locatietoegang om door te gaan met bezorgen',
-      'Please allow camera access to take proof of delivery photos': 'Geef cameratoegang voor foto\'s van afleverbewijs',
+      'Please allow location access to continue delivering':
+          'Geef locatietoegang om door te gaan met bezorgen',
+      'Please allow camera access to take proof of delivery photos':
+          'Geef cameratoegang voor foto\'s van afleverbewijs',
       'Signature Required': 'Handtekening Vereist',
-      'Receiver signature is mandatory for POD verification': 'Handtekening van ontvanger is verplicht voor POD',
+      'Receiver signature is mandatory for POD verification':
+          'Handtekening van ontvanger is verplicht voor POD',
       'Delivery OTP Verified': 'Bezorg-OTP Geverifieerd',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'Onjuiste OTP. Vraag de klant om de juiste 4-cijferige code.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'Onjuiste OTP. Vraag de klant om de juiste 4-cijferige code.',
       'Offline Delivery Queued': 'Offline Bezorging in Wachtrij',
-      'Delivery recorded locally and will sync when internet is available.': 'Bezorging lokaal opgeslagen, wordt gesynchroniseerd bij internet.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Bezorging lokaal opgeslagen, wordt gesynchroniseerd bij internet.',
       'All Pick Tasks Completed': 'Alle Piktaken Voltooid',
-      'No active warehouse pick tasks found': 'Geen actieve piktaken gevonden in magazijn',
-      'Network Error. Please check your internet connection.': 'Netwerkfout. Controleer uw internetverbinding.',
-      'Session Expired. Please sign in again.': 'Sessie Verlopen. Log opnieuw in.',
+      'No active warehouse pick tasks found':
+          'Geen actieve piktaken gevonden in magazijn',
+      'Network Error. Please check your internet connection.':
+          'Netwerkfout. Controleer uw internetverbinding.',
+      'Session Expired. Please sign in again.':
+          'Sessie Verlopen. Log opnieuw in.',
       'Delivery Completed Successfully': 'Bezorging Succesvol Voltooid',
+      'Call': 'Bellen',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Navigeren',
+      'Load more parcels': 'Meer pakketten laden',
+      'Loading more parcels...': 'Meer pakketten laden...',
+      'Submitting...': 'Bezig met verzenden...',
+      'Share live location during delivery':
+          'Live locatie delen tijdens bezorging',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Alleen als een pakket onderweg is. Zet het altijd uit.',
     },
     'pt-br': {
       'Rider Portal': 'Portal do Entregador',
@@ -2440,7 +3137,8 @@ class AppTranslations {
       'Delivered': 'Entregue',
       'COD Parcels Log': 'Registro de Encomendas COD',
       'Parcel Search & QR Scanner': 'Busca de Encomendas e Scanner QR',
-      'Type tracking code or tap QR icon to scan': 'Digite o código de rastreamento ou toque no ícone QR para escanear',
+      'Type tracking code or tap QR icon to scan':
+          'Digite o código de rastreamento ou toque no ícone QR para escanear',
       'Open Camera Scanner': 'Abrir Scanner da Câmera',
       'Account & Security': 'Conta e Segurança',
       'App Settings & Preferences': 'Configurações e Preferências do App',
@@ -2450,7 +3148,11 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Entregue (POD Verificado)',
       'Mark Delivered & POD': 'Marcar como Entregue e POD',
       'Receiver Name *': 'Nome do Recebedor *',
-      'Photo Proof (Camera or Gallery)': 'Prova Fotográfica (Câmera ou Galeria)',
+      'Cash Collected *': 'Dinheiro Coletado *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'O dinheiro esperado está pré-preenchido. Altere apenas se o destinatário pagou um valor diferente.',
+      'Photo Proof (Camera or Gallery)':
+          'Prova Fotográfica (Câmera ou Galeria)',
       'Camera': 'Câmera',
       'Gallery': 'Galeria',
       'Customer Digital Signature': 'Assinatura Digital do Cliente',
@@ -2460,7 +3162,8 @@ class AppTranslations {
       'Cancel': 'Cancelar',
       'Update Password': 'Atualizar Senha',
       'Select App Language': 'Selecionar Idioma do App',
-      'Choose your preferred language for the Rider Portal': 'Escolha o idioma preferido para o Portal do Entregador',
+      'Choose your preferred language for the Rider Portal':
+          'Escolha o idioma preferido para o Portal do Entregador',
       'Search Parcels...': 'Buscar Encomendas...',
       'Pending': 'Pendente',
       'In Transit': 'Em Trânsito',
@@ -2476,13 +3179,17 @@ class AppTranslations {
       'Sign In': 'Entrar',
       'Authenticating...': 'Autenticando...',
       'Reset Your Password': 'Redefinir sua Senha',
-      'Enter your email address to receive an official password reset link.': 'Insira seu e-mail para receber um link de redefinição de senha.',
+      'Enter your email address to receive an official password reset link.':
+          'Insira seu e-mail para receber um link de redefinição de senha.',
       'Send Reset Link': 'Enviar Link de Redefinição',
       'TURN ON GPS': 'LIGAR GPS',
-      'GPS Location Services Disabled': 'Serviços de Localização GPS Desativados',
+      'GPS Location Services Disabled':
+          'Serviços de Localização GPS Desativados',
       'Grant Location Permission': 'Conceder Permissão de Localização',
-      'Please enable GPS location services on your device to continue using the app.': 'Ative os serviços de localização GPS no seu dispositivo para continuar.',
-      'Location permission is required for real-time delivery tracking.': 'A permissão de localização é necessária para rastreamento em tempo real.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Ative os serviços de localização GPS no seu dispositivo para continuar.',
+      'Location permission is required for real-time delivery tracking.':
+          'A permissão de localização é necessária para rastreamento em tempo real.',
       'Current Password': 'Senha Atual',
       'New Password': 'Nova Senha',
       'Confirm New Password': 'Confirmar Nova Senha',
@@ -2527,17 +3234,23 @@ class AppTranslations {
       'Total Paid': 'Total pago',
       'Recent Payouts': 'Pagamentos recentes',
       'No payouts yet': 'Ainda sem pagamentos',
-      'Search by Tracking #, Name, Address...': 'Pesquisar por n.º de rastreio, nome, endereço...',
-      'Search by tracking # or receiver...': 'Pesquisar por n.º ou destinatário...',
+      'Search by Tracking #, Name, Address...':
+          'Pesquisar por n.º de rastreio, nome, endereço...',
+      'Search by tracking # or receiver...':
+          'Pesquisar por n.º ou destinatário...',
       'All Parcels': 'Todas as encomendas',
       'Delivered Today': 'Entregue hoje',
-      'No matching parcels found.': 'Nenhuma encomenda correspondente encontrada.',
+      'No matching parcels found.':
+          'Nenhuma encomenda correspondente encontrada.',
       'No Deliveries Found': 'Nenhuma entrega encontrada',
-      'Pull down to refresh or change filters': 'Puxe para baixo para atualizar ou alterar filtros',
+      'Pull down to refresh or change filters':
+          'Puxe para baixo para atualizar ou alterar filtros',
       'Pending COD Collection': 'Cobrança pendente de pagamento',
-      'To be collected upon parcel delivery': 'A ser cobrado na entrega da encomenda',
+      'To be collected upon parcel delivery':
+          'A ser cobrado na entrega da encomenda',
       'Daily Performance': 'Desempenho diário',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Dinheiro de cobrança entregue aguardando liquidação da agência',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Dinheiro de cobrança entregue aguardando liquidação da agência',
       'Awaiting settlement': 'Aguardando liquidação',
       'No COD deliveries assigned.': 'Nenhuma entrega a cobrar atribuída.',
       'Rider Account Active': 'Conta de entregador ativa',
@@ -2546,38 +3259,53 @@ class AppTranslations {
       'App Version': 'Versão do aplicativo',
       'Scan Parcel AWB': 'Escanear conhecimento de transporte',
       'Choose Profile Picture': 'Escolher foto de perfil',
-      'Upload a custom photo or pick an official website avatar': 'Carregue uma foto ou escolha um avatar',
+      'Upload a custom photo or pick an official website avatar':
+          'Carregue uma foto ou escolha um avatar',
       'Website Preset Avatars': 'Avatares predefinidos',
       'System Theme (Auto)': 'Tema do sistema (Automático)',
-      'Matches device system light / dark settings': 'Corresponde às configurações claro/escuro do dispositivo',
-      'Sleek dark theme optimized for night duty': 'Tema escuro elegante otimizado para o trabalho noturno',
-      'Clean high-contrast theme for daylight visibility': 'Tema claro de alto contraste para visibilidade diurna',
+      'Matches device system light / dark settings':
+          'Corresponde às configurações claro/escuro do dispositivo',
+      'Sleek dark theme optimized for night duty':
+          'Tema escuro elegante otimizado para o trabalho noturno',
+      'Clean high-contrast theme for daylight visibility':
+          'Tema claro de alto contraste para visibilidade diurna',
       'Change Password': 'Alterar senha',
-      'Update your rider account security password': 'Atualize a senha de segurança da sua conta',
-      'Are you sure you want to sign out of the Driver App?': 'Tem certeza de que deseja sair do aplicativo?',
+      'Update your rider account security password':
+          'Atualize a senha de segurança da sua conta',
+      'Are you sure you want to sign out of the Driver App?':
+          'Tem certeza de que deseja sair do aplicativo?',
       'Scan Parcel QR / Barcode': 'Escanear QR / Código de barras',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Escanear ou digitar o código filtra automaticamente a lista de entregas.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Escanear ou digitar o código filtra automaticamente a lista de entregas.',
       'Scan Parcel QR Code': 'Escanear código QR da encomenda',
       'Tap to Scan QR Code': 'Toque para escanear código QR',
-      'Read driver terms & service policies': 'Leia os termos e políticas de serviço',
+      'Read driver terms & service policies':
+          'Leia os termos e políticas de serviço',
       'Data usage & privacy standards': 'Padrões de privacidade e uso de dados',
       'Account & data deletion options': 'Opções de exclusão de conta e dados',
       'To': 'Para',
       'COD Pending Cash': 'Dinheiro de cobrança pendente',
-      'Choose your preferred visual appearance mode': 'Escolha seu modo de aparência preferido',
+      'Choose your preferred visual appearance mode':
+          'Escolha seu modo de aparência preferido',
       'Delivery OTP *': 'OTP de entrega *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Aponte a câmera para o código QR para pesquisar automaticamente.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Aponte a câmera para o código QR para pesquisar automaticamente.',
       'Proof of Delivery (POD)': 'Comprovante de entrega (POD)',
       'Scan QR': 'Escanear QR',
       'Theme Preference': 'Preferência de tema',
       'GPS Location is Turned OFF': 'A localização GPS está desativada',
       'Location Access Mandatory': 'Acesso à localização obrigatório',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'O aplicativo requer localização GPS para atribuir pedidos e rastreamento ao vivo.\n\nAtive a localização nas configurações para continuar.',
-      'Share Shift Handover on WhatsApp': 'Partilhar Passagem de Turno no WhatsApp',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Modo Offline Ativo — Entregas encriptadas e em fila local',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Internet Restaurada — A sincronizar entregas com o servidor...',
-      'offline deliveries queued (will auto-sync when online)': 'entregas offline na fila (sincronizam quando online)',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'O aplicativo requer localização GPS para atribuir pedidos e rastreamento ao vivo.\n\nAtive a localização nas configurações para continuar.',
+      'Share Shift Handover on WhatsApp':
+          'Partilhar Passagem de Turno no WhatsApp',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Modo Offline Ativo — Entregas encriptadas e em fila local',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Internet Restaurada — A sincronizar entregas com o servidor...',
+      'offline deliveries queued (will auto-sync when online)':
+          'entregas offline na fila (sincronizam quando online)',
       'Paste': 'Colar',
       'Delivered Cash': 'Numerário Cobrado',
       'Unsettled Cash': 'Numerário Pendente',
@@ -2586,19 +3314,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Passagem de Entregas Concluída',
       'Camera Permission Required': 'Permissão de Câmara Necessária',
       'Location Permission Required': 'Permissão de Localização Necessária',
-      'Please allow location access to continue delivering': 'Permita o acesso à localização para continuar as entregas',
-      'Please allow camera access to take proof of delivery photos': 'Permita o acesso à câmara para fotografar o comprovativo',
+      'Please allow location access to continue delivering':
+          'Permita o acesso à localização para continuar as entregas',
+      'Please allow camera access to take proof of delivery photos':
+          'Permita o acesso à câmara para fotografar o comprovativo',
       'Signature Required': 'Assinatura Obrigatória',
-      'Receiver signature is mandatory for POD verification': 'A assinatura do destinatário é obrigatória para o comprovativo',
+      'Receiver signature is mandatory for POD verification':
+          'A assinatura do destinatário é obrigatória para o comprovativo',
       'Delivery OTP Verified': 'Código OTP de Entrega Verificado',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'Código incorreto. Solicite o código de 4 dígitos ao cliente.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'Código incorreto. Solicite o código de 4 dígitos ao cliente.',
       'Offline Delivery Queued': 'Entrega Offline em Fila',
-      'Delivery recorded locally and will sync when internet is available.': 'Entrega guardada no dispositivo, sincronizará online.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Entrega guardada no dispositivo, sincronizará online.',
       'All Pick Tasks Completed': 'Todas as Tarefas de Recolha Concluídas',
-      'No active warehouse pick tasks found': 'Nenhuma tarefa de recolha ativa encontrada',
-      'Network Error. Please check your internet connection.': 'Erro de Rede. Verifique a sua ligação.',
-      'Session Expired. Please sign in again.': 'Sessão Expirada. Inicie sessão novamente.',
+      'No active warehouse pick tasks found':
+          'Nenhuma tarefa de recolha ativa encontrada',
+      'Network Error. Please check your internet connection.':
+          'Erro de Rede. Verifique a sua ligação.',
+      'Session Expired. Please sign in again.':
+          'Sessão Expirada. Inicie sessão novamente.',
       'Delivery Completed Successfully': 'Entrega Concluída com Sucesso',
+      'Call': 'Ligar',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Navegar',
+      'Load more parcels': 'Carregar mais encomendas',
+      'Loading more parcels...': 'A carregar mais encomendas...',
+      'Submitting...': 'A enviar...',
+      'Share live location during delivery':
+          'Partilhar localização em direto durante a entrega',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Apenas quando uma encomenda está em entrega. Desligue quando quiser.',
     },
     'pt-pt': {
       'Rider Portal': 'Portal do Estafeta',
@@ -2613,7 +3359,8 @@ class AppTranslations {
       'Delivered': 'Entregue',
       'COD Parcels Log': 'Registo de Encomendas COD',
       'Parcel Search & QR Scanner': 'Pesquisa de Encomendas e Scanner QR',
-      'Type tracking code or tap QR icon to scan': 'Digite o código de rastreio ou toque no ícone QR para digitalizar',
+      'Type tracking code or tap QR icon to scan':
+          'Digite o código de rastreio ou toque no ícone QR para digitalizar',
       'Open Camera Scanner': 'Abrir Scanner da Câmara',
       'Account & Security': 'Conta e Segurança',
       'App Settings & Preferences': 'Definições e Preferências da App',
@@ -2623,7 +3370,11 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Entregue (POD Verificado)',
       'Mark Delivered & POD': 'Marcar como Entregue e POD',
       'Receiver Name *': 'Nome do Recetor *',
-      'Photo Proof (Camera or Gallery)': 'Prova Fotográfica (Câmara ou Galeria)',
+      'Cash Collected *': 'Dinheiro Recebido *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'O dinheiro esperado está pré-preenchido. Altere apenas se o destinatário pagou um montante diferente.',
+      'Photo Proof (Camera or Gallery)':
+          'Prova Fotográfica (Câmara ou Galeria)',
       'Camera': 'Câmara',
       'Gallery': 'Galeria',
       'Customer Digital Signature': 'Assinatura Digital do Cliente',
@@ -2633,7 +3384,8 @@ class AppTranslations {
       'Cancel': 'Cancelar',
       'Update Password': 'Atualizar Palavra-passe',
       'Select App Language': 'Selecionar Idioma da App',
-      'Choose your preferred language for the Rider Portal': 'Escolha o seu idioma preferido para o Portal do Estafeta',
+      'Choose your preferred language for the Rider Portal':
+          'Escolha o seu idioma preferido para o Portal do Estafeta',
       'Search Parcels...': 'Pesquisar Encomendas...',
       'Pending': 'Pendente',
       'In Transit': 'Em Trânsito',
@@ -2649,13 +3401,17 @@ class AppTranslations {
       'Sign In': 'Entrar',
       'Authenticating...': 'A autenticar...',
       'Reset Your Password': 'Redefinir a sua Palavra-passe',
-      'Enter your email address to receive an official password reset link.': 'Introduza o seu e-mail para receber um link oficial de redefinição de palavra-passe.',
+      'Enter your email address to receive an official password reset link.':
+          'Introduza o seu e-mail para receber um link oficial de redefinição de palavra-passe.',
       'Send Reset Link': 'Enviar Link de Redefinição',
       'TURN ON GPS': 'LIGAR GPS',
-      'GPS Location Services Disabled': 'Serviços de Localização GPS Desativados',
+      'GPS Location Services Disabled':
+          'Serviços de Localização GPS Desativados',
       'Grant Location Permission': 'Conceder Permissão de Localização',
-      'Please enable GPS location services on your device to continue using the app.': 'Ative os serviços de localização GPS no seu dispositivo para continuar a usar a app.',
-      'Location permission is required for real-time delivery tracking.': 'A permissão de localização é necessária para o rastreio de entregas em tempo real.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Ative os serviços de localização GPS no seu dispositivo para continuar a usar a app.',
+      'Location permission is required for real-time delivery tracking.':
+          'A permissão de localização é necessária para o rastreio de entregas em tempo real.',
       'Current Password': 'Palavra-passe Atual',
       'New Password': 'Nova Palavra-passe',
       'Confirm New Password': 'Confirmar Nova Palavra-passe',
@@ -2700,17 +3456,23 @@ class AppTranslations {
       'Total Paid': 'Total pago',
       'Recent Payouts': 'Pagamentos recentes',
       'No payouts yet': 'Ainda sem pagamentos',
-      'Search by Tracking #, Name, Address...': 'Pesquisar por n.º de rastreio, nome, morada...',
-      'Search by tracking # or receiver...': 'Pesquisar por n.º ou destinatário...',
+      'Search by Tracking #, Name, Address...':
+          'Pesquisar por n.º de rastreio, nome, morada...',
+      'Search by tracking # or receiver...':
+          'Pesquisar por n.º ou destinatário...',
       'All Parcels': 'Todas as encomendas',
       'Delivered Today': 'Entregue hoje',
-      'No matching parcels found.': 'Nenhuma encomenda correspondente encontrada.',
+      'No matching parcels found.':
+          'Nenhuma encomenda correspondente encontrada.',
       'No Deliveries Found': 'Nenhuma entrega encontrada',
-      'Pull down to refresh or change filters': 'Puxe para baixo para atualizar ou alterar filtros',
+      'Pull down to refresh or change filters':
+          'Puxe para baixo para atualizar ou alterar filtros',
       'Pending COD Collection': 'Cobrança pendente de pagamento',
-      'To be collected upon parcel delivery': 'A ser cobrado na entrega da encomenda',
+      'To be collected upon parcel delivery':
+          'A ser cobrado na entrega da encomenda',
       'Daily Performance': 'Desempenho diário',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Dinheiro de cobrança entregue a aguardar liquidação da agência',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Dinheiro de cobrança entregue a aguardar liquidação da agência',
       'Awaiting settlement': 'A aguardar liquidação',
       'No COD deliveries assigned.': 'Nenhuma entrega à cobrança atribuída.',
       'Rider Account Active': 'Conta de estafeta ativa',
@@ -2719,38 +3481,54 @@ class AppTranslations {
       'App Version': 'Versão da aplicação',
       'Scan Parcel AWB': 'Digitalizar guia de remessa',
       'Choose Profile Picture': 'Escolher foto de perfil',
-      'Upload a custom photo or pick an official website avatar': 'Carregue uma foto ou escolha um avatar',
+      'Upload a custom photo or pick an official website avatar':
+          'Carregue uma foto ou escolha um avatar',
       'Website Preset Avatars': 'Avatares predefinidos',
       'System Theme (Auto)': 'Tema do sistema (Automático)',
-      'Matches device system light / dark settings': 'Corresponde às definições claro/escuro do dispositivo',
-      'Sleek dark theme optimized for night duty': 'Tema escuro elegante otimizado para o trabalho noturno',
-      'Clean high-contrast theme for daylight visibility': 'Tema claro de alto contraste para visibilidade diurna',
+      'Matches device system light / dark settings':
+          'Corresponde às definições claro/escuro do dispositivo',
+      'Sleek dark theme optimized for night duty':
+          'Tema escuro elegante otimizado para o trabalho noturno',
+      'Clean high-contrast theme for daylight visibility':
+          'Tema claro de alto contraste para visibilidade diurna',
       'Change Password': 'Alterar palavra-passe',
-      'Update your rider account security password': 'Atualize a palavra-passe de segurança da sua conta',
-      'Are you sure you want to sign out of the Driver App?': 'Tem a certeza de que deseja terminar a sessão na aplicação?',
+      'Update your rider account security password':
+          'Atualize a palavra-passe de segurança da sua conta',
+      'Are you sure you want to sign out of the Driver App?':
+          'Tem a certeza de que deseja terminar a sessão na aplicação?',
       'Scan Parcel QR / Barcode': 'Digitalizar QR / Código de barras',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Digitalizar ou digitar o código filtra automaticamente a lista de entregas.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Digitalizar ou digitar o código filtra automaticamente a lista de entregas.',
       'Scan Parcel QR Code': 'Digitalizar código QR da encomenda',
       'Tap to Scan QR Code': 'Toque para digitalizar código QR',
-      'Read driver terms & service policies': 'Leia os termos e políticas de serviço',
+      'Read driver terms & service policies':
+          'Leia os termos e políticas de serviço',
       'Data usage & privacy standards': 'Padrões de privacidade e uso de dados',
-      'Account & data deletion options': 'Opções de eliminação de conta e dados',
+      'Account & data deletion options':
+          'Opções de eliminação de conta e dados',
       'To': 'Para',
       'COD Pending Cash': 'Dinheiro de cobrança pendente',
-      'Choose your preferred visual appearance mode': 'Escolha o seu modo de aparência preferido',
+      'Choose your preferred visual appearance mode':
+          'Escolha o seu modo de aparência preferido',
       'Delivery OTP *': 'OTP de entrega *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Aponte a câmara para o código QR para pesquisar automaticamente.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Aponte a câmara para o código QR para pesquisar automaticamente.',
       'Proof of Delivery (POD)': 'Comprovativo de entrega (POD)',
       'Scan QR': 'Digitalizar QR',
       'Theme Preference': 'Preferência de tema',
       'GPS Location is Turned OFF': 'A localização GPS está desativada',
       'Location Access Mandatory': 'Acesso à localização obrigatório',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'A aplicação necessita de localização GPS para atribuir pedidos e rastreio em direto.\n\nAtive a localização nas definições para continuar.',
-      'Share Shift Handover on WhatsApp': 'Partilhar Passagem de Turno no WhatsApp',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Modo Offline Ativo — Entregas encriptadas e em fila local',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Internet Restaurada — A sincronizar entregas com o servidor...',
-      'offline deliveries queued (will auto-sync when online)': 'entregas offline na fila (sincronizam quando online)',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'A aplicação necessita de localização GPS para atribuir pedidos e rastreio em direto.\n\nAtive a localização nas definições para continuar.',
+      'Share Shift Handover on WhatsApp':
+          'Partilhar Passagem de Turno no WhatsApp',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Modo Offline Ativo — Entregas encriptadas e em fila local',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Internet Restaurada — A sincronizar entregas com o servidor...',
+      'offline deliveries queued (will auto-sync when online)':
+          'entregas offline na fila (sincronizam quando online)',
       'Paste': 'Colar',
       'Delivered Cash': 'Numerário Cobrado',
       'Unsettled Cash': 'Numerário Pendente',
@@ -2759,19 +3537,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Passagem de Entregas Concluída',
       'Camera Permission Required': 'Permissão de Câmara Necessária',
       'Location Permission Required': 'Permissão de Localização Necessária',
-      'Please allow location access to continue delivering': 'Permita o acesso à localização para continuar as entregas',
-      'Please allow camera access to take proof of delivery photos': 'Permita o acesso à câmara para fotografar o comprovativo',
+      'Please allow location access to continue delivering':
+          'Permita o acesso à localização para continuar as entregas',
+      'Please allow camera access to take proof of delivery photos':
+          'Permita o acesso à câmara para fotografar o comprovativo',
       'Signature Required': 'Assinatura Obrigatória',
-      'Receiver signature is mandatory for POD verification': 'A assinatura do destinatário é obrigatória para o comprovativo',
+      'Receiver signature is mandatory for POD verification':
+          'A assinatura do destinatário é obrigatória para o comprovativo',
       'Delivery OTP Verified': 'Código OTP de Entrega Verificado',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'Código incorreto. Solicite o código de 4 dígitos ao cliente.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'Código incorreto. Solicite o código de 4 dígitos ao cliente.',
       'Offline Delivery Queued': 'Entrega Offline em Fila',
-      'Delivery recorded locally and will sync when internet is available.': 'Entrega guardada no dispositivo, sincronizará online.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Entrega guardada no dispositivo, sincronizará online.',
       'All Pick Tasks Completed': 'Todas as Tarefas de Recolha Concluídas',
-      'No active warehouse pick tasks found': 'Nenhuma tarefa de recolha ativa encontrada',
-      'Network Error. Please check your internet connection.': 'Erro de Rede. Verifique a sua ligação.',
-      'Session Expired. Please sign in again.': 'Sessão Expirada. Inicie sessão novamente.',
+      'No active warehouse pick tasks found':
+          'Nenhuma tarefa de recolha ativa encontrada',
+      'Network Error. Please check your internet connection.':
+          'Erro de Rede. Verifique a sua ligação.',
+      'Session Expired. Please sign in again.':
+          'Sessão Expirada. Inicie sessão novamente.',
       'Delivery Completed Successfully': 'Entrega Concluída com Sucesso',
+      'Call': 'Ligar',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Navegar',
+      'Load more parcels': 'Carregar mais encomendas',
+      'Loading more parcels...': 'A carregar mais encomendas...',
+      'Submitting...': 'A enviar...',
+      'Share live location during delivery':
+          'Partilhar localização em direto durante a entrega',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Apenas quando uma encomenda está em entrega. Desligue quando quiser.',
     },
     'ro-ro': {
       'Rider Portal': 'Portal Curier',
@@ -2786,7 +3582,8 @@ class AppTranslations {
       'Delivered': 'Livrat',
       'COD Parcels Log': 'Jurnal Colete Ramburs',
       'Parcel Search & QR Scanner': 'Căutare Colete și Scaner QR',
-      'Type tracking code or tap QR icon to scan': 'Tastați codul de urmărire sau atingeți pictograma QR pentru a scana',
+      'Type tracking code or tap QR icon to scan':
+          'Tastați codul de urmărire sau atingeți pictograma QR pentru a scana',
       'Open Camera Scanner': 'Deschide Scanerul Camerei',
       'Account & Security': 'Cont și Securitate',
       'App Settings & Preferences': 'Setări și Preferințe Aplicație',
@@ -2796,6 +3593,9 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Livrat (POD Verificat)',
       'Mark Delivered & POD': 'Marchează Livrat și POD',
       'Receiver Name *': 'Nume Destinatar *',
+      'Cash Collected *': 'Numerar Colectat *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'Numerarul așteptat este precompletat. Modificați-l numai dacă destinatarul a plătit o sumă diferită.',
       'Photo Proof (Camera or Gallery)': 'Dovadă Foto (Cameră sau Galerie)',
       'Camera': 'Cameră',
       'Gallery': 'Galerie',
@@ -2806,7 +3606,8 @@ class AppTranslations {
       'Cancel': 'Anulează',
       'Update Password': 'Actualizare Parolă',
       'Select App Language': 'Selectează Limba Aplicației',
-      'Choose your preferred language for the Rider Portal': 'Alegeți limba preferată pentru Portalul Curierului',
+      'Choose your preferred language for the Rider Portal':
+          'Alegeți limba preferată pentru Portalul Curierului',
       'Search Parcels...': 'Caută Colete...',
       'Pending': 'În Așteptare',
       'In Transit': 'În Tranzit',
@@ -2814,7 +3615,8 @@ class AppTranslations {
       'Out for Delivery': 'În Curs de Livrare',
       'Returned': 'Returnat',
       'Cheetah Driver Portal': 'Portal Șofer Cheetah',
-      'Official Rider & Delivery Agent App': 'Aplicația Oficială pentru Curieri',
+      'Official Rider & Delivery Agent App':
+          'Aplicația Oficială pentru Curieri',
       'Email Address': 'Adresă de Email',
       'Password': 'Parolă',
       'e.g. rider@your-domain.example': 'ex. rider@your-domain.example',
@@ -2822,13 +3624,17 @@ class AppTranslations {
       'Sign In': 'Autentificare',
       'Authenticating...': 'Se autentifică...',
       'Reset Your Password': 'Resetează Parola',
-      'Enter your email address to receive an official password reset link.': 'Introduceți adresa de email pentru a primi un link oficial de resetare a parolei.',
+      'Enter your email address to receive an official password reset link.':
+          'Introduceți adresa de email pentru a primi un link oficial de resetare a parolei.',
       'Send Reset Link': 'Trimite Link Resetare',
       'TURN ON GPS': 'PORNEȘTE GPS',
-      'GPS Location Services Disabled': 'Serviciile de Localizare GPS Dezactivate',
+      'GPS Location Services Disabled':
+          'Serviciile de Localizare GPS Dezactivate',
       'Grant Location Permission': 'Acordă Permisiunea de Localizare',
-      'Please enable GPS location services on your device to continue using the app.': 'Vă rugăm să activați serviciile de localizare GPS pe dispozitiv pentru a continua utilizarea aplicației.',
-      'Location permission is required for real-time delivery tracking.': 'Permisiunea de localizare este necesară pentru urmărirea livrărilor în timp real.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Vă rugăm să activați serviciile de localizare GPS pe dispozitiv pentru a continua utilizarea aplicației.',
+      'Location permission is required for real-time delivery tracking.':
+          'Permisiunea de localizare este necesară pentru urmărirea livrărilor în timp real.',
       'Current Password': 'Parola Curentă',
       'New Password': 'Parolă Nouă',
       'Confirm New Password': 'Confirmă Parola Nouă',
@@ -2873,17 +3679,22 @@ class AppTranslations {
       'Total Paid': 'Total plătit',
       'Recent Payouts': 'Plăți recente',
       'No payouts yet': 'Nicio plată încă',
-      'Search by Tracking #, Name, Address...': 'Căutare după număr AWB, nume, adresă...',
-      'Search by tracking # or receiver...': 'Căutare după număr AWB sau destinatar...',
+      'Search by Tracking #, Name, Address...':
+          'Căutare după număr AWB, nume, adresă...',
+      'Search by tracking # or receiver...':
+          'Căutare după număr AWB sau destinatar...',
       'All Parcels': 'Toate coletele',
       'Delivered Today': 'Livrat astăzi',
       'No matching parcels found.': 'Nu s-au găsit colete corespunzătoare.',
       'No Deliveries Found': 'Nicio livrare găsită',
-      'Pull down to refresh or change filters': 'Trageți în jos pentru a reîmprospăta sau a schimba filtrele',
+      'Pull down to refresh or change filters':
+          'Trageți în jos pentru a reîmprospăta sau a schimba filtrele',
       'Pending COD Collection': 'Colectare ramburs în așteptare',
-      'To be collected upon parcel delivery': 'De colectat la livrarea coletului',
+      'To be collected upon parcel delivery':
+          'De colectat la livrarea coletului',
       'Daily Performance': 'Performanță zilnică',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Numerar ramburs livrat în așteptarea decontării cu sucursala',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Numerar ramburs livrat în așteptarea decontării cu sucursala',
       'Awaiting settlement': 'În așteptarea decontării',
       'No COD deliveries assigned.': 'Nicio livrare ramburs alocată.',
       'Rider Account Active': 'Cont curier activ',
@@ -2892,38 +3703,55 @@ class AppTranslations {
       'App Version': 'Versiune aplicație',
       'Scan Parcel AWB': 'Scanați scrisoarea de trăsură a coletului',
       'Choose Profile Picture': 'Alegeți fotografia de profil',
-      'Upload a custom photo or pick an official website avatar': 'Încărcați o fotografie sau alegeți un avatar',
+      'Upload a custom photo or pick an official website avatar':
+          'Încărcați o fotografie sau alegeți un avatar',
       'Website Preset Avatars': 'Avataruri prestabilite ale site-ului',
       'System Theme (Auto)': 'Tema sistemului (Automat)',
-      'Matches device system light / dark settings': 'Se potrivește cu setările de lumină/întuneric ale dispozitivului',
-      'Sleek dark theme optimized for night duty': 'Temă întunecată elegantă optimizată pentru tura de noapte',
-      'Clean high-contrast theme for daylight visibility': 'Temă luminoasă cu contrast ridicat pentru lumina zilei',
+      'Matches device system light / dark settings':
+          'Se potrivește cu setările de lumină/întuneric ale dispozitivului',
+      'Sleek dark theme optimized for night duty':
+          'Temă întunecată elegantă optimizată pentru tura de noapte',
+      'Clean high-contrast theme for daylight visibility':
+          'Temă luminoasă cu contrast ridicat pentru lumina zilei',
       'Change Password': 'Schimbă parola',
-      'Update your rider account security password': 'Actualizați parola de securitate a contului',
-      'Are you sure you want to sign out of the Driver App?': 'Sigur doriți să vă deconectați din aplicație?',
-      'Scan Parcel QR / Barcode': 'Scanați codul QR / codul de bare al coletului',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Scanarea sau introducerea codului filtrează automat lista de livrări.',
+      'Update your rider account security password':
+          'Actualizați parola de securitate a contului',
+      'Are you sure you want to sign out of the Driver App?':
+          'Sigur doriți să vă deconectați din aplicație?',
+      'Scan Parcel QR / Barcode':
+          'Scanați codul QR / codul de bare al coletului',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Scanarea sau introducerea codului filtrează automat lista de livrări.',
       'Scan Parcel QR Code': 'Scanați codul QR al coletului',
       'Tap to Scan QR Code': 'Atingeți pentru a scana codul QR',
-      'Read driver terms & service policies': 'Citiți termenii și politicile de serviciu pentru șoferi',
-      'Data usage & privacy standards': 'Standarde de confidențialitate și utilizare a datelor',
-      'Account & data deletion options': 'Opțiuni de ștergere a contului și datelor',
+      'Read driver terms & service policies':
+          'Citiți termenii și politicile de serviciu pentru șoferi',
+      'Data usage & privacy standards':
+          'Standarde de confidențialitate și utilizare a datelor',
+      'Account & data deletion options':
+          'Opțiuni de ștergere a contului și datelor',
       'To': 'Către',
       'COD Pending Cash': 'Numerar ramburs în așteptare',
-      'Choose your preferred visual appearance mode': 'Alegeți modul de aspect vizual preferat',
+      'Choose your preferred visual appearance mode':
+          'Alegeți modul de aspect vizual preferat',
       'Delivery OTP *': 'OTP de livrare *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Îndreptați camera spre codul QR pentru căutare automată.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Îndreptați camera spre codul QR pentru căutare automată.',
       'Proof of Delivery (POD)': 'Dovada livrării (POD)',
       'Scan QR': 'Scanează QR',
       'Theme Preference': 'Preferință temă',
       'GPS Location is Turned OFF': 'Locația GPS este dezactivată',
       'Location Access Mandatory': 'Accesul la locație este obligatoriu',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'Aplicația necesită locația GPS activă pentru atribuirea comenzilor și urmărirea în timp real.\n\nVă rugăm să activați locația în setări pentru a continua.',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'Aplicația necesită locația GPS activă pentru atribuirea comenzilor și urmărirea în timp real.\n\nVă rugăm să activați locația în setări pentru a continua.',
       'Share Shift Handover on WhatsApp': 'Trimite Predarea Turei pe WhatsApp',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Mod Offline Activ — Livrările sunt criptate și salvate local',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Conexiune Restabilită — Sincronizare livrări cu serverul...',
-      'offline deliveries queued (will auto-sync when online)': 'livrări offline în așteptare (se sincronizează automat online)',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Mod Offline Activ — Livrările sunt criptate și salvate local',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Conexiune Restabilită — Sincronizare livrări cu serverul...',
+      'offline deliveries queued (will auto-sync when online)':
+          'livrări offline în așteptare (se sincronizează automat online)',
       'Paste': 'Lipește',
       'Delivered Cash': 'Numerar Încasat',
       'Unsettled Cash': 'Numerar Nedecontat',
@@ -2932,19 +3760,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Predare Livrări Finalizată',
       'Camera Permission Required': 'Permisiune Cameră Necesară',
       'Location Permission Required': 'Permisiune Locație Necesară',
-      'Please allow location access to continue delivering': 'Permiteți accesul la locație pentru a continua livrarea',
-      'Please allow camera access to take proof of delivery photos': 'Permiteți accesul la cameră pentru dovezile de livrare',
+      'Please allow location access to continue delivering':
+          'Permiteți accesul la locație pentru a continua livrarea',
+      'Please allow camera access to take proof of delivery photos':
+          'Permiteți accesul la cameră pentru dovezile de livrare',
       'Signature Required': 'Semnătură Necesară',
-      'Receiver signature is mandatory for POD verification': 'Semnătura destinatarului este obligatorie pentru dovada de livrare',
+      'Receiver signature is mandatory for POD verification':
+          'Semnătura destinatarului este obligatorie pentru dovada de livrare',
       'Delivery OTP Verified': 'Cod OTP Livrare Verificat',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'Cod incorect. Cereți clientului codul corect din 4 cifre.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'Cod incorect. Cereți clientului codul corect din 4 cifre.',
       'Offline Delivery Queued': 'Livrare Offline în Așteptare',
-      'Delivery recorded locally and will sync when internet is available.': 'Livrarea a fost salvată local și se va sincroniza online.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Livrarea a fost salvată local și se va sincroniza online.',
       'All Pick Tasks Completed': 'Toate Sarcinile de Picking Finalizate',
-      'No active warehouse pick tasks found': 'Nu există sarcini active de picking în depozit',
-      'Network Error. Please check your internet connection.': 'Eroare de Rețea. Verificați conexiunea la internet.',
-      'Session Expired. Please sign in again.': 'Sesiune Expirată. Vă rugăm să vă reconectați.',
+      'No active warehouse pick tasks found':
+          'Nu există sarcini active de picking în depozit',
+      'Network Error. Please check your internet connection.':
+          'Eroare de Rețea. Verificați conexiunea la internet.',
+      'Session Expired. Please sign in again.':
+          'Sesiune Expirată. Vă rugăm să vă reconectați.',
       'Delivery Completed Successfully': 'Livrare Finalizată cu Succes',
+      'Call': 'Sună',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Navigare',
+      'Load more parcels': 'Încarcă mai multe colete',
+      'Loading more parcels...': 'Se încarcă mai multe colete...',
+      'Submitting...': 'Se trimite...',
+      'Share live location during delivery':
+          'Partajează locația live în timpul livrării',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Doar când un colet este în livrare. Oprește oricând.',
     },
     'ru': {
       'Rider Portal': 'Портал Курьера',
@@ -2959,7 +3805,8 @@ class AppTranslations {
       'Delivered': 'Доставлено',
       'COD Parcels Log': 'Журнал Посылок с Наложенным платежом',
       'Parcel Search & QR Scanner': 'Поиск Посылок и QR-сканер',
-      'Type tracking code or tap QR icon to scan': 'Введите код отслеживания или нажмите на значок QR для сканирования',
+      'Type tracking code or tap QR icon to scan':
+          'Введите код отслеживания или нажмите на значок QR для сканирования',
       'Open Camera Scanner': 'Открыть Камеру-сканер',
       'Account & Security': 'Аккаунт и Безопасность',
       'App Settings & Preferences': 'Настройки и Настройки Приложения',
@@ -2969,17 +3816,23 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Доставлено (Подтверждено)',
       'Mark Delivered & POD': 'Отметить как Доставленное',
       'Receiver Name *': 'Имя Получателя *',
-      'Photo Proof (Camera or Gallery)': 'Фото-доказательство (Камера или Галерея)',
+      'Cash Collected *': 'Полученные Наличные *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'Ожидаемая сумма наличных заполнена заранее. Изменяйте её, только если получатель заплатил другую сумму.',
+      'Photo Proof (Camera or Gallery)':
+          'Фото-доказательство (Камера или Галерея)',
       'Camera': 'Камера',
       'Gallery': 'Галерея',
       'Customer Digital Signature': 'Цифровая Подпись Клиента',
       'Clear Pad': 'Очистить Экран',
       'Delivery Remarks / Notes': 'Примечания к Доставке / Комментарии',
-      'Submit POD & Mark Delivered': 'Отправить Подтверждение и Отметить Доставленным',
+      'Submit POD & Mark Delivered':
+          'Отправить Подтверждение и Отметить Доставленным',
       'Cancel': 'Отмена',
       'Update Password': 'Обновить Пароль',
       'Select App Language': 'Выберите Язык Приложения',
-      'Choose your preferred language for the Rider Portal': 'Выберите предпочитаемый язык для Портала Курьера',
+      'Choose your preferred language for the Rider Portal':
+          'Выберите предпочитаемый язык для Портала Курьера',
       'Search Parcels...': 'Поиск Посылок...',
       'Pending': 'В Ожидании',
       'In Transit': 'В Пути',
@@ -2995,13 +3848,16 @@ class AppTranslations {
       'Sign In': 'Войти',
       'Authenticating...': 'Аутентификация...',
       'Reset Your Password': 'Сброс Пароля',
-      'Enter your email address to receive an official password reset link.': 'Введите ваш адрес электронной почты, чтобы получить официальную ссылку для сброса пароля.',
+      'Enter your email address to receive an official password reset link.':
+          'Введите ваш адрес электронной почты, чтобы получить официальную ссылку для сброса пароля.',
       'Send Reset Link': 'Отправить Ссылку для Сброса',
       'TURN ON GPS': 'ВКЛЮЧИТЬ GPS',
       'GPS Location Services Disabled': 'Службы Геолокации Отключены',
       'Grant Location Permission': 'Предоставить Разрешение на Местоположение',
-      'Please enable GPS location services on your device to continue using the app.': 'Пожалуйста, включите службы геолокации GPS на вашем устройстве, чтобы продолжить использование приложения.',
-      'Location permission is required for real-time delivery tracking.': 'Разрешение на местоположение необходимо для отслеживания доставки в реальном времени.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Пожалуйста, включите службы геолокации GPS на вашем устройстве, чтобы продолжить использование приложения.',
+      'Location permission is required for real-time delivery tracking.':
+          'Разрешение на местоположение необходимо для отслеживания доставки в реальном времени.',
       'Current Password': 'Текущий Пароль',
       'New Password': 'Новый Пароль',
       'Confirm New Password': 'Подтвердите Новый Пароль',
@@ -3046,57 +3902,77 @@ class AppTranslations {
       'Total Paid': 'Всего выплачено',
       'Recent Payouts': 'Недавние выплаты',
       'No payouts yet': 'Выплат пока нет',
-      'Search by Tracking #, Name, Address...': 'Поиск по номеру, имени, адресу...',
-      'Search by tracking # or receiver...': 'Поиск по номеру или получателю...',
+      'Search by Tracking #, Name, Address...':
+          'Поиск по номеру, имени, адресу...',
+      'Search by tracking # or receiver...':
+          'Поиск по номеру или получателю...',
       'All Parcels': 'Все посылки',
       'Delivered Today': 'Доставлено сегодня',
       'No matching parcels found.': 'Подходящих посылок не найдено.',
       'No Deliveries Found': 'Доставки не найдены',
-      'Pull down to refresh or change filters': 'Потяните вниз для обновления или смены фильтров',
+      'Pull down to refresh or change filters':
+          'Потяните вниз для обновления или смены фильтров',
       'Pending COD Collection': 'Ожидаемый сбор наложенного платежа',
       'To be collected upon parcel delivery': 'Взимается при доставке посылки',
       'Daily Performance': 'Ежедневная статистика',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Сданные наличные ожидают расчета в филиале',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Сданные наличные ожидают расчета в филиале',
       'Awaiting settlement': 'Ожидает расчета',
-      'No COD deliveries assigned.': 'Нет назначенных доставок с наложенным платежом.',
+      'No COD deliveries assigned.':
+          'Нет назначенных доставок с наложенным платежом.',
       'Rider Account Active': 'Аккаунт курьера активен',
       'Picker Account Active': 'Аккаунт сборщика активен',
       'Update your login password': 'Обновите пароль для входа',
       'App Version': 'Версия приложения',
       'Scan Parcel AWB': 'Сканировать накладную посылки',
       'Choose Profile Picture': 'Выбрать фото профиля',
-      'Upload a custom photo or pick an official website avatar': 'Загрузите фото или выберите аватар',
+      'Upload a custom photo or pick an official website avatar':
+          'Загрузите фото или выберите аватар',
       'Website Preset Avatars': 'Предустановленные аватары сайта',
       'System Theme (Auto)': 'Системная тема (Авто)',
-      'Matches device system light / dark settings': 'Соответствует настройкам темы устройства',
-      'Sleek dark theme optimized for night duty': 'Элегантная темная тема для ночных смен',
-      'Clean high-contrast theme for daylight visibility': 'Светлая контрастная тема для дневной работы',
+      'Matches device system light / dark settings':
+          'Соответствует настройкам темы устройства',
+      'Sleek dark theme optimized for night duty':
+          'Элегантная темная тема для ночных смен',
+      'Clean high-contrast theme for daylight visibility':
+          'Светлая контрастная тема для дневной работы',
       'Change Password': 'Изменить пароль',
-      'Update your rider account security password': 'Обновите пароль безопасности вашего аккаунта',
-      'Are you sure you want to sign out of the Driver App?': 'Вы уверены, что хотите выйти из приложения?',
+      'Update your rider account security password':
+          'Обновите пароль безопасности вашего аккаунта',
+      'Are you sure you want to sign out of the Driver App?':
+          'Вы уверены, что хотите выйти из приложения?',
       'Scan Parcel QR / Barcode': 'Сканировать QR / штрихкод посылки',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Сканирование или ввод кода автоматически фильтрует список доставок.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Сканирование или ввод кода автоматически фильтрует список доставок.',
       'Scan Parcel QR Code': 'Сканировать QR-код посылки',
       'Tap to Scan QR Code': 'Нажмите для сканирования QR-кода',
-      'Read driver terms & service policies': 'Ознакомьтесь с условиями и правилами сервиса',
-      'Data usage & privacy standards': 'Стандарты использования данных и конфиденциальности',
+      'Read driver terms & service policies':
+          'Ознакомьтесь с условиями и правилами сервиса',
+      'Data usage & privacy standards':
+          'Стандарты использования данных и конфиденциальности',
       'Account & data deletion options': 'Параметры удаления аккаунта и данных',
       'To': 'Кому',
       'COD Pending Cash': 'Ожидаемые наличные за наложенный платеж',
-      'Choose your preferred visual appearance mode': 'Выберите предпочтительный режим оформления',
+      'Choose your preferred visual appearance mode':
+          'Выберите предпочтительный режим оформления',
       'Delivery OTP *': 'OTP код доставки *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Наведите камеру на QR-код для автоматического поиска.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Наведите камеру на QR-код для автоматического поиска.',
       'Proof of Delivery (POD)': 'Подтверждение доставки (POD)',
       'Scan QR': 'Сканировать QR',
       'Theme Preference': 'Выбор темы',
       'GPS Location is Turned OFF': 'Геолокация GPS отключена',
       'Location Access Mandatory': 'Доступ к геопозиции обязателен',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'Приложению требуется активная геолокация GPS для назначения заказов и отслеживания.\n\nПожалуйста, включите геолокацию в настройках.',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'Приложению требуется активная геолокация GPS для назначения заказов и отслеживания.\n\nПожалуйста, включите геолокацию в настройках.',
       'Share Shift Handover on WhatsApp': 'Поделиться Сдачей Смены в WhatsApp',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Офлайн-режим — Данные доставки зашифрованы в локальной очереди',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Интернет Восстановлен — Синхронизация доставок с сервером...',
-      'offline deliveries queued (will auto-sync when online)': 'офлайн-доставок в очереди (синхронизируются при сети)',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Офлайн-режим — Данные доставки зашифрованы в локальной очереди',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Интернет Восстановлен — Синхронизация доставок с сервером...',
+      'offline deliveries queued (will auto-sync when online)':
+          'офлайн-доставок в очереди (синхронизируются при сети)',
       'Paste': 'Вставить',
       'Delivered Cash': 'Собранные Наличные',
       'Unsettled Cash': 'Несданные Наличные',
@@ -3105,19 +3981,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Сдача Смены Завершена',
       'Camera Permission Required': 'Требуется Разрешение на Камеру',
       'Location Permission Required': 'Требуется Разрешение на Геолокацию',
-      'Please allow location access to continue delivering': 'Разрешите доступ к геопозиции для продолжения доставок',
-      'Please allow camera access to take proof of delivery photos': 'Разрешите доступ к камере для фотоподтверждения вручения',
+      'Please allow location access to continue delivering':
+          'Разрешите доступ к геопозиции для продолжения доставок',
+      'Please allow camera access to take proof of delivery photos':
+          'Разрешите доступ к камере для фотоподтверждения вручения',
       'Signature Required': 'Требуется Подпись',
-      'Receiver signature is mandatory for POD verification': 'Подпись получателя обязательна для подтверждения вручения',
+      'Receiver signature is mandatory for POD verification':
+          'Подпись получателя обязательна для подтверждения вручения',
       'Delivery OTP Verified': 'Код OTP Доставки Подтвержден',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'Неверный OTP. Попросите у клиента правильный 4-значный код.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'Неверный OTP. Попросите у клиента правильный 4-значный код.',
       'Offline Delivery Queued': 'Офлайн-доставка Добавлена в Очередь',
-      'Delivery recorded locally and will sync when internet is available.': 'Доставка сохранена локально и синхронизируется при появлении сети.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Доставка сохранена локально и синхронизируется при появлении сети.',
       'All Pick Tasks Completed': 'Все Задачи Сборки Выполнены',
-      'No active warehouse pick tasks found': 'Активных задач сборки на складе не найдено',
-      'Network Error. Please check your internet connection.': 'Ошибка Сети. Проверьте подключение к интернету.',
-      'Session Expired. Please sign in again.': 'Сессия Истекла. Пожалуйста, войдите снова.',
+      'No active warehouse pick tasks found':
+          'Активных задач сборки на складе не найдено',
+      'Network Error. Please check your internet connection.':
+          'Ошибка Сети. Проверьте подключение к интернету.',
+      'Session Expired. Please sign in again.':
+          'Сессия Истекла. Пожалуйста, войдите снова.',
       'Delivery Completed Successfully': 'Доставка Успешно Завершена',
+      'Call': 'Позвонить',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Маршрут',
+      'Load more parcels': 'Загрузить ещё посылки',
+      'Loading more parcels...': 'Загрузка посылок...',
+      'Submitting...': 'Отправка...',
+      'Share live location during delivery':
+          'Делиться геопозицией во время доставки',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Только когда посылка в доставке. Отключите в любое время.',
     },
     'sw': {
       'Rider Portal': 'Lango la Mhudumu',
@@ -3132,7 +4026,8 @@ class AppTranslations {
       'Delivered': 'Imewasilishwa',
       'COD Parcels Log': 'Kumbukumbu ya Vifurushi',
       'Parcel Search & QR Scanner': 'Utafutaji wa Kifurushi & Skana ya QR',
-      'Type tracking code or tap QR icon to scan': 'Andika nambari ya kufuatilia au gusa aikoni ya QR kuskeni',
+      'Type tracking code or tap QR icon to scan':
+          'Andika nambari ya kufuatilia au gusa aikoni ya QR kuskeni',
       'Open Camera Scanner': 'Fungua Skana ya Kamera',
       'Account & Security': 'Akaunti & Usalama',
       'App Settings & Preferences': 'Mipangilio ya Programu',
@@ -3142,7 +4037,11 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Imewasilishwa (POD Imethibitishwa)',
       'Mark Delivered & POD': 'Weka Alama Imewasilishwa',
       'Receiver Name *': 'Jina la Mpokeaji *',
-      'Photo Proof (Camera or Gallery)': 'Ushahidi wa Picha (Kamera au Matunzio)',
+      'Cash Collected *': 'Fedha Taslimu Zilizokusanywa *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'Fedha inayotarajiwa imejazwa mapema. Badilisha tu ikiwa mpokeaji amelipa kiasi tofauti.',
+      'Photo Proof (Camera or Gallery)':
+          'Ushahidi wa Picha (Kamera au Matunzio)',
       'Camera': 'Kamera',
       'Gallery': 'Matunzio',
       'Customer Digital Signature': 'Saini ya Dijitali ya Mteja',
@@ -3152,7 +4051,8 @@ class AppTranslations {
       'Cancel': 'Ghairi',
       'Update Password': 'Sasisha Nenosiri',
       'Select App Language': 'Chagua Lugha ya Programu',
-      'Choose your preferred language for the Rider Portal': 'Chagua lugha unayopendelea kwa Lango la Mhudumu',
+      'Choose your preferred language for the Rider Portal':
+          'Chagua lugha unayopendelea kwa Lango la Mhudumu',
       'Search Parcels...': 'Tafuta Vifurushi...',
       'Pending': 'Inasubiri',
       'In Transit': 'Iko Safarini',
@@ -3160,7 +4060,8 @@ class AppTranslations {
       'Out for Delivery': 'Iko Nje kwa Uwasilishaji',
       'Returned': 'Imerudishwa',
       'Cheetah Driver Portal': 'Lango la Dereva la Cheetah',
-      'Official Rider & Delivery Agent App': 'Programu Rasmi ya Mhudumu & Wakala',
+      'Official Rider & Delivery Agent App':
+          'Programu Rasmi ya Mhudumu & Wakala',
       'Email Address': 'Barua Pepe',
       'Password': 'Nenosiri',
       'e.g. rider@your-domain.example': 'k.m. rider@your-domain.example',
@@ -3168,13 +4069,16 @@ class AppTranslations {
       'Sign In': 'Ingia',
       'Authenticating...': 'Inathibitisha...',
       'Reset Your Password': 'Weka Upya Nenosiri Lako',
-      'Enter your email address to receive an official password reset link.': 'Ingiza barua pepe yako kupata kiungo rasmi cha kuweka upya nenosiri.',
+      'Enter your email address to receive an official password reset link.':
+          'Ingiza barua pepe yako kupata kiungo rasmi cha kuweka upya nenosiri.',
       'Send Reset Link': 'Tuma Kiungo',
       'TURN ON GPS': 'WASHA GPS',
       'GPS Location Services Disabled': 'Huduma za Mahali za GPS Zimezimwa',
       'Grant Location Permission': 'Toa Ruhusa ya Mahali',
-      'Please enable GPS location services on your device to continue using the app.': 'Tafadhali washa huduma za mahali za GPS kwenye kifaa chako ili kuendelea kutumia programu.',
-      'Location permission is required for real-time delivery tracking.': 'Ruhusa ya mahali inahitajika kwa kufuatilia uwasilishaji kwa wakati halisi.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Tafadhali washa huduma za mahali za GPS kwenye kifaa chako ili kuendelea kutumia programu.',
+      'Location permission is required for real-time delivery tracking.':
+          'Ruhusa ya mahali inahitajika kwa kufuatilia uwasilishaji kwa wakati halisi.',
       'Current Password': 'Nenosiri la Sasa',
       'New Password': 'Nenosiri Jipya',
       'Confirm New Password': 'Thibitisha Nenosiri Jipya',
@@ -3219,17 +4123,23 @@ class AppTranslations {
       'Total Paid': 'Jumla Iliyolipwa',
       'Recent Payouts': 'Malipo ya Hivi Karibuni',
       'No payouts yet': 'Bado hakuna malipo',
-      'Search by Tracking #, Name, Address...': 'Tafuta kwa nambari ya ufuatiliaji, jina, anwani...',
-      'Search by tracking # or receiver...': 'Tafuta kwa nambari au mpokeaji...',
+      'Search by Tracking #, Name, Address...':
+          'Tafuta kwa nambari ya ufuatiliaji, jina, anwani...',
+      'Search by tracking # or receiver...':
+          'Tafuta kwa nambari au mpokeaji...',
       'All Parcels': 'Vifurushi Vyote',
       'Delivered Today': 'Imewasilishwa Leo',
-      'No matching parcels found.': 'Hakuna vifurushi vilivyolingana vilivyopatikana.',
+      'No matching parcels found.':
+          'Hakuna vifurushi vilivyolingana vilivyopatikana.',
       'No Deliveries Found': 'Hakuna Utoaji Uliopatikana',
-      'Pull down to refresh or change filters': 'Vuta chini ili kuonyesha upya au kubadilisha vichujio',
+      'Pull down to refresh or change filters':
+          'Vuta chini ili kuonyesha upya au kubadilisha vichujio',
       'Pending COD Collection': 'Mkusanyiko wa COD Unaosubiri',
-      'To be collected upon parcel delivery': 'Itakusanywa wakati wa uwasilishaji wa kifurushi',
+      'To be collected upon parcel delivery':
+          'Itakusanywa wakati wa uwasilishaji wa kifurushi',
       'Daily Performance': 'Utendaji wa Kila Siku',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Fedha za COD Zilizowasilishwa Zinazosubiri Makazi ya Tawi',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Fedha za COD Zilizowasilishwa Zinazosubiri Makazi ya Tawi',
       'Awaiting settlement': 'Inasubiri makazi',
       'No COD deliveries assigned.': 'Hakuna usafirishaji wa COD uliopangwa.',
       'Rider Account Active': 'Akaunti ya Dereva Inatumika',
@@ -3238,59 +4148,94 @@ class AppTranslations {
       'App Version': 'Toleo la Programu',
       'Scan Parcel AWB': 'Changanua AWB ya Kifurushi',
       'Choose Profile Picture': 'Chagua Picha ya Wasifu',
-      'Upload a custom photo or pick an official website avatar': 'Pakia picha maalum au chagua picha ya tovuti',
+      'Upload a custom photo or pick an official website avatar':
+          'Pakia picha maalum au chagua picha ya tovuti',
       'Website Preset Avatars': 'Picha Zilizowekwa Awali za Tovuti',
       'System Theme (Auto)': 'Mandhari ya Mfumo (Otomatiki)',
-      'Matches device system light / dark settings': 'Inalingana na mipangilio ya kifaa',
-      'Sleek dark theme optimized for night duty': 'Mandhari meusi yaliyoboreshwa kwa usiku',
-      'Clean high-contrast theme for daylight visibility': 'Mandhari mepesi yenye mwangaza mzuri mchana',
+      'Matches device system light / dark settings':
+          'Inalingana na mipangilio ya kifaa',
+      'Sleek dark theme optimized for night duty':
+          'Mandhari meusi yaliyoboreshwa kwa usiku',
+      'Clean high-contrast theme for daylight visibility':
+          'Mandhari mepesi yenye mwangaza mzuri mchana',
       'Change Password': 'Badilisha Nenosiri',
-      'Update your rider account security password': 'Sasisha nenosiri la usalama la akaunti yako',
-      'Are you sure you want to sign out of the Driver App?': 'Je, una uhakika unataka kutoka kwenye programu?',
+      'Update your rider account security password':
+          'Sasisha nenosiri la usalama la akaunti yako',
+      'Are you sure you want to sign out of the Driver App?':
+          'Je, una uhakika unataka kutoka kwenye programu?',
       'Scan Parcel QR / Barcode': 'Changanua QR au Barcode ya Kifurushi',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Kuchanganua au kuandika msimbo huchuja orodha ya uwasilishaji kiotomatiki.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Kuchanganua au kuandika msimbo huchuja orodha ya uwasilishaji kiotomatiki.',
       'Scan Parcel QR Code': 'Changanua Msimbo wa QR wa Kifurushi',
       'Tap to Scan QR Code': 'Gusa ili Kuchanganua Msimbo wa QR',
-      'Read driver terms & service policies': 'Soma masharti ya dereva na sera za huduma',
-      'Data usage & privacy standards': 'Viwango vya matumizi ya data na faragha',
+      'Read driver terms & service policies':
+          'Soma masharti ya dereva na sera za huduma',
+      'Data usage & privacy standards':
+          'Viwango vya matumizi ya data na faragha',
       'Account & data deletion options': 'Chaguzi za kufuta akaunti na data',
       'To': 'Kwa',
       'COD Pending Cash': 'Pesa za COD Zinazosubiri',
-      'Choose your preferred visual appearance mode': 'Chagua muonekano wako unaopendelea',
+      'Choose your preferred visual appearance mode':
+          'Chagua muonekano wako unaopendelea',
       'Delivery OTP *': 'OTP ya Uwasilishaji *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Elekeza kamera kwenye msimbo wa QR ili kuchanganua kiotomatiki.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Elekeza kamera kwenye msimbo wa QR ili kuchanganua kiotomatiki.',
       'Proof of Delivery (POD)': 'Uthibitisho wa Uwasilishaji (POD)',
       'Scan QR': 'Changanua QR',
       'Theme Preference': 'Upendeleo wa Mandhari',
       'GPS Location is Turned OFF': 'Mahali pa GPS Kumezimwa',
       'Location Access Mandatory': 'Idhini ya Mahali ni Lazima',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'Programu inahitaji Mahali pa GPS kwa ufuatiliaji wa moja kwa moja.\n\nTafadhali washa Mahali kwenye mipangilio ili kuendelea.',
-      'Share Shift Handover on WhatsApp': 'Shiriki Makabidhiano ya Zamu kwenye WhatsApp',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Hali ya Nje ya Mtandao Iko Hewani — Uwasilishaji utafungwa na kuhifadhiwa hapa',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Mtandao Umerejea — Inaoanisha uwasilishaji na seva...',
-      'offline deliveries queued (will auto-sync when online)': 'uwasilishaji wa nje ya mtandao unasubiri (utaunganishwa mtandao ukirudi)',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'Programu inahitaji Mahali pa GPS kwa ufuatiliaji wa moja kwa moja.\n\nTafadhali washa Mahali kwenye mipangilio ili kuendelea.',
+      'Share Shift Handover on WhatsApp':
+          'Shiriki Makabidhiano ya Zamu kwenye WhatsApp',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Hali ya Nje ya Mtandao Iko Hewani — Uwasilishaji utafungwa na kuhifadhiwa hapa',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Mtandao Umerejea — Inaoanisha uwasilishaji na seva...',
+      'offline deliveries queued (will auto-sync when online)':
+          'uwasilishaji wa nje ya mtandao unasubiri (utaunganishwa mtandao ukirudi)',
       'Paste': 'Bandika',
       'Delivered Cash': 'Fedha Zilizokusanywa',
       'Unsettled Cash': 'Fedha Ambazo Hazijatuliwa',
       'Total Shift Cash': 'Jumla ya Fedha za Zamu',
       'Shift Handover Summary': 'Muhtasari wa Makabidhiano ya Zamu',
-      'Delivery Handover Completed': 'Makabidhiano ya Uwasilishaji Yamekamilika',
+      'Delivery Handover Completed':
+          'Makabidhiano ya Uwasilishaji Yamekamilika',
       'Camera Permission Required': 'Ruhusa ya Kamera Inahitajika',
       'Location Permission Required': 'Ruhusa ya Eneo Inahitajika',
-      'Please allow location access to continue delivering': 'Tafadhali ruhusu eneo ili uendelee na uwasilishaji',
-      'Please allow camera access to take proof of delivery photos': 'Tafadhali ruhusu kamera ili kupiga picha za uthibitisho wa uwasilishaji',
+      'Please allow location access to continue delivering':
+          'Tafadhali ruhusu eneo ili uendelee na uwasilishaji',
+      'Please allow camera access to take proof of delivery photos':
+          'Tafadhali ruhusu kamera ili kupiga picha za uthibitisho wa uwasilishaji',
       'Signature Required': 'Sahihi Inahitajika',
-      'Receiver signature is mandatory for POD verification': 'Sahihi ya mpokeaji ni lazima kwa uthibitisho wa POD',
+      'Receiver signature is mandatory for POD verification':
+          'Sahihi ya mpokeaji ni lazima kwa uthibitisho wa POD',
       'Delivery OTP Verified': 'Nambari ya Siri (OTP) Imethibitishwa',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'OTP si sahihi. Tafadhali muombe mteja msimbo sahihi wa tarakimu 4.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'OTP si sahihi. Tafadhali muombe mteja msimbo sahihi wa tarakimu 4.',
       'Offline Delivery Queued': 'Uwasilishaji wa Nje ya Mtandao Umepangwa',
-      'Delivery recorded locally and will sync when internet is available.': 'Uwasilishaji umehifadhiwa na utalandanishwa mtandao ukipatikana.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Uwasilishaji umehifadhiwa na utalandanishwa mtandao ukipatikana.',
       'All Pick Tasks Completed': 'Majukumu Yote ya Kuchukua Yamekamilika',
-      'No active warehouse pick tasks found': 'Hakuna majukumu ya bohari yanayoendelea',
-      'Network Error. Please check your internet connection.': 'Hitilafu ya Mtandao. Tafadhali thibitisha muunganisho wako.',
-      'Session Expired. Please sign in again.': 'Muda wa Kipindi Umeisha. Tafadhali ingia tena.',
+      'No active warehouse pick tasks found':
+          'Hakuna majukumu ya bohari yanayoendelea',
+      'Network Error. Please check your internet connection.':
+          'Hitilafu ya Mtandao. Tafadhali thibitisha muunganisho wako.',
+      'Session Expired. Please sign in again.':
+          'Muda wa Kipindi Umeisha. Tafadhali ingia tena.',
       'Delivery Completed Successfully': 'Uwasilishaji Umekamilika Kikamilifu',
+      'Call': 'Piga simu',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Nenda',
+      'Load more parcels': 'Pakia vifurushi zaidi',
+      'Loading more parcels...': 'Inapakia vifurushi zaidi...',
+      'Submitting...': 'Inatuma...',
+      'Share live location during delivery':
+          'Shiriki eneo la moja kwa moja wakati wa uwasilishaji',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Wakati tu kifurushi kiko njiani. Zima wakati wowote.',
     },
     'tr': {
       'Rider Portal': 'Kurye Portalı',
@@ -3305,7 +4250,8 @@ class AppTranslations {
       'Delivered': 'Teslim Edildi',
       'COD Parcels Log': 'Kapıda Ödeme Paket Kaydı',
       'Parcel Search & QR Scanner': 'Paket Arama ve QR Tarayıcı',
-      'Type tracking code or tap QR icon to scan': 'Takip kodunu yazın veya taramak için QR simgesine dokunun',
+      'Type tracking code or tap QR icon to scan':
+          'Takip kodunu yazın veya taramak için QR simgesine dokunun',
       'Open Camera Scanner': 'Kamera Tarayıcısını Aç',
       'Account & Security': 'Hesap ve Güvenlik',
       'App Settings & Preferences': 'Uygulama Ayarları ve Tercihleri',
@@ -3315,6 +4261,9 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Teslim Edildi (Doğrulandı)',
       'Mark Delivered & POD': 'Teslim Edildi Olarak İşaretle',
       'Receiver Name *': 'Alıcı Adı *',
+      'Cash Collected *': 'Tahsil Edilen Nakit *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'Beklenen nakit önceden doldurulmuştur. Yalnızca alıcı farklı bir tutar ödediyse değiştirin.',
       'Photo Proof (Camera or Gallery)': 'Fotoğraf Kanıtı (Kamera veya Galeri)',
       'Camera': 'Kamera',
       'Gallery': 'Galeri',
@@ -3325,7 +4274,8 @@ class AppTranslations {
       'Cancel': 'İptal',
       'Update Password': 'Şifreyi Güncelle',
       'Select App Language': 'Uygulama Dilini Seçin',
-      'Choose your preferred language for the Rider Portal': 'Kurye Portalı için tercih ettiğiniz dili seçin',
+      'Choose your preferred language for the Rider Portal':
+          'Kurye Portalı için tercih ettiğiniz dili seçin',
       'Search Parcels...': 'Paket Ara...',
       'Pending': 'Beklemede',
       'In Transit': 'Taşıma Halinde',
@@ -3333,7 +4283,8 @@ class AppTranslations {
       'Out for Delivery': 'Dağıtıma Çıktı',
       'Returned': 'İade Edildi',
       'Cheetah Driver Portal': 'Cheetah Sürücü Portalı',
-      'Official Rider & Delivery Agent App': 'Resmi Kurye ve Teslimat Uygulaması',
+      'Official Rider & Delivery Agent App':
+          'Resmi Kurye ve Teslimat Uygulaması',
       'Email Address': 'E-posta Adresi',
       'Password': 'Şifre',
       'e.g. rider@your-domain.example': 'örn. rider@your-domain.example',
@@ -3341,13 +4292,16 @@ class AppTranslations {
       'Sign In': 'Giriş Yap',
       'Authenticating...': 'Doğrulanıyor...',
       'Reset Your Password': 'Şifrenizi Sıfırlayın',
-      'Enter your email address to receive an official password reset link.': 'Resmi bir şifre sıfırlama bağlantısı almak için e-posta adresinizi girin.',
+      'Enter your email address to receive an official password reset link.':
+          'Resmi bir şifre sıfırlama bağlantısı almak için e-posta adresinizi girin.',
       'Send Reset Link': 'Sıfırlama Bağlantısını Gönder',
       'TURN ON GPS': 'GPS\'İ AÇ',
       'GPS Location Services Disabled': 'GPS Konum Servisleri Devre Dışı',
       'Grant Location Permission': 'Konum İzni Ver',
-      'Please enable GPS location services on your device to continue using the app.': 'Uygulamayı kullanmaya devam etmek için lütfen cihazınızda GPS konum servislerini etkinleştirin.',
-      'Location permission is required for real-time delivery tracking.': 'Gerçek zamanlı teslimat takibi için konum izni gereklidir.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Uygulamayı kullanmaya devam etmek için lütfen cihazınızda GPS konum servislerini etkinleştirin.',
+      'Location permission is required for real-time delivery tracking.':
+          'Gerçek zamanlı teslimat takibi için konum izni gereklidir.',
       'Current Password': 'Mevcut Şifre',
       'New Password': 'Yeni Şifre',
       'Confirm New Password': 'Yeni Şifreyi Onayla',
@@ -3392,17 +4346,22 @@ class AppTranslations {
       'Total Paid': 'Toplam Ödenen',
       'Recent Payouts': 'Son Ödemeler',
       'No payouts yet': 'Henüz ödeme yok',
-      'Search by Tracking #, Name, Address...': 'Takip no, isim veya adrese göre ara...',
-      'Search by tracking # or receiver...': 'Takip no veya alıcıya göre ara...',
+      'Search by Tracking #, Name, Address...':
+          'Takip no, isim veya adrese göre ara...',
+      'Search by tracking # or receiver...':
+          'Takip no veya alıcıya göre ara...',
       'All Parcels': 'Tüm Paketler',
       'Delivered Today': 'Bugün Teslim Edildi',
       'No matching parcels found.': 'Eşleşen paket bulunamadı.',
       'No Deliveries Found': 'Teslimat Bulunamadı',
-      'Pull down to refresh or change filters': 'Yenilemek veya filtreleri değiştirmek için aşağı çekin',
+      'Pull down to refresh or change filters':
+          'Yenilemek veya filtreleri değiştirmek için aşağı çekin',
       'Pending COD Collection': 'Bekleyen Kapıda Ödeme Tahsilatı',
-      'To be collected upon parcel delivery': 'Paket tesliminde tahsil edilecek',
+      'To be collected upon parcel delivery':
+          'Paket tesliminde tahsil edilecek',
       'Daily Performance': 'Günlük Performans',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Şube mutabakatı bekleyen teslim edilmiş kapıda ödeme tutarı',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Şube mutabakatı bekleyen teslim edilmiş kapıda ödeme tutarı',
       'Awaiting settlement': 'Mutabakat bekleniyor',
       'No COD deliveries assigned.': 'Atanmış kapıda ödemeli teslimat yok.',
       'Rider Account Active': 'Kurye Hesabı Aktif',
@@ -3411,38 +4370,54 @@ class AppTranslations {
       'App Version': 'Uygulama Sürümü',
       'Scan Parcel AWB': 'Paket Konşimentosunu Tara',
       'Choose Profile Picture': 'Profil Resmi Seç',
-      'Upload a custom photo or pick an official website avatar': 'Özel bir fotoğraf yükleyin veya resmi bir avatar seçin',
+      'Upload a custom photo or pick an official website avatar':
+          'Özel bir fotoğraf yükleyin veya resmi bir avatar seçin',
       'Website Preset Avatars': 'Hazır Web Sitesi Avatarları',
       'System Theme (Auto)': 'Sistem Teması (Otomatik)',
-      'Matches device system light / dark settings': 'Cihazın açık/koyu ayarlarına uyar',
-      'Sleek dark theme optimized for night duty': 'Gece mesaisi için optimize edilmiş koyu tema',
-      'Clean high-contrast theme for daylight visibility': 'Gündüz görünürlüğü için yüksek kontrastlı açık tema',
+      'Matches device system light / dark settings':
+          'Cihazın açık/koyu ayarlarına uyar',
+      'Sleek dark theme optimized for night duty':
+          'Gece mesaisi için optimize edilmiş koyu tema',
+      'Clean high-contrast theme for daylight visibility':
+          'Gündüz görünürlüğü için yüksek kontrastlı açık tema',
       'Change Password': 'Şifreyi Değiştir',
-      'Update your rider account security password': 'Hesabınızın güvenlik şifresini güncelleyin',
-      'Are you sure you want to sign out of the Driver App?': 'Uygulamadan çıkış yapmak istediğinize emin misiniz?',
+      'Update your rider account security password':
+          'Hesabınızın güvenlik şifresini güncelleyin',
+      'Are you sure you want to sign out of the Driver App?':
+          'Uygulamadan çıkış yapmak istediğinize emin misiniz?',
       'Scan Parcel QR / Barcode': 'Paket QR / Barkodunu Tara',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Kodu taramak veya yazmak teslimat listenizi otomatik olarak filtreler.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Kodu taramak veya yazmak teslimat listenizi otomatik olarak filtreler.',
       'Scan Parcel QR Code': 'Paket QR Kodunu Tara',
       'Tap to Scan QR Code': 'QR Kodu Taramak için Dokunun',
-      'Read driver terms & service policies': 'Sürücü şartlarını ve hizmet politikalarını okuyun',
-      'Data usage & privacy standards': 'Veri kullanımı ve gizlilik standartları',
+      'Read driver terms & service policies':
+          'Sürücü şartlarını ve hizmet politikalarını okuyun',
+      'Data usage & privacy standards':
+          'Veri kullanımı ve gizlilik standartları',
       'Account & data deletion options': 'Hesap ve veri silme seçenekleri',
       'To': 'Alıcı',
       'COD Pending Cash': 'Bekleyen Kapıda Ödeme Nakdi',
-      'Choose your preferred visual appearance mode': 'Tercih ettiğiniz görünüm modunu seçin',
+      'Choose your preferred visual appearance mode':
+          'Tercih ettiğiniz görünüm modunu seçin',
       'Delivery OTP *': 'Teslimat OTP *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Kamerayı QR koda doğrultun. Taranan kod otomatik olarak aranacaktır.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Kamerayı QR koda doğrultun. Taranan kod otomatik olarak aranacaktır.',
       'Proof of Delivery (POD)': 'Teslimat Kanıtı (POD)',
       'Scan QR': 'QR Tara',
       'Theme Preference': 'Tema Tercihi',
       'GPS Location is Turned OFF': 'GPS Konumu Kapalı',
       'Location Access Mandatory': 'Konum Erişimi Zorunludur',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'Sipariş atamaları ve canlı takip için GPS konumu zorunludur.\n\nDevam etmek için lütfen ayarlardan konumu açın.',
-      'Share Shift Handover on WhatsApp': 'Vardiya Teslimatını WhatsApp\'ta Paylaş',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Çevrimdışı Mod Etkin — Teslimatlar şifrelenip yerel olarak kuyruğa alınacak',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'İnternet Geri Geldi — Bekleyen teslimatlar sunucuyla eşitleniyor...',
-      'offline deliveries queued (will auto-sync when online)': 'çevrimdışı teslimat kuyrukta (çevrimiçi olunca eşitlenecek)',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'Sipariş atamaları ve canlı takip için GPS konumu zorunludur.\n\nDevam etmek için lütfen ayarlardan konumu açın.',
+      'Share Shift Handover on WhatsApp':
+          'Vardiya Teslimatını WhatsApp\'ta Paylaş',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Çevrimdışı Mod Etkin — Teslimatlar şifrelenip yerel olarak kuyruğa alınacak',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'İnternet Geri Geldi — Bekleyen teslimatlar sunucuyla eşitleniyor...',
+      'offline deliveries queued (will auto-sync when online)':
+          'çevrimdışı teslimat kuyrukta (çevrimiçi olunca eşitlenecek)',
       'Paste': 'Yapıştır',
       'Delivered Cash': 'Teslim Edilen Nakit',
       'Unsettled Cash': 'Hesaplanmamış Nakit',
@@ -3451,19 +4426,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Teslimat Devri Tamamlandı',
       'Camera Permission Required': 'Kamera İzni Gerekli',
       'Location Permission Required': 'Konum İzni Gerekli',
-      'Please allow location access to continue delivering': 'Teslimata devam etmek için lütfen konum erişimine izin verin',
-      'Please allow camera access to take proof of delivery photos': 'Teslimat kanıtı fotoğrafları çekmek için lütfen kameraya izin verin',
+      'Please allow location access to continue delivering':
+          'Teslimata devam etmek için lütfen konum erişimine izin verin',
+      'Please allow camera access to take proof of delivery photos':
+          'Teslimat kanıtı fotoğrafları çekmek için lütfen kameraya izin verin',
       'Signature Required': 'İmza Gerekli',
-      'Receiver signature is mandatory for POD verification': 'Teslimat kanıtı (POD) için alıcı imzası zorunludur',
+      'Receiver signature is mandatory for POD verification':
+          'Teslimat kanıtı (POD) için alıcı imzası zorunludur',
       'Delivery OTP Verified': 'Teslimat OTP Doğrulandı',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'Hatalı OTP. Lütfen müşteriden 4 haneli doğru kodu isteyin.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'Hatalı OTP. Lütfen müşteriden 4 haneli doğru kodu isteyin.',
       'Offline Delivery Queued': 'Çevrimdışı Teslimat Kuyruğa Alındı',
-      'Delivery recorded locally and will sync when internet is available.': 'Teslimat cihaza kaydedildi, internet olduğunda eşitlenecek.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Teslimat cihaza kaydedildi, internet olduğunda eşitlenecek.',
       'All Pick Tasks Completed': 'Tüm Toplama Görevleri Tamamlandı',
-      'No active warehouse pick tasks found': 'Aktif depo toplama görevi bulunamadı',
-      'Network Error. Please check your internet connection.': 'Ağ Hatası. Lütfen internet bağlantınızı kontrol edin.',
-      'Session Expired. Please sign in again.': 'Oturum Süresi Doldu. Lütfen tekrar giriş yapın.',
+      'No active warehouse pick tasks found':
+          'Aktif depo toplama görevi bulunamadı',
+      'Network Error. Please check your internet connection.':
+          'Ağ Hatası. Lütfen internet bağlantınızı kontrol edin.',
+      'Session Expired. Please sign in again.':
+          'Oturum Süresi Doldu. Lütfen tekrar giriş yapın.',
       'Delivery Completed Successfully': 'Teslimat Başarıyla Tamamlandı',
+      'Call': 'Ara',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Yol Tarifi',
+      'Load more parcels': 'Daha fazla paket yükle',
+      'Loading more parcels...': 'Daha fazla paket yükleniyor...',
+      'Submitting...': 'Gönderiliyor...',
+      'Share live location during delivery':
+          'Teslimat sırasında canlı konum paylaş',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Yalnızca paket yoldayken. İstediğiniz zaman kapatın.',
     },
     'vi-vn': {
       'Rider Portal': 'Cổng Thông Tin Tài Xế',
@@ -3478,7 +4471,8 @@ class AppTranslations {
       'Delivered': 'Đã Giao',
       'COD Parcels Log': 'Nhật Ký Bưu Kiện COD',
       'Parcel Search & QR Scanner': 'Tìm Kiếm Bưu Kiện & Quét QR',
-      'Type tracking code or tap QR icon to scan': 'Nhập mã theo dõi hoặc chạm vào biểu tượng QR để quét',
+      'Type tracking code or tap QR icon to scan':
+          'Nhập mã theo dõi hoặc chạm vào biểu tượng QR để quét',
       'Open Camera Scanner': 'Mở Máy Quét Camera',
       'Account & Security': 'Tài Khoản & Bảo Mật',
       'App Settings & Preferences': 'Cài Đặt Ứng Dụng',
@@ -3488,7 +4482,11 @@ class AppTranslations {
       'Delivered (POD Verified)': 'Đã Giao (Đã Xác Nhận)',
       'Mark Delivered & POD': 'Đánh Dấu Đã Giao & POD',
       'Receiver Name *': 'Tên Người Nhận *',
-      'Photo Proof (Camera or Gallery)': 'Bằng Chứng Hình Ảnh (Camera hoặc Thư Viện)',
+      'Cash Collected *': 'Tiền Mặt Đã Thu *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          'Số tiền mặt dự kiến đã được điền sẵn. Chỉ thay đổi nếu người nhận đã trả một số tiền khác.',
+      'Photo Proof (Camera or Gallery)':
+          'Bằng Chứng Hình Ảnh (Camera hoặc Thư Viện)',
       'Camera': 'Camera',
       'Gallery': 'Thư Viện',
       'Customer Digital Signature': 'Chữ Ký Số Khách Hàng',
@@ -3498,7 +4496,8 @@ class AppTranslations {
       'Cancel': 'Hủy',
       'Update Password': 'Cập Nhật Mật Khẩu',
       'Select App Language': 'Chọn Ngôn Ngữ Ứng Dụng',
-      'Choose your preferred language for the Rider Portal': 'Chọn ngôn ngữ ưu tiên của bạn cho Cổng Thông Tin Tài Xế',
+      'Choose your preferred language for the Rider Portal':
+          'Chọn ngôn ngữ ưu tiên của bạn cho Cổng Thông Tin Tài Xế',
       'Search Parcels...': 'Tìm Kiếm Bưu Kiện...',
       'Pending': 'Đang Chờ',
       'In Transit': 'Đang Vận Chuyển',
@@ -3506,7 +4505,8 @@ class AppTranslations {
       'Out for Delivery': 'Đang Giao Hàng',
       'Returned': 'Đã Hoàn Trả',
       'Cheetah Driver Portal': 'Cổng Tài Xế Cheetah',
-      'Official Rider & Delivery Agent App': 'Ứng Dụng Tài Xế & Giao Hàng Chính Thức',
+      'Official Rider & Delivery Agent App':
+          'Ứng Dụng Tài Xế & Giao Hàng Chính Thức',
       'Email Address': 'Địa Chỉ Email',
       'Password': 'Mật Khẩu',
       'e.g. rider@your-domain.example': 'VD: rider@your-domain.example',
@@ -3514,13 +4514,16 @@ class AppTranslations {
       'Sign In': 'Đăng Nhập',
       'Authenticating...': 'Đang Xác Thực...',
       'Reset Your Password': 'Đặt Lại Mật Khẩu',
-      'Enter your email address to receive an official password reset link.': 'Nhập địa chỉ email của bạn để nhận liên kết đặt lại mật khẩu chính thức.',
+      'Enter your email address to receive an official password reset link.':
+          'Nhập địa chỉ email của bạn để nhận liên kết đặt lại mật khẩu chính thức.',
       'Send Reset Link': 'Gửi Liên Kết Đặt Lại',
       'TURN ON GPS': 'BẬT GPS',
       'GPS Location Services Disabled': 'Dịch Vụ Vị Trí GPS Bị Tắt',
       'Grant Location Permission': 'Cấp Quyền Vị Trí',
-      'Please enable GPS location services on your device to continue using the app.': 'Vui lòng bật dịch vụ vị trí GPS trên thiết bị của bạn để tiếp tục sử dụng ứng dụng.',
-      'Location permission is required for real-time delivery tracking.': 'Quyền vị trí là bắt buộc để theo dõi giao hàng theo thời gian thực.',
+      'Please enable GPS location services on your device to continue using the app.':
+          'Vui lòng bật dịch vụ vị trí GPS trên thiết bị của bạn để tiếp tục sử dụng ứng dụng.',
+      'Location permission is required for real-time delivery tracking.':
+          'Quyền vị trí là bắt buộc để theo dõi giao hàng theo thời gian thực.',
       'Current Password': 'Mật Khẩu Hiện Tại',
       'New Password': 'Mật Khẩu Mới',
       'Confirm New Password': 'Xác Nhận Mật Khẩu Mới',
@@ -3548,7 +4551,8 @@ class AppTranslations {
       'Active': 'Hoạt Động',
       'Assigned Branch': 'Chi Nhánh Đã Giao',
       'Warehouse Pick Tasks': 'Nhiệm vụ lấy hàng trong kho',
-      'No assigned pick tasks.': 'Không có nhiệm vụ lấy hàng nào được chỉ định.',
+      'No assigned pick tasks.':
+          'Không có nhiệm vụ lấy hàng nào được chỉ định.',
       'Start Picking': 'Bắt đầu lấy hàng',
       'Complete Task': 'Hoàn thành nhiệm vụ',
       'Assigned': 'Đã chỉ định',
@@ -3565,17 +4569,21 @@ class AppTranslations {
       'Total Paid': 'Tổng đã thanh toán',
       'Recent Payouts': 'Thanh toán gần đây',
       'No payouts yet': 'Chưa có khoản thanh toán nào',
-      'Search by Tracking #, Name, Address...': 'Tìm theo mã vận đơn, tên, địa chỉ...',
-      'Search by tracking # or receiver...': 'Tìm theo mã vận đơn hoặc người nhận...',
+      'Search by Tracking #, Name, Address...':
+          'Tìm theo mã vận đơn, tên, địa chỉ...',
+      'Search by tracking # or receiver...':
+          'Tìm theo mã vận đơn hoặc người nhận...',
       'All Parcels': 'Tất cả bưu kiện',
       'Delivered Today': 'Đã giao hôm nay',
       'No matching parcels found.': 'Không tìm thấy bưu kiện phù hợp.',
       'No Deliveries Found': 'Không tìm thấy chuyến giao hàng nào',
-      'Pull down to refresh or change filters': 'Kéo xuống để làm mới hoặc thay đổi bộ lọc',
+      'Pull down to refresh or change filters':
+          'Kéo xuống để làm mới hoặc thay đổi bộ lọc',
       'Pending COD Collection': 'Thu hộ COD đang chờ xử lý',
       'To be collected upon parcel delivery': 'Thu khi giao bưu kiện',
       'Daily Performance': 'Hiệu suất hàng ngày',
-      'Delivered COD Cash Awaiting Branch Settlement': 'Tiền mặt COD đã giao đang chờ quyết toán tại chi nhánh',
+      'Delivered COD Cash Awaiting Branch Settlement':
+          'Tiền mặt COD đã giao đang chờ quyết toán tại chi nhánh',
       'Awaiting settlement': 'Đang chờ quyết toán',
       'No COD deliveries assigned.': 'Không có đơn giao COD nào được chỉ định.',
       'Rider Account Active': 'Tài khoản tài xế đang hoạt động',
@@ -3584,38 +4592,53 @@ class AppTranslations {
       'App Version': 'Phiên bản ứng dụng',
       'Scan Parcel AWB': 'Quét vận đơn bưu kiện',
       'Choose Profile Picture': 'Chọn ảnh hồ sơ',
-      'Upload a custom photo or pick an official website avatar': 'Tải lên ảnh tùy chỉnh hoặc chọn hình đại diện chính thức',
+      'Upload a custom photo or pick an official website avatar':
+          'Tải lên ảnh tùy chỉnh hoặc chọn hình đại diện chính thức',
       'Website Preset Avatars': 'Hình đại diện cài sẵn của trang web',
       'System Theme (Auto)': 'Chủ đề hệ thống (Tự động)',
-      'Matches device system light / dark settings': 'Khớp với cài đặt sáng/tối của thiết bị',
-      'Sleek dark theme optimized for night duty': 'Chủ đề tối đẹp mắt được tối ưu hóa cho ca đêm',
-      'Clean high-contrast theme for daylight visibility': 'Chủ đề sáng có độ tương phản cao cho ban ngày',
+      'Matches device system light / dark settings':
+          'Khớp với cài đặt sáng/tối của thiết bị',
+      'Sleek dark theme optimized for night duty':
+          'Chủ đề tối đẹp mắt được tối ưu hóa cho ca đêm',
+      'Clean high-contrast theme for daylight visibility':
+          'Chủ đề sáng có độ tương phản cao cho ban ngày',
       'Change Password': 'Đổi mật khẩu',
-      'Update your rider account security password': 'Cập nhật mật khẩu bảo mật tài khoản của bạn',
-      'Are you sure you want to sign out of the Driver App?': 'Bạn có chắc chắn muốn đăng xuất khỏi ứng dụng không?',
+      'Update your rider account security password':
+          'Cập nhật mật khẩu bảo mật tài khoản của bạn',
+      'Are you sure you want to sign out of the Driver App?':
+          'Bạn có chắc chắn muốn đăng xuất khỏi ứng dụng không?',
       'Scan Parcel QR / Barcode': 'Quét mã QR / Mã vạch bưu kiện',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': 'Quét hoặc nhập mã sẽ tự động lọc danh sách giao hàng của bạn.',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          'Quét hoặc nhập mã sẽ tự động lọc danh sách giao hàng của bạn.',
       'Scan Parcel QR Code': 'Quét mã QR bưu kiện',
       'Tap to Scan QR Code': 'Nhấn để quét mã QR',
-      'Read driver terms & service policies': 'Đọc điều khoản tài xế & chính sách dịch vụ',
-      'Data usage & privacy standards': 'Tiêu chuẩn sử dụng dữ liệu & quyền riêng tư',
+      'Read driver terms & service policies':
+          'Đọc điều khoản tài xế & chính sách dịch vụ',
+      'Data usage & privacy standards':
+          'Tiêu chuẩn sử dụng dữ liệu & quyền riêng tư',
       'Account & data deletion options': 'Tùy chọn xóa tài khoản & dữ liệu',
       'To': 'Đến',
       'COD Pending Cash': 'Tiền mặt COD đang chờ xử lý',
-      'Choose your preferred visual appearance mode': 'Chọn chế độ giao diện ưa thích của bạn',
+      'Choose your preferred visual appearance mode':
+          'Chọn chế độ giao diện ưa thích của bạn',
       'Delivery OTP *': 'OTP giao hàng *',
       'OTP:': 'OTP:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': 'Hướng camera vào mã QR để tự động tìm kiếm.',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          'Hướng camera vào mã QR để tự động tìm kiếm.',
       'Proof of Delivery (POD)': 'Bằng chứng giao hàng (POD)',
       'Scan QR': 'Quét QR',
       'Theme Preference': 'Tùy chọn chủ đề',
       'GPS Location is Turned OFF': 'Vị trí GPS đã tắt',
       'Location Access Mandatory': 'Quyền truy cập vị trí là bắt buộc',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': 'Ứng dụng yêu cầu vị trí GPS để phân phối đơn hàng và theo dõi trực tiếp.\n\nVui lòng bật vị trí trong cài đặt để tiếp tục.',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          'Ứng dụng yêu cầu vị trí GPS để phân phối đơn hàng và theo dõi trực tiếp.\n\nVui lòng bật vị trí trong cài đặt để tiếp tục.',
       'Share Shift Handover on WhatsApp': 'Chia Sẻ Bàn Giao Ca Trên WhatsApp',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': 'Chế Độ Ngoại Tuyến — Đơn giao được mã hóa & lưu trữ cục bộ',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': 'Đã Khôi Phục Mạng — Đang đồng bộ đơn giao với máy chủ...',
-      'offline deliveries queued (will auto-sync when online)': 'đơn ngoại tuyến đang chờ (tự động đồng bộ khi có mạng)',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          'Chế Độ Ngoại Tuyến — Đơn giao được mã hóa & lưu trữ cục bộ',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          'Đã Khôi Phục Mạng — Đang đồng bộ đơn giao với máy chủ...',
+      'offline deliveries queued (will auto-sync when online)':
+          'đơn ngoại tuyến đang chờ (tự động đồng bộ khi có mạng)',
       'Paste': 'Dán',
       'Delivered Cash': 'Tiền Thu Hộ Đã Giao',
       'Unsettled Cash': 'Tiền Chưa Nộp Bưu Cục',
@@ -3624,19 +4647,37 @@ class AppTranslations {
       'Delivery Handover Completed': 'Bàn Giao Ca Giao Hàng Hoàn Tất',
       'Camera Permission Required': 'Yêu Cầu Quyền Truy Cập Máy Ảnh',
       'Location Permission Required': 'Yêu Cầu Quyền Vị Trí',
-      'Please allow location access to continue delivering': 'Vui lòng cấp quyền vị trí để tiếp tục giao hàng',
-      'Please allow camera access to take proof of delivery photos': 'Vui lòng cấp quyền máy ảnh để chụp ảnh bằng chứng giao hàng',
+      'Please allow location access to continue delivering':
+          'Vui lòng cấp quyền vị trí để tiếp tục giao hàng',
+      'Please allow camera access to take proof of delivery photos':
+          'Vui lòng cấp quyền máy ảnh để chụp ảnh bằng chứng giao hàng',
       'Signature Required': 'Yêu Cầu Chữ Ký',
-      'Receiver signature is mandatory for POD verification': 'Chữ ký người nhận là bắt buộc để xác nhận bằng chứng giao hàng',
+      'Receiver signature is mandatory for POD verification':
+          'Chữ ký người nhận là bắt buộc để xác nhận bằng chứng giao hàng',
       'Delivery OTP Verified': 'Đã Xác Minh Mã OTP Giao Hàng',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': 'Mã OTP không đúng. Vui lòng xin khách mã 4 chữ số chính xác.',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          'Mã OTP không đúng. Vui lòng xin khách mã 4 chữ số chính xác.',
       'Offline Delivery Queued': 'Đã Lưu Đơn Giao Ngoại Tuyến',
-      'Delivery recorded locally and will sync when internet is available.': 'Đơn hàng được ghi nhận và sẽ đồng bộ khi có internet.',
+      'Delivery recorded locally and will sync when internet is available.':
+          'Đơn hàng được ghi nhận và sẽ đồng bộ khi có internet.',
       'All Pick Tasks Completed': 'Tất Cả Nhiệm Vụ Lấy Hàng Đã Hoàn Tất',
-      'No active warehouse pick tasks found': 'Không có nhiệm vụ lấy hàng nào trong kho',
-      'Network Error. Please check your internet connection.': 'Lỗi Mạng. Vui lòng kiểm tra kết nối internet.',
-      'Session Expired. Please sign in again.': 'Phiên Hết Hạn. Vui lòng đăng nhập lại.',
+      'No active warehouse pick tasks found':
+          'Không có nhiệm vụ lấy hàng nào trong kho',
+      'Network Error. Please check your internet connection.':
+          'Lỗi Mạng. Vui lòng kiểm tra kết nối internet.',
+      'Session Expired. Please sign in again.':
+          'Phiên Hết Hạn. Vui lòng đăng nhập lại.',
       'Delivery Completed Successfully': 'Giao Hàng Thành Công',
+      'Call': 'Gọi',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': 'Chỉ đường',
+      'Load more parcels': 'Tải thêm bưu kiện',
+      'Loading more parcels...': 'Đang tải thêm bưu kiện...',
+      'Submitting...': 'Đang gửi...',
+      'Share live location during delivery':
+          'Chia sẻ vị trí trực tiếp khi giao hàng',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          'Chỉ khi bưu kiện đang giao. Tắt bất cứ lúc nào.',
     },
     'zh-tw': {
       'Rider Portal': '外送員入口網站',
@@ -3661,6 +4702,9 @@ class AppTranslations {
       'Delivered (POD Verified)': '已送達 (送達證明已驗證)',
       'Mark Delivered & POD': '標記為已送達並上傳送達證明',
       'Receiver Name *': '收件人姓名 *',
+      'Cash Collected *': '已收取現金 *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          '預期現金已預先填入。僅當收件人支付了不同金額時才更改。',
       'Photo Proof (Camera or Gallery)': '照片證明 (相機或相簿)',
       'Camera': '相機',
       'Gallery': '相簿',
@@ -3687,13 +4731,16 @@ class AppTranslations {
       'Sign In': '登入',
       'Authenticating...': '驗證中...',
       'Reset Your Password': '重設您的密碼',
-      'Enter your email address to receive an official password reset link.': '輸入您的電子郵件地址以接收官方密碼重設連結。',
+      'Enter your email address to receive an official password reset link.':
+          '輸入您的電子郵件地址以接收官方密碼重設連結。',
       'Send Reset Link': '發送重設連結',
       'TURN ON GPS': '開啟 GPS',
       'GPS Location Services Disabled': 'GPS 定位服務已停用',
       'Grant Location Permission': '授予位置權限',
-      'Please enable GPS location services on your device to continue using the app.': '請在您的裝置上啟用 GPS 定位服務以繼續使用應用程式。',
-      'Location permission is required for real-time delivery tracking.': '即時外送追蹤需要位置權限。',
+      'Please enable GPS location services on your device to continue using the app.':
+          '請在您的裝置上啟用 GPS 定位服務以繼續使用應用程式。',
+      'Location permission is required for real-time delivery tracking.':
+          '即時外送追蹤需要位置權限。',
       'Current Password': '目前密碼',
       'New Password': '新密碼',
       'Confirm New Password': '確認新密碼',
@@ -3757,7 +4804,8 @@ class AppTranslations {
       'App Version': '應用程式版本',
       'Scan Parcel AWB': '掃描運單條碼',
       'Choose Profile Picture': '選擇頭像',
-      'Upload a custom photo or pick an official website avatar': '上傳自訂照片或選擇官方頭像',
+      'Upload a custom photo or pick an official website avatar':
+          '上傳自訂照片或選擇官方頭像',
       'Website Preset Avatars': '預設頭像',
       'System Theme (Auto)': '跟隨系統 (自動)',
       'Matches device system light / dark settings': '自動匹配裝置的深淺色模式設定',
@@ -3767,7 +4815,8 @@ class AppTranslations {
       'Update your rider account security password': '更新您的帳戶安全密碼',
       'Are you sure you want to sign out of the Driver App?': '您確定要登出此應用程式嗎？',
       'Scan Parcel QR / Barcode': '掃描包裹二維碼 / 條碼',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': '掃描或輸入運單號將自動篩選配送列表並開啟包裹狀態。',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          '掃描或輸入運單號將自動篩選配送列表並開啟包裹狀態。',
       'Scan Parcel QR Code': '掃描包裹二維碼',
       'Tap to Scan QR Code': '輕觸以掃描二維碼',
       'Read driver terms & service policies': '閱讀司機服務條款與政策',
@@ -3778,17 +4827,22 @@ class AppTranslations {
       'Choose your preferred visual appearance mode': '選擇您的偏好外觀模式',
       'Delivery OTP *': '送達驗證碼 (OTP) *',
       'OTP:': '驗證碼:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': '將鏡頭對準二維碼，掃描後將自動填入並搜尋。',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          '將鏡頭對準二維碼，掃描後將自動填入並搜尋。',
       'Proof of Delivery (POD)': '簽收憑證 (POD)',
       'Scan QR': '掃碼',
       'Theme Preference': '主題偏好',
       'GPS Location is Turned OFF': 'GPS 定位已關閉',
       'Location Access Mandatory': '必須開啟定位權限',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': '系統需要開啟 GPS 定位以分配訂單並提供即時軌跡追蹤。\n\n請在設定中開啟定位以繼續使用。',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          '系統需要開啟 GPS 定位以分配訂單並提供即時軌跡追蹤。\n\n請在設定中開啟定位以繼續使用。',
       'Share Shift Handover on WhatsApp': '在 WhatsApp 上分享交接班紀錄',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': '離線模式已啟動 — 配送簽收資料將加密儲存於本地佇列',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': '網路已恢復 — 正與伺服器同步離線簽收資料...',
-      'offline deliveries queued (will auto-sync when online)': '筆離線配送已排隊（連線時自動同步）',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          '離線模式已啟動 — 配送簽收資料將加密儲存於本地佇列',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          '網路已恢復 — 正與伺服器同步離線簽收資料...',
+      'offline deliveries queued (will auto-sync when online)':
+          '筆離線配送已排隊（連線時自動同步）',
       'Paste': '貼上',
       'Delivered Cash': '已代收貨到付款現金',
       'Unsettled Cash': '待繳回現金',
@@ -3798,18 +4852,32 @@ class AppTranslations {
       'Camera Permission Required': '需要相機權限',
       'Location Permission Required': '需要定位權限',
       'Please allow location access to continue delivering': '請允許定位存取以繼續進行配送任務',
-      'Please allow camera access to take proof of delivery photos': '請允許相機存取以拍攝簽收證明照片',
+      'Please allow camera access to take proof of delivery photos':
+          '請允許相機存取以拍攝簽收證明照片',
       'Signature Required': '必須提供簽名',
-      'Receiver signature is mandatory for POD verification': '完成簽收證明必須提供收件人電子簽名',
+      'Receiver signature is mandatory for POD verification':
+          '完成簽收證明必須提供收件人電子簽名',
       'Delivery OTP Verified': '簽收驗證碼 (OTP) 已通過',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': '驗證碼不正確。請向客戶確認正確的4位數字代碼。',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          '驗證碼不正確。請向客戶確認正確的4位數字代碼。',
       'Offline Delivery Queued': '離線配送已進入佇列',
-      'Delivery recorded locally and will sync when internet is available.': '配送資料已記錄於本地端，恢復連線後將自動同步。',
+      'Delivery recorded locally and will sync when internet is available.':
+          '配送資料已記錄於本地端，恢復連線後將自動同步。',
       'All Pick Tasks Completed': '所有揀貨任務已完成',
       'No active warehouse pick tasks found': '查無進行中的倉庫揀貨任務',
-      'Network Error. Please check your internet connection.': '網路連線錯誤，請檢查網路連線。',
+      'Network Error. Please check your internet connection.':
+          '網路連線錯誤，請檢查網路連線。',
       'Session Expired. Please sign in again.': '登入已逾時，請重新登入。',
       'Delivery Completed Successfully': '訂單配送成功',
+      'Call': '撥打',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': '導航',
+      'Load more parcels': '載入更多包裹',
+      'Loading more parcels...': '正在載入更多包裹...',
+      'Submitting...': '正在提交...',
+      'Share live location during delivery': '配送期間分享即時位置',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          '僅當包裹正在配送時。可隨時關閉。',
     },
     'zh': {
       'Rider Portal': '骑手门户',
@@ -3834,6 +4902,9 @@ class AppTranslations {
       'Delivered (POD Verified)': '已送达 (送达证明已验证)',
       'Mark Delivered & POD': '标记为已送达并上传送达证明',
       'Receiver Name *': '收件人姓名 *',
+      'Cash Collected *': '已收取现金 *',
+      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
+          '预期现金已预先填入。仅当收件人支付了不同金额时才更改。',
       'Photo Proof (Camera or Gallery)': '照片证明 (相机或相册)',
       'Camera': '相机',
       'Gallery': '相册',
@@ -3860,13 +4931,16 @@ class AppTranslations {
       'Sign In': '登录',
       'Authenticating...': '验证中...',
       'Reset Your Password': '重置您的密码',
-      'Enter your email address to receive an official password reset link.': '输入您的电子邮件地址以接收官方密码重置链接。',
+      'Enter your email address to receive an official password reset link.':
+          '输入您的电子邮件地址以接收官方密码重置链接。',
       'Send Reset Link': '发送重置链接',
       'TURN ON GPS': '开启 GPS',
       'GPS Location Services Disabled': 'GPS 定位服务已停用',
       'Grant Location Permission': '授予位置权限',
-      'Please enable GPS location services on your device to continue using the app.': '请在您的设备上启用 GPS 定位服务以继续使用应用程序。',
-      'Location permission is required for real-time delivery tracking.': '实时配送追踪需要位置权限。',
+      'Please enable GPS location services on your device to continue using the app.':
+          '请在您的设备上启用 GPS 定位服务以继续使用应用程序。',
+      'Location permission is required for real-time delivery tracking.':
+          '实时配送追踪需要位置权限。',
       'Current Password': '当前密码',
       'New Password': '新密码',
       'Confirm New Password': '确认新密码',
@@ -3930,7 +5004,8 @@ class AppTranslations {
       'App Version': '应用版本',
       'Scan Parcel AWB': '扫描运单条码',
       'Choose Profile Picture': '选择头像',
-      'Upload a custom photo or pick an official website avatar': '上传自定义照片或选择官方头像',
+      'Upload a custom photo or pick an official website avatar':
+          '上传自定义照片或选择官方头像',
       'Website Preset Avatars': '预设头像',
       'System Theme (Auto)': '跟随系统 (自动)',
       'Matches device system light / dark settings': '自动匹配设备的深浅色模式设置',
@@ -3940,7 +5015,8 @@ class AppTranslations {
       'Update your rider account security password': '更新您的账户安全密码',
       'Are you sure you want to sign out of the Driver App?': '您确定要退出此应用吗？',
       'Scan Parcel QR / Barcode': '扫描包裹二维码 / 条形码',
-      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.': '扫描或输入运单号将自动筛选配送列表并打开包裹状态。',
+      'Scanning or typing parcel code automatically filters your delivery list and opens parcel status.':
+          '扫描或输入运单号将自动筛选配送列表并打开包裹状态。',
       'Scan Parcel QR Code': '扫描包裹二维码',
       'Tap to Scan QR Code': '轻触以扫描二维码',
       'Read driver terms & service policies': '阅读司机服务条款与政策',
@@ -3951,17 +5027,22 @@ class AppTranslations {
       'Choose your preferred visual appearance mode': '选择您的偏好外观模式',
       'Delivery OTP *': '送达验证码 (OTP) *',
       'OTP:': '验证码:',
-      'Point camera at QR code. Scanned code will auto-fill input & search.': '将摄像头对准二维码，扫描后将自动填入并搜索。',
+      'Point camera at QR code. Scanned code will auto-fill input & search.':
+          '将摄像头对准二维码，扫描后将自动填入并搜索。',
       'Proof of Delivery (POD)': '签收凭据 (POD)',
       'Scan QR': '扫码',
       'Theme Preference': '主题偏好',
       'GPS Location is Turned OFF': 'GPS 定位已关闭',
       'Location Access Mandatory': '必须开启定位权限',
-      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.': '系统需要开启 GPS 定位以分配订单并提供实时轨迹追踪。\n\n请在设置中开启定位以继续使用。',
+      'Cheetah Express requires active GPS Location to assign delivery orders and broadcast live tracking to dispatchers.\n\nPositioning cannot be bypassed. Please turn ON Location in settings to proceed.':
+          '系统需要开启 GPS 定位以分配订单并提供实时轨迹追踪。\n\n请在设置中开启定位以继续使用。',
       'Share Shift Handover on WhatsApp': '在 WhatsApp 上分享交接班记录',
-      'Offline Mode Active — Deliveries will be encrypted & queued locally': '离线模式已激活 — 签收数据将加密并保存在本地队列',
-      'Internet Restored — Syncing queued deliveries with Cheetah server...': '网络已恢复 — 正在与服务器同步离线签收数据...',
-      'offline deliveries queued (will auto-sync when online)': '个离线派送已排队（联网时自动同步）',
+      'Offline Mode Active — Deliveries will be encrypted & queued locally':
+          '离线模式已激活 — 签收数据将加密并保存在本地队列',
+      'Internet Restored — Syncing queued deliveries with Cheetah server...':
+          '网络已恢复 — 正在与服务器同步离线签收数据...',
+      'offline deliveries queued (will auto-sync when online)':
+          '个离线派送已排队（联网时自动同步）',
       'Paste': '粘贴',
       'Delivered Cash': '已收货到付款现金',
       'Unsettled Cash': '待上缴现金',
@@ -3971,32 +5052,38 @@ class AppTranslations {
       'Camera Permission Required': '需要相机权限',
       'Location Permission Required': '需要定位权限',
       'Please allow location access to continue delivering': '请允许定位访问以继续派送任务',
-      'Please allow camera access to take proof of delivery photos': '请允许相机访问以拍摄签收证明照片',
+      'Please allow camera access to take proof of delivery photos':
+          '请允许相机访问以拍摄签收证明照片',
       'Signature Required': '需要收件人签名',
-      'Receiver signature is mandatory for POD verification': '完成签收证明必须提供收件人电子签名',
+      'Receiver signature is mandatory for POD verification':
+          '完成签收证明必须提供收件人电子签名',
       'Delivery OTP Verified': '签收验证码 (OTP) 已通过',
-      'Incorrect OTP. Please ask customer for correct 4-digit code.': '验证码不正确。请向客户索取正确的4位数字代码。',
+      'Incorrect OTP. Please ask customer for correct 4-digit code.':
+          '验证码不正确。请向客户索取正确的4位数字代码。',
       'Offline Delivery Queued': '离线派送已进入排队',
-      'Delivery recorded locally and will sync when internet is available.': '派送已在本地记录，网络恢复后将自动同步。',
+      'Delivery recorded locally and will sync when internet is available.':
+          '派送已在本地记录，网络恢复后将自动同步。',
       'All Pick Tasks Completed': '所有拣货任务已完成',
       'No active warehouse pick tasks found': '未找到进行中的仓库拣货任务',
       'Network Error. Please check your internet connection.': '网络连接错误，请检查网络。',
       'Session Expired. Please sign in again.': '会话已过期，请重新登录。',
       'Delivery Completed Successfully': '订单派送成功',
+      'Call': '拨打',
+      'WhatsApp': 'WhatsApp',
+      'Navigate': '导航',
+      'Load more parcels': '加载更多包裹',
+      'Loading more parcels...': '正在加载更多包裹...',
+      'Submitting...': '正在提交...',
+      'Share live location during delivery': '配送期间共享实时位置',
+      'Only while a parcel is Out for Delivery. Turn off any time.':
+          '仅当包裹正在配送时。可随时关闭。',
     },
   };
 
   static String get(String text, String langCode) {
-    final langMap = _keys[langCode];
+    final langMap = _keys[resolveLanguageCode(langCode)];
     if (langMap != null && langMap.containsKey(text)) {
       return langMap[text]!;
-    }
-    if (langCode.contains('-')) {
-      final baseLang = langCode.split('-')[0];
-      final baseMap = _keys[baseLang];
-      if (baseMap != null && baseMap.containsKey(text)) {
-        return baseMap[text]!;
-      }
     }
     final enMap = _keys['en'];
     if (enMap != null && enMap.containsKey(text)) {

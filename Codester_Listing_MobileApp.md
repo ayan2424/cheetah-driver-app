@@ -128,7 +128,7 @@ Flutter driver & picker companion for Cheetah Courier (Enterprise & Lite): ePOD 
 • One-tap Google Maps directions, phone calls and WhatsApp chat
 • Official Postman collection for the driver/picker API included
 • Secure token storage (Android Keystore / iOS Keychain), driver data isolation, clean logout
-• 12-language UI including Urdu and Arabic RTL, dark & light themes
+• 23 language variants UI including Urdu and Arabic RTL, dark & light themes
 • GitHub Actions cloud builds: Android APK/AAB and iOS simulator build
 • Buyer documentation, setup guide and Firebase setup guide included
 ```

@@ -15,11 +15,21 @@ import '../controllers/auth_controller.dart';
 ///    - `Completed`: All line items picked; server automatically transitions linked sales order to `Prepared`.
 class PickingController extends GetxController {
   final AuthController authController = Get.find<AuthController>();
-  
+
   var isLoading = false.obs;
   var tasks = <Map<String, dynamic>>[].obs;
   var loadError = ''.obs;
-  
+
+  /// Stale-response guard (audit C-6) + double-tap guard (M-18).
+  int _fetchSequence = 0;
+  bool _isUpdatingTask = false;
+
+  /// Invalidates any in-flight fetch (logout / rider change).
+  void invalidatePendingFetch() {
+    _fetchSequence++;
+    isLoading.value = false;
+  }
+
   @override
   void onInit() {
     super.onInit();
@@ -29,11 +39,22 @@ class PickingController extends GetxController {
   /// Synchronizes assigned warehouse picking waves from the Cheetah WMS backend.
   Future<void> fetchTasks() async {
     final token = authController.userToken.value;
-    if (token.isEmpty) return;
-    
+    // Pick tasks belong to pickers only; never call the WMS endpoint
+    // for a driver session (audit M-18).
+    if (token.isEmpty || authController.userRole.value != 'picker') {
+      invalidatePendingFetch();
+      return;
+    }
+
+    final sequence = ++_fetchSequence;
     isLoading.value = true;
     loadError.value = '';
     final res = await ApiService.fetchPickTasks(token);
+    // A slow response for a previous picker must never overwrite
+    // the current picker's tasks (audit C-6).
+    if (sequence != _fetchSequence || token != authController.userToken.value) {
+      return;
+    }
     isLoading.value = false;
 
     if (res['http_status'] == 401) {
@@ -58,20 +79,30 @@ class PickingController extends GetxController {
   /// Advances pick task lifecycle state (e.g. 'In Progress' or 'Completed').
   Future<void> updateTaskStatus(int taskId, String status) async {
     final token = authController.userToken.value;
-    if (token.isEmpty) return;
-    
+    if (token.isEmpty || _isUpdatingTask) return;
+    _isUpdatingTask = true;
+
     Get.dialog(
       const Center(child: CircularProgressIndicator()),
       barrierDismissible: false,
     );
-    
-    final res = await ApiService.updatePickTaskStatus(
-      token: token,
-      taskId: taskId,
-      status: status,
-    );
-    
-    if (Get.isDialogOpen == true) Get.back();
+
+    Map<String, dynamic> res;
+    try {
+      res = await ApiService.updatePickTaskStatus(
+        token: token,
+        taskId: taskId,
+        status: status,
+      );
+    } catch (_) {
+      res = {'success': false, 'error': 'Failed to update WMS task'};
+    } finally {
+      _isUpdatingTask = false;
+      if (Get.isDialogOpen == true) Get.back();
+    }
+    // Session changed while updating: do not act on the old
+    // picker's result (snackbar / 401 / refresh) under the new one.
+    if (token != authController.userToken.value) return;
     if (res['http_status'] == 401) {
       await authController.handleSessionExpired();
       return;
