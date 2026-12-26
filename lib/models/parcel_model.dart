@@ -18,11 +18,16 @@ class ParcelModel {
   final double amount;
 
   /// Cash to collect from the receiver (money-core `cod_amount`).
-  final double codAmount;
+  /// Null when the server did not send the field (legacy rows /
+  /// pre-migration installs send NULL). A recorded 0 is a real
+  /// zero-COD booking and must never fall back to the legacy
+  /// `amount` mirror (Astra H08).
+  final double? codAmount;
 
   /// Server-computed expected cash (`expected_cash` = cod_amount, with a
-  /// legacy fallback). This is the default for the cash-collected input.
-  final double expectedCash;
+  /// legacy fallback). Null when the server did not send the field.
+  /// This is the default for the cash-collected input.
+  final double? expectedCash;
 
   /// Actual cash recorded at delivery (`cash_collected`), when known.
   final double? cashCollected;
@@ -67,8 +72,8 @@ class ParcelModel {
     required this.paymentStatus,
     required this.codSettled,
     required this.amount,
-    this.codAmount = 0.0,
-    this.expectedCash = 0.0,
+    this.codAmount,
+    this.expectedCash,
     this.cashCollected,
     this.currencyCode = 'USD',
     required this.originBranchName,
@@ -83,6 +88,28 @@ class ParcelModel {
 
   static bool _truthy(dynamic value) =>
       value == true || value == 1 || value == '1' || value == 'true';
+
+  /// Parses a money field keeping "absent" distinct from a recorded
+  /// zero (Astra H08): a missing key, JSON null (pre-migration
+  /// installs), empty string or non-numeric value is null; an
+  /// explicit 0 stays 0.
+  static double? _parseMoneyField(Map<String, dynamic> json, String key) {
+    if (!json.containsKey(key)) return null;
+    final value = json[key];
+    if (value == null) return null;
+    if (value is num) return value.isFinite ? value.toDouble() : null;
+    final text = value.toString().trim();
+    if (text.isEmpty) return null;
+    final parsed = double.tryParse(text);
+    return (parsed != null && parsed.isFinite) ? parsed : null;
+  }
+
+  static int? _parseOptionalCount(Map<String, dynamic> json, String key) {
+    if (!json.containsKey(key) || json[key] == null) return null;
+    final value = json[key];
+    if (value is num) return value.toInt();
+    return int.tryParse(value.toString().trim());
+  }
 
   static double? _validCoordinate(dynamic value, double bound) {
     final parsed = double.tryParse(value?.toString() ?? '');
@@ -101,11 +128,8 @@ class ParcelModel {
       senderAddress: json['sender_address']?.toString() ?? '',
       serviceType: json['service_type']?.toString() ?? '',
       parcelDescription:
-          (json['parcel_description'] ?? json['description'])
-              ?.toString() ??
-          '',
-      expectedDeliveryDate:
-          json['expected_delivery_date']?.toString() ?? '',
+          (json['parcel_description'] ?? json['description'])?.toString() ?? '',
+      expectedDeliveryDate: json['expected_delivery_date']?.toString() ?? '',
       weightKg: double.tryParse(json['weight'].toString()),
       isCodFlag:
           json['is_cod'].toString() == '1' ||
@@ -117,8 +141,8 @@ class ParcelModel {
       paymentStatus: json['payment_status']?.toString() ?? 'Unpaid',
       codSettled: json['cod_settled'].toString() == '1',
       amount: double.tryParse(json['amount'].toString()) ?? 0.0,
-      codAmount: double.tryParse(json['cod_amount'].toString()) ?? 0.0,
-      expectedCash: double.tryParse(json['expected_cash'].toString()) ?? 0.0,
+      codAmount: _parseMoneyField(json, 'cod_amount'),
+      expectedCash: _parseMoneyField(json, 'expected_cash'),
       cashCollected: double.tryParse(json['cash_collected'].toString()),
       currencyCode: rawCurrency.isNotEmpty ? rawCurrency : 'USD',
       originBranchName: json['origin_branch_name']?.toString() ?? 'Central Hub',
@@ -146,17 +170,29 @@ class ParcelModel {
   /// Paid — the cash log must keep showing them as settled, not vanish.
   bool get isCod => paymentStatus == 'COD' || isCodFlag;
 
-  /// Amount the rider should collect on a COD delivery. Prefers the
-  /// server's expected_cash, then cod_amount, then the legacy amount
-  /// mirror (which equals the COD cash for COD parcels).
+  /// Amount the rider should collect on a COD delivery.
+  ///
+  /// `cod_amount` is the money-core source of truth, so a recorded
+  /// value — including an explicit 0 — always wins; `expected_cash`
+  /// is only the server's derivation of it (older servers derived a
+  /// positive mirror for zero-COD rows, Astra H08). The legacy
+  /// `amount` mirror is used only when neither field was sent at
+  /// all (legacy rows whose split was never recorded).
   double get codDue {
     if (!isCod || codSettled) return 0.0;
-    if (expectedCash > 0) return expectedCash;
-    if (codAmount > 0) return codAmount;
-    return amount;
+    final recorded = codAmount ?? expectedCash;
+    if (recorded != null) return recorded > 0 ? recorded : 0.0;
+    return amount > 0 ? amount : 0.0;
   }
 
   String get paymentInstruction {
+    // Explicit zero-COD: never tell the rider to collect (H08).
+    if (isCod &&
+        !codSettled &&
+        codDue == 0 &&
+        (codAmount != null || expectedCash != null)) {
+      return 'COD — no cash to collect';
+    }
     switch (paymentStatus) {
       case 'COD':
         return 'COD — collect from receiver';
@@ -174,8 +210,7 @@ class ParcelModel {
       status == 'Delivered' || status == 'Returned' || status == 'Cancelled';
 
   /// The server only allows Out for Delivery from Picked Up / In Transit.
-  bool get canStartDelivery =>
-      status == 'Picked Up' || status == 'In Transit';
+  bool get canStartDelivery => status == 'Picked Up' || status == 'In Transit';
 
   bool get canPickUp => status == 'Pending';
 
@@ -190,12 +225,31 @@ class ParcelModel {
       receiverLatitude != null && receiverLongitude != null;
 }
 
+/// Server-wide assignment statistics from `get_parcels.php`. The
+/// aggregate covers every assigned parcel, not only the loaded
+/// page, so cash totals, the shift handover and live-location
+/// state must read these instead of folding loaded rows
+/// (Astra H10/H12).
 class ParcelStats {
   final int outForDelivery;
   final int inTransit;
   final int pendingPickups;
+
+  /// All parcels delivered today (not COD-only).
   final int deliveredToday;
+
+  /// Delivered, unsettled COD cash in hand across all assignments.
   final double codTotal;
+
+  /// Optional server fields (null until the server sends them):
+  /// COD parcels delivered today, unsettled COD parcel count, COD
+  /// cash collected today and unsettled cash carried from earlier
+  /// days. Null means "unknown" — the UI omits those lines instead
+  /// of guessing from loaded rows.
+  final int? codDeliveredToday;
+  final int? codUnsettledCount;
+  final double? codCashCollectedToday;
+  final double? codCarriedBalance;
 
   ParcelStats({
     required this.outForDelivery,
@@ -203,6 +257,10 @@ class ParcelStats {
     this.pendingPickups = 0,
     required this.deliveredToday,
     required this.codTotal,
+    this.codDeliveredToday,
+    this.codUnsettledCount,
+    this.codCashCollectedToday,
+    this.codCarriedBalance,
   });
 
   ParcelStats copyWithZero() => ParcelStats(
@@ -219,6 +277,36 @@ class ParcelStats {
       pendingPickups: int.tryParse(json['pending_pickups'].toString()) ?? 0,
       deliveredToday: int.tryParse(json['delivered_today'].toString()) ?? 0,
       codTotal: double.tryParse(json['cod_total'].toString()) ?? 0.0,
+      codDeliveredToday: ParcelModel._parseOptionalCount(
+        json,
+        'cod_delivered_today',
+      ),
+      codUnsettledCount: ParcelModel._parseOptionalCount(
+        json,
+        'cod_unsettled_count',
+      ),
+      codCashCollectedToday: ParcelModel._parseMoneyField(
+        json,
+        'cod_cash_collected_today',
+      ),
+      codCarriedBalance: ParcelModel._parseMoneyField(
+        json,
+        'cod_carried_balance',
+      ),
     );
   }
+}
+
+/// True when the rider has an active Out for Delivery parcel,
+/// judged by the server-wide count OR any loaded row (Astra H12).
+/// Loaded rows alone miss an active delivery sitting beyond the
+/// first page (e.g. 100 pending parcels ahead of it), which kept
+/// live-location sharing off; the loaded-row check stays as a
+/// fallback for servers whose aggregate is unavailable.
+bool hasActiveOutForDelivery({
+  required int serverOutForDeliveryCount,
+  required Iterable<ParcelModel> loadedParcels,
+}) {
+  if (serverOutForDeliveryCount > 0) return true;
+  return loadedParcels.any((p) => p.isOutForDelivery);
 }

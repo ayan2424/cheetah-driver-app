@@ -15,6 +15,8 @@ import '../models/parcel_model.dart';
 import '../services/offline_sync_service.dart';
 import '../services/location_service.dart';
 import '../utils/constants.dart';
+import '../utils/money_format.dart';
+import '../utils/shift_summary.dart';
 import '../utils/app_translations.dart';
 import 'home/qr_scanner_view.dart';
 import 'home/tabs/picking_tab.dart';
@@ -625,7 +627,10 @@ class HomeView extends StatelessWidget {
               Expanded(
                 child: _buildKpiCard(
                   t('COD Pending Cash'),
-                  '$_currencyCode ${parcelController.stats.value.codTotal.toStringAsFixed(0)}',
+                  formatMoney(
+                    parcelController.stats.value.codTotal,
+                    _currencyCode,
+                  ),
                   Icons.payments_outlined,
                   isDark ? AppColors.accentGreen : const Color(0xFF047857),
                   cardColor,
@@ -785,16 +790,11 @@ class HomeView extends StatelessWidget {
     final cashCollectionParcels = parcelController.parcelsList
         .where((p) => p.isCod)
         .toList();
-    final deliveredCashParcels = cashCollectionParcels
-        .where((p) => p.isDelivered)
-        .toList();
-    final unsettledCashParcels = deliveredCashParcels
-        .where((p) => !p.codSettled)
-        .toList();
-    final totalDeliveredCash = deliveredCashParcels.fold<double>(
-      0.0,
-      (sum, item) => sum + item.cashInHand,
-    );
+    // Summary numbers come from the server-wide stats aggregate,
+    // never from folding loaded rows: cash on an unloaded page was
+    // omitted and old deliveries mixed into today's figures (H10).
+    // The log below still lists loaded COD parcels only.
+    final stats = parcelController.stats.value;
 
     return RefreshIndicator(
       onRefresh: () async => parcelController.fetchParcels(),
@@ -843,7 +843,10 @@ class HomeView extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '$_currencyCode ${parcelController.stats.value.codTotal.toStringAsFixed(0)}',
+                  formatMoney(
+                    parcelController.stats.value.codTotal,
+                    _currencyCode,
+                  ),
                   style: const TextStyle(
                     fontSize: 30,
                     fontWeight: FontWeight.bold,
@@ -856,7 +859,7 @@ class HomeView extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        'Delivered total: $_currencyCode ${totalDeliveredCash.toStringAsFixed(0)}',
+                        'Delivered today: ${stats.deliveredToday}',
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Colors.white70,
@@ -865,7 +868,9 @@ class HomeView extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${unsettledCashParcels.length} Awaiting settlement',
+                      stats.codUnsettledCount != null
+                          ? '${stats.codUnsettledCount} Awaiting settlement'
+                          : 'Awaiting settlement',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -881,16 +886,9 @@ class HomeView extends StatelessWidget {
 
           // 1-Tap WhatsApp Shift Handover Share Button
           ElevatedButton.icon(
-            onPressed: () => _shareCodShiftSummary(
-              // Handover is cash still in hand: unsettled only, never
-              // cash already settled at the branch.
-              unsettledCashParcels.fold<double>(
-                0.0,
-                (sum, item) => sum + item.cashInHand,
-              ),
-              deliveredCashParcels.length,
-              unsettledCashParcels.length,
-            ),
+            // Handover figures are the server-wide stats (unsettled
+            // cash in hand), never a fold of loaded rows (H10).
+            onPressed: _shareCodShiftSummary,
             icon: const Icon(Icons.share_rounded, size: 18),
             label: Text(
               t('Share Shift Handover on WhatsApp'),
@@ -915,6 +913,18 @@ class HomeView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
+          if (parcelController.hasMore.value)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                t(
+                  'Totals above cover all assigned parcels. This log '
+                  'lists loaded parcels only — load more on the '
+                  'parcels tab to see the rest.',
+                ),
+                style: TextStyle(color: subtextColor, fontSize: 12),
+              ),
+            ),
           if (cashCollectionParcels.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 28),
@@ -971,7 +981,7 @@ class HomeView extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${p.currencyCode} ${p.cashInHand.toStringAsFixed(0)}',
+                      formatMoney(p.cashInHand, p.currencyCode),
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
@@ -1045,7 +1055,10 @@ class HomeView extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '$_currencyCode ${walletController.pendingBalance.value.toStringAsFixed(2)}',
+                    formatMoney(
+                      walletController.pendingBalance.value,
+                      _currencyCode,
+                    ),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 32,
@@ -1055,7 +1068,7 @@ class HomeView extends StatelessWidget {
                   if (walletController.commissionRate.value != null) ...[
                     const SizedBox(height: 4),
                     Text(
-                      '$_currencyCode ${walletController.commissionRate.value!.toStringAsFixed(2)} per delivered parcel · paid by branch admin',
+                      '${formatMoney(walletController.commissionRate.value!, _currencyCode)} per delivered parcel · paid by branch admin',
                       style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 12,
@@ -1077,7 +1090,10 @@ class HomeView extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '$_currencyCode ${walletController.totalEarned.value.toStringAsFixed(2)}',
+                            formatMoney(
+                              walletController.totalEarned.value,
+                              _currencyCode,
+                            ),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 16,
@@ -1097,7 +1113,10 @@ class HomeView extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '$_currencyCode ${walletController.totalPaid.value.toStringAsFixed(2)}',
+                            formatMoney(
+                              walletController.totalPaid.value,
+                              _currencyCode,
+                            ),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 16,
@@ -1217,7 +1236,7 @@ class HomeView extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '+ $_currencyCode ${(double.tryParse(tx['amount']?.toString() ?? '') ?? 0).toStringAsFixed(2)}',
+                        '+ ${formatMoney(double.tryParse(tx['amount']?.toString() ?? '') ?? 0, _currencyCode)}',
                         style: TextStyle(
                           color: isPaid ? Colors.green : AppColors.primary,
                           fontWeight: FontWeight.bold,
@@ -2127,8 +2146,8 @@ class HomeView extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      p.codDue > 0
-                          ? '${p.paymentInstruction} (${p.currencyCode} ${p.codDue.toStringAsFixed(0)})'
+                      p.isCod && !p.codSettled
+                          ? '${p.paymentInstruction} (${formatMoney(p.codDue, p.currencyCode)})'
                           : p.paymentInstruction,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -2598,7 +2617,7 @@ class HomeView extends StatelessWidget {
     // it only when the receiver actually paid a different amount, so
     // partial/refused cash is recorded instead of assumed.
     final TextEditingController cashController = TextEditingController(
-      text: p.isCod ? p.codDue.toStringAsFixed(2) : '',
+      text: p.isCod ? formatMoneyAmount(p.codDue, p.currencyCode) : '',
     );
     final ImagePicker picker = ImagePicker();
 
@@ -3002,7 +3021,7 @@ class HomeView extends StatelessWidget {
                         ),
                         style: TextStyle(color: textColor),
                         decoration: InputDecoration(
-                          hintText: p.codDue.toStringAsFixed(2),
+                          hintText: formatMoneyAmount(p.codDue, p.currencyCode),
                           hintStyle: TextStyle(color: subtextColor),
                           suffixText: p.currencyCode,
                           suffixStyle: TextStyle(color: subtextColor),
@@ -3154,10 +3173,9 @@ class HomeView extends StatelessWidget {
                                   AlertDialog(
                                     title: const Text('Cash amount differs'),
                                     content: Text(
-                                      'Expected ${p.currencyCode} '
-                                      '${p.codDue.toStringAsFixed(2)}, you entered '
-                                      '${p.currencyCode} '
-                                      '${cashCollected.toStringAsFixed(2)}. '
+                                      'Expected ${formatMoney(p.codDue, p.currencyCode)}, '
+                                      'you entered '
+                                      '${formatMoney(cashCollected, p.currencyCode)}. '
                                       'The difference will be recorded as a '
                                       'settlement variance. Continue?',
                                     ),
@@ -3459,9 +3477,11 @@ class HomeView extends StatelessWidget {
               customerName != 'N/A')
           ? 'Hello $customerName! '
           : 'Hello! ';
-      final codNote = (codAmount != null && codAmount > 0)
-          ? ' Cash to collect (COD): $currencyCode ${codAmount.toStringAsFixed(0)}.'
-          : '';
+      final codNote = codAmount == null
+          ? ''
+          : codAmount > 0
+          ? ' Cash to collect (COD): ${formatMoney(codAmount, currencyCode)}.'
+          : ' No cash to collect (COD amount is zero).';
       final msg =
           '$nameGreeting This is your ${AppConstants.companyName} rider regarding package #$trackingNumber.$codNote I will be arriving at your delivery address shortly.';
       query = '?text=${Uri.encodeComponent(msg)}';
@@ -3485,28 +3505,18 @@ class HomeView extends StatelessWidget {
     }
   }
 
-  void _shareCodShiftSummary(
-    double totalCash,
-    int deliveredCount,
-    int pendingSettlementCount,
-  ) async {
-    final rider = authController.userName.value;
-    final branch = authController.branchName.value;
-    final date = DateTime.now().toLocal().toString().split(' ')[0];
-    final codSum = totalCash.toStringAsFixed(0);
-
-    final summary =
-        '''
-📦 *${AppConstants.companyName} — Driver Shift Handover*
-👤 *Driver:* $rider
-🏢 *Branch:* $branch
-📅 *Date:* $date
-━━━━━━━━━━━━━━━━━
-✅ *COD Delivered Parcels:* $deliveredCount
-💵 *COD Cash In Hand (unsettled):* $_currencyCode $codSum
-⏳ *Pending Settlement:* $pendingSettlementCount parcels
-━━━━━━━━━━━━━━━━━
-_Handover report generated via ${AppConstants.appName} Mobile App_''';
+  void _shareCodShiftSummary() async {
+    // Server-wide stats only (H10): loaded-row folds omitted cash
+    // on unloaded pages and counted old deliveries as today's.
+    final summary = buildShiftHandoverSummary(
+      companyName: AppConstants.companyName,
+      appName: AppConstants.appName,
+      riderName: authController.userName.value,
+      branchName: authController.branchName.value,
+      date: DateTime.now().toLocal().toString().split(' ')[0],
+      currencyCode: _currencyCode,
+      stats: parcelController.stats.value,
+    );
 
     final Uri url = Uri.parse(
       'https://wa.me/?text=${Uri.encodeComponent(summary)}',

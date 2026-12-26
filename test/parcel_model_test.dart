@@ -43,27 +43,41 @@ void main() {
     expect(parcel.isCod, isFalse);
   });
 
-  test('keeps delivered Unpaid parcels out of the rider cash settlement flow', () {
-    final parcel = ParcelModel.fromJson({
-      'payment_status': 'Unpaid',
-      'status': 'Delivered',
-      'cod_settled': 0,
-    });
+  test(
+    'keeps delivered Unpaid parcels out of the rider cash settlement flow',
+    () {
+      final parcel = ParcelModel.fromJson({
+        'payment_status': 'Unpaid',
+        'status': 'Delivered',
+        'cod_settled': 0,
+      });
 
-    expect(parcel.isCod, isFalse);
-    expect(parcel.isDelivered, isTrue);
-    expect(parcel.codSettled, isFalse);
-    expect(parcel.paymentInstruction, 'Sender invoice pending — do not collect');
-  });
+      expect(parcel.isCod, isFalse);
+      expect(parcel.isDelivered, isTrue);
+      expect(parcel.codSettled, isFalse);
+      expect(
+        parcel.paymentInstruction,
+        'Sender invoice pending — do not collect',
+      );
+    },
+  );
 
-  test('COD due prefers expected_cash, then cod_amount, then amount', () {
+  test('COD due prefers cod_amount, then expected_cash, then amount', () {
+    // cod_amount is the money-core source of truth; expected_cash is
+    // only its server derivation (Astra H08).
     final withExpected = ParcelModel.fromJson({
       'payment_status': 'COD',
       'amount': '1000',
       'cod_amount': '900',
       'expected_cash': '950.50',
     });
-    expect(withExpected.codDue, 950.50);
+    expect(withExpected.codDue, 900);
+    final expectedOnly = ParcelModel.fromJson({
+      'payment_status': 'COD',
+      'amount': '1000',
+      'expected_cash': '950.50',
+    });
+    expect(expectedOnly.codDue, 950.50);
     final legacy = ParcelModel.fromJson({
       'payment_status': 'COD',
       'amount': '1000',

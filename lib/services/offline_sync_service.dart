@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../controllers/parcel_controller.dart';
 import '../controllers/picking_controller.dart';
+import '../utils/offline_retry.dart';
 import '../utils/pick_item_logic.dart';
 import '../controllers/wallet_controller.dart';
 import 'api_service.dart';
@@ -128,6 +129,12 @@ class OfflineSyncService {
   static int _nextMemoryId = 1;
 
   static StreamSubscription<List<ConnectivityResult>>? _subscription;
+
+  /// Wake-up timer for the earliest item waiting out its backoff
+  /// (Astra H11). Without it a transient server failure with stable
+  /// connectivity stayed queued until an unrelated trigger fired,
+  /// despite the "will retry automatically" message.
+  static Timer? _retryTimer;
   static bool _isSyncing = false;
   static bool _syncRequestedWhileSyncing = false;
   static Future<void>? _initFuture;
@@ -267,6 +274,27 @@ class OfflineSyncService {
   static void dispose() {
     _subscription?.cancel();
     _subscription = null;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+  }
+
+  /// Arms (or clears) the wake-up timer for the earliest queued
+  /// item still in backoff. Called after every queue change and
+  /// every sync pass, so the schedule always matches the queue.
+  /// When the timer fires it simply runs the normal sync pass,
+  /// which re-arms for the next due item.
+  static void _scheduleRetryTimer() {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    final delay = retryWakeUpDelay(
+      queuedItems().map((item) => item.payload),
+      now: DateTime.now().toUtc(),
+    );
+    if (delay == null) return;
+    _retryTimer = Timer(delay, () {
+      _retryTimer = null;
+      unawaited(syncPendingPods());
+    });
   }
 
   static Future<List<int>> _loadOrCreateEncryptionKey() async {
@@ -398,6 +426,7 @@ class OfflineSyncService {
       try {
         await box.add(stored);
         _notifyQueueChanged();
+        _scheduleRetryTimer();
         return;
       } catch (_) {
         // Disk/box failure mid-save: fall through to memory-only
@@ -406,6 +435,7 @@ class OfflineSyncService {
     }
     stored['_memory_id'] = _nextMemoryId++;
     _memoryQueue.add(stored);
+    _scheduleRetryTimer();
     _queueUnavailableReason ??=
         'Secure offline storage is unavailable on this device. '
         'Work captured offline is kept in app memory only — '
@@ -441,6 +471,7 @@ class OfflineSyncService {
       final removed = _memoryQueue.removeAt(index);
       await _deleteCopiedPhoto(removed);
       _notifyQueueChanged();
+      _scheduleRetryTimer();
       return true;
     }
     final box = _box;
@@ -452,6 +483,7 @@ class OfflineSyncService {
     await box.delete(key);
     await _deleteCopiedPhoto(payload);
     _notifyQueueChanged();
+    _scheduleRetryTimer();
     return true;
   }
 
@@ -544,6 +576,10 @@ class OfflineSyncService {
       } while (_syncRequestedWhileSyncing);
     } finally {
       _isSyncing = false;
+      // Whatever is still queued after this pass (backoff, another
+      // rider's item, no session yet) gets its wake-up re-armed
+      // from the fresh next_retry_at values (H11).
+      _scheduleRetryTimer();
     }
   }
 

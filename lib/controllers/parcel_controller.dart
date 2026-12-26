@@ -113,6 +113,7 @@ class ParcelController extends GetxController {
       final collected = <ParcelModel>[];
       final seenIds = <int>{};
       Map<String, dynamic>? firstPage;
+      Map<String, dynamic>? lastPage;
       var moreAvailable = false;
       var pagesFetched = 0;
 
@@ -140,6 +141,7 @@ class ParcelController extends GetxController {
           return;
         }
         firstPage ??= res;
+        lastPage = res;
         pagesFetched = page;
         for (final parcel in (res['parcels'] as List<ParcelModel>)) {
           if (seenIds.add(parcel.id)) collected.add(parcel);
@@ -150,22 +152,16 @@ class ParcelController extends GetxController {
 
       if (!stillCurrent() || firstPage == null) return;
       parcelsList.value = collected;
-      stats.value = firstPage['stats'];
+      // Stats are a server-wide aggregate repeated on every page;
+      // the last page fetched carries the freshest copy.
+      stats.value = lastPage?['stats'] ?? firstPage['stats'];
       totalAssigned.value =
           _parseCount(firstPage['total'] ?? firstPage['total_assigned']) ??
           collected.length;
       hasMore.value = moreAvailable;
       _currentPage = pagesFetched < 1 ? 1 : pagesFetched;
       _applyFilterAndSearch();
-      // Live location is shared only while a parcel is Out for
-      // Delivery; this also stops it after the last delivery.
-      unawaited(
-        LocationService.updateSharingState(
-          hasOutForDelivery: parcelsList.any((p) => p.isOutForDelivery),
-          token: token,
-          isDriver: authController.userRole.value == 'driver',
-        ),
-      );
+      _reevaluateLocationSharing(token);
     } finally {
       if (sequence == _fetchSequence) {
         isLoading.value = false;
@@ -214,17 +210,41 @@ class ParcelController extends GetxController {
           .where((p) => seenIds.add(p.id))
           .toList();
       parcelsList.value = [...parcelsList, ...additions];
+      // Keep the server-wide stats fresh from this page too, and
+      // re-evaluate live-location sharing: the active delivery may
+      // only become visible (or finish) on a later page (H12).
+      if (res['stats'] is ParcelStats) stats.value = res['stats'];
       totalAssigned.value =
           _parseCount(res['total'] ?? res['total_assigned']) ??
           totalAssigned.value;
       hasMore.value = res['has_more'] == true;
       _currentPage = nextPage;
       _applyFilterAndSearch();
+      _reevaluateLocationSharing(token);
     } finally {
       if (loadToken == _loadMoreToken) {
         isLoadingMore.value = false;
       }
     }
+  }
+
+  /// Live location is shared only while a parcel is Out for
+  /// Delivery; this also stops it after the last delivery. Judged
+  /// by the server-wide active count, not only loaded rows, so an
+  /// active delivery beyond the first page still starts sharing
+  /// (Astra H12). Consent and stop conditions stay inside
+  /// [LocationService.updateSharingState].
+  void _reevaluateLocationSharing(String token) {
+    unawaited(
+      LocationService.updateSharingState(
+        hasOutForDelivery: hasActiveOutForDelivery(
+          serverOutForDeliveryCount: stats.value.outForDelivery,
+          loadedParcels: parcelsList,
+        ),
+        token: token,
+        isDriver: authController.userRole.value == 'driver',
+      ),
+    );
   }
 
   /// Server counts may arrive as int, double or numeric string (M-7).

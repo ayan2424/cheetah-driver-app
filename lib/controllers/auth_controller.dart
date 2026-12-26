@@ -136,6 +136,14 @@ class AuthController extends GetxController with WidgetsBindingObserver {
   /// drivers, pick tasks for pickers). Used by polling, app resume,
   /// FCM and the app-bar refresh button.
   void refreshRoleData() {
+    // Safety net for the offline queue (Astra H11): the retry timer
+    // is the primary wake-up, but polling/resume/FCM/manual refresh
+    // also re-check due items in case the timer was lost while the
+    // app was backgrounded. Backoff/failed items are skipped inside
+    // the sync pass, so this cannot hot-loop.
+    if (userToken.value.isNotEmpty) {
+      OfflineSyncService.syncPendingPods();
+    }
     if (userRole.value == 'picker') {
       if (Get.isRegistered<PickingController>()) {
         Get.find<PickingController>().fetchTasks();
