@@ -52,7 +52,12 @@ int currencyDecimalPlaces(String currencyCode) {
 /// leaking "NaN"/"Infinity" into a cash instruction.
 String formatMoneyAmount(double amount, String currencyCode) {
   final safe = amount.isFinite ? amount : 0.0;
-  return safe.toStringAsFixed(currencyDecimalPlaces(currencyCode));
+  final digits = currencyDecimalPlaces(currencyCode);
+  // A fractional legacy balance must not become a different cash demand.
+  if (digits == 0 && safe != safe.truncateToDouble()) {
+    return safe.toStringAsFixed(2);
+  }
+  return safe.toStringAsFixed(digits);
 }
 
 /// Code + amount, e.g. `USD 12.60`. This is the one format used by

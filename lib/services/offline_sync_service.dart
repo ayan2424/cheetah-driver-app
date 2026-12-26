@@ -134,7 +134,7 @@ class OfflineSyncService {
   /// (Astra H11). Without it a transient server failure with stable
   /// connectivity stayed queued until an unrelated trigger fired,
   /// despite the "will retry automatically" message.
-  static Timer? _retryTimer;
+  static final _retryTimer = RetryAlarm();
   static bool _isSyncing = false;
   static bool _syncRequestedWhileSyncing = false;
   static Future<void>? _initFuture;
@@ -274,8 +274,7 @@ class OfflineSyncService {
   static void dispose() {
     _subscription?.cancel();
     _subscription = null;
-    _retryTimer?.cancel();
-    _retryTimer = null;
+    _retryTimer.cancel();
   }
 
   /// Arms (or clears) the wake-up timer for the earliest queued
@@ -284,17 +283,11 @@ class OfflineSyncService {
   /// When the timer fires it simply runs the normal sync pass,
   /// which re-arms for the next due item.
   static void _scheduleRetryTimer() {
-    _retryTimer?.cancel();
-    _retryTimer = null;
-    final delay = retryWakeUpDelay(
+    _retryTimer.schedule(
       queuedItems().map((item) => item.payload),
+      syncPendingPods,
       now: DateTime.now().toUtc(),
     );
-    if (delay == null) return;
-    _retryTimer = Timer(delay, () {
-      _retryTimer = null;
-      unawaited(syncPendingPods());
-    });
   }
 
   static Future<List<int>> _loadOrCreateEncryptionKey() async {
@@ -868,6 +861,9 @@ class OfflineSyncService {
           .toIso8601String();
     }
     await _persist(item.key, updated);
+    // Another upload in this pass can outlast the backoff. Arm immediately
+    // so the busy guard requests a follow-up pass in that case.
+    _scheduleRetryTimer();
   }
 
   static String? _requiredString(dynamic value) {

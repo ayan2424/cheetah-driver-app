@@ -246,6 +246,9 @@ class ParcelStats {
   /// cash collected today and unsettled cash carried from earlier
   /// days. Null means "unknown" — the UI omits those lines instead
   /// of guessing from loaded rows.
+  final String? shiftDate;
+  final String? currencyCode;
+  final bool hasActiveCount;
   final int? codDeliveredToday;
   final int? codUnsettledCount;
   final double? codCashCollectedToday;
@@ -257,6 +260,9 @@ class ParcelStats {
     this.pendingPickups = 0,
     required this.deliveredToday,
     required this.codTotal,
+    this.shiftDate,
+    this.currencyCode,
+    this.hasActiveCount = false,
     this.codDeliveredToday,
     this.codUnsettledCount,
     this.codCashCollectedToday,
@@ -277,6 +283,10 @@ class ParcelStats {
       pendingPickups: int.tryParse(json['pending_pickups'].toString()) ?? 0,
       deliveredToday: int.tryParse(json['delivered_today'].toString()) ?? 0,
       codTotal: double.tryParse(json['cod_total'].toString()) ?? 0.0,
+      shiftDate: json['shift_date']?.toString(),
+      currencyCode: json['currency_code']?.toString(),
+      hasActiveCount:
+          ParcelModel._parseOptionalCount(json, 'out_for_delivery') != null,
       codDeliveredToday: ParcelModel._parseOptionalCount(
         json,
         'cod_delivered_today',
@@ -298,15 +308,15 @@ class ParcelStats {
 }
 
 /// True when the rider has an active Out for Delivery parcel,
-/// judged by the server-wide count OR any loaded row (Astra H12).
+/// judged by the server-wide count, falling back to loaded rows (Astra H12).
 /// Loaded rows alone miss an active delivery sitting beyond the
 /// first page (e.g. 100 pending parcels ahead of it), which kept
 /// live-location sharing off; the loaded-row check stays as a
 /// fallback for servers whose aggregate is unavailable.
 bool hasActiveOutForDelivery({
-  required int serverOutForDeliveryCount,
+  required int? serverOutForDeliveryCount,
   required Iterable<ParcelModel> loadedParcels,
 }) {
-  if (serverOutForDeliveryCount > 0) return true;
+  if (serverOutForDeliveryCount != null) return serverOutForDeliveryCount > 0;
   return loadedParcels.any((p) => p.isOutForDelivery);
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // Pure retry-scheduling logic for the offline queue (Astra H11).
 //
 // A queued POD/pick that fails with backoff stores `next_retry_at`,
@@ -45,4 +47,28 @@ Duration? retryWakeUpDelay(
   final delay = earliest.difference(now);
   if (delay <= Duration.zero) return null;
   return delay > maxDelay ? maxDelay : delay;
+}
+
+/// Keeps a single alarm even when several uploads fail in one pass.
+class RetryAlarm {
+  Timer? _timer;
+
+  void cancel() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  void schedule(
+    Iterable<Map<dynamic, dynamic>> items,
+    Future<void> Function() sync, {
+    required DateTime now,
+  }) {
+    cancel();
+    final delay = retryWakeUpDelay(items, now: now);
+    if (delay == null) return;
+    _timer = Timer(delay, () {
+      _timer = null;
+      unawaited(sync());
+    });
+  }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cheetah_driver_app/models/parcel_model.dart';
 import 'package:cheetah_driver_app/utils/money_format.dart';
 import 'package:cheetah_driver_app/utils/offline_retry.dart';
@@ -9,6 +11,29 @@ import 'package:flutter_test/flutter_test.dart';
 /// summary from server stats), H11 (offline retry wake-up) and
 /// H12 (server-wide active-delivery state).
 void main() {
+  test(
+    'shift date, currency and a server stop override stale loaded pages',
+    () {
+      final stats = ParcelStats.fromJson({
+        'shift_date': '2026-12-25',
+        'currency_code': 'USD',
+        'out_for_delivery': 0,
+      });
+      expect(stats.shiftDate, '2026-12-25');
+      expect(stats.currencyCode, 'USD');
+      expect(stats.hasActiveCount, isTrue);
+      expect(
+        hasActiveOutForDelivery(
+          serverOutForDeliveryCount: stats.outForDelivery,
+          loadedParcels: [
+            ParcelModel.fromJson({'status': 'Out for Delivery'}),
+          ],
+        ),
+        isFalse,
+      );
+      expect(formatMoney(12.60, 'JPY'), 'JPY 12.60');
+    },
+  );
   group('H08 explicit COD zero never becomes a cash demand', () {
     test('cod_amount 0 with positive amount mirror collects nothing', () {
       final parcel = ParcelModel.fromJson({
@@ -156,6 +181,40 @@ void main() {
   group('H11 offline retry wake-up scheduling', () {
     final now = DateTime.utc(2026, 12, 26, 12);
 
+    test(
+      'transient failure retries on a stable network without a poll',
+      () async {
+        final alarm = RetryAlarm();
+        addTearDown(alarm.cancel);
+        final recovered = Completer<void>();
+        var attempts = 0;
+        Future<void> upload() async {
+          attempts++;
+          if (attempts == 1) {
+            final start = DateTime.now().toUtc();
+            alarm.schedule(
+              [
+                {
+                  'sync_state': 'pending',
+                  'next_retry_at': start
+                      .add(const Duration(milliseconds: 20))
+                      .toIso8601String(),
+                },
+              ],
+              upload,
+              now: start,
+            );
+            return;
+          }
+          recovered.complete();
+        }
+
+        await upload();
+        await recovered.future.timeout(const Duration(seconds: 2));
+        expect(attempts, 2);
+      },
+    );
+
     test('earliest future backoff wins', () {
       final delay = retryWakeUpDelay([
         {
@@ -216,10 +275,10 @@ void main() {
       );
     });
 
-    test('loaded active row is the fallback when aggregate is zero', () {
+    test('loaded active row is the fallback only when aggregate is absent', () {
       expect(
         hasActiveOutForDelivery(
-          serverOutForDeliveryCount: 0,
+          serverOutForDeliveryCount: null,
           loadedParcels: [parcel('Pending'), parcel('Out for Delivery')],
         ),
         isTrue,

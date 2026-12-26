@@ -238,7 +238,9 @@ class ParcelController extends GetxController {
     unawaited(
       LocationService.updateSharingState(
         hasOutForDelivery: hasActiveOutForDelivery(
-          serverOutForDeliveryCount: stats.value.outForDelivery,
+          serverOutForDeliveryCount: stats.value.hasActiveCount
+              ? stats.value.outForDelivery
+              : null,
           loadedParcels: parcelsList,
         ),
         token: token,

@@ -629,7 +629,7 @@ class HomeView extends StatelessWidget {
                   t('COD Pending Cash'),
                   formatMoney(
                     parcelController.stats.value.codTotal,
-                    _currencyCode,
+                    parcelController.stats.value.currencyCode ?? _currencyCode,
                   ),
                   Icons.payments_outlined,
                   isDark ? AppColors.accentGreen : const Color(0xFF047857),
@@ -845,7 +845,7 @@ class HomeView extends StatelessWidget {
                 Text(
                   formatMoney(
                     parcelController.stats.value.codTotal,
-                    _currencyCode,
+                    parcelController.stats.value.currencyCode ?? _currencyCode,
                   ),
                   style: const TextStyle(
                     fontSize: 30,
@@ -3513,8 +3513,8 @@ class HomeView extends StatelessWidget {
       appName: AppConstants.appName,
       riderName: authController.userName.value,
       branchName: authController.branchName.value,
-      date: DateTime.now().toLocal().toString().split(' ')[0],
-      currencyCode: _currencyCode,
+      date: parcelController.stats.value.shiftDate ?? '—',
+      currencyCode: parcelController.stats.value.currencyCode ?? _currencyCode,
       stats: parcelController.stats.value,
     );
 
