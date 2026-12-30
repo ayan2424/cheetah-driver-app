@@ -1,14 +1,11 @@
 import 'package:get/get.dart';
 import '../services/api_service.dart';
+import '../models/driver_wallet.dart';
 import 'auth_controller.dart';
 
 /// [WalletController] manages courier delivery earnings, pending commissions, and payout history.
 ///
-/// Logistics Accounting Context:
-/// - Courier riders earn per-parcel delivery commissions configured in the Cheetah central system settings.
-/// - When a parcel transitions to 'Delivered', the driver's commission is credited to `pending_balance`.
-/// - Branch accountants issue payouts from the web admin portal, moving funds from pending to `total_paid`.
-/// - Scoping Rule: Warehouse pickers work on hourly/shift wages and do not have individual COD/commission wallets.
+/// Administrators record payments made outside the app. Pickers have no commission wallet.
 class WalletController extends GetxController {
   var isLoading = false.obs;
   var pendingBalance = 0.0.obs;
@@ -66,29 +63,20 @@ class WalletController extends GetxController {
       return;
     }
 
-    if (res['success'] == true && res['wallet'] is Map) {
-      final w = res['wallet'] as Map;
-      pendingBalance.value = (w['pending_balance'] is num)
-          ? (w['pending_balance'] as num).toDouble()
-          : (double.tryParse(w['pending_balance']?.toString() ?? '0') ?? 0.0);
-      totalEarned.value = (w['total_earned'] is num)
-          ? (w['total_earned'] as num).toDouble()
-          : (double.tryParse(w['total_earned']?.toString() ?? '0') ?? 0.0);
-      totalPaid.value = (w['total_paid'] is num)
-          ? (w['total_paid'] as num).toDouble()
-          : (double.tryParse(w['total_paid']?.toString() ?? '0') ?? 0.0);
-      commissionRate.value = (w['commission_rate'] is num)
-          ? (w['commission_rate'] as num).toDouble()
-          : double.tryParse(w['commission_rate']?.toString() ?? '');
-      currencyCode.value = w['currency_code']?.toString() ?? '';
-      final rawHistory = w['history'];
-      history.value = rawHistory is List
-          ? rawHistory.whereType<Map>().toList()
-          : [];
+    final wallet = DriverWallet.parse(res['wallet']);
+    if (res['success'] == true && wallet != null) {
+      pendingBalance.value = wallet.pending;
+      totalEarned.value = wallet.earned;
+      totalPaid.value = wallet.paid;
+      commissionRate.value = wallet.rate;
+      currencyCode.value = 'USD';
+      history.value = wallet.history;
     } else {
       // Error state must not look like an empty wallet.
-      loadError.value =
-          res['error']?.toString() ?? 'Could not load wallet. Pull to retry.';
+      final message = res['error']?.toString().trim() ?? '';
+      loadError.value = message.isEmpty
+          ? 'Could not verify commission balances. Pull to retry.'
+          : message;
     }
 
     isLoading.value = false;

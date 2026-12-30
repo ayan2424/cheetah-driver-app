@@ -59,6 +59,17 @@ class AppTranslations {
 
   static final Map<String, Map<String, String>> _keys = {
     'en': {
+      'Stop safely before using the app.': 'Stop safely before using the app.',
+      'Receiver refused': 'Receiver refused',
+      'Receiver unavailable': 'Receiver unavailable',
+      'Address problem': 'Address problem',
+      'Other reason': 'Other reason',
+      'Mark as returned?': 'Mark as returned?',
+      'This return is final. Choose a reason.':
+          'This return is final. Choose a reason.',
+      'Mark Returned': 'Mark Returned',
+      'Check photo permissions in device settings and try again.':
+          'Check photo permissions in device settings and try again.',
       'Rider Portal': 'Rider Portal',
       'Dashboard': 'Dashboard',
       'Deliveries': 'Deliveries',
@@ -83,8 +94,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Mark Delivered & POD',
       'Receiver Name *': 'Receiver Name *',
       'Cash Collected *': 'Cash Collected *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'Expected cash is pre-filled. Change it only if the receiver paid a different amount.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Enter the cash received, or 0 if none (e.g. 12.50).',
       'Photo Proof (Camera or Gallery)': 'Photo Proof (Camera or Gallery)',
       'Camera': 'Camera',
       'Gallery': 'Gallery',
@@ -286,23 +297,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -317,9 +334,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'ur': {
+      'Stop safely before using the app.':
+          'ایپ استعمال کرنے سے پہلے محفوظ جگہ پر رکیں۔',
+      'Receiver refused': 'وصول کنندہ نے انکار کیا',
+      'Receiver unavailable': 'وصول کنندہ موجود نہیں',
+      'Address problem': 'پتے کا مسئلہ',
+      'Other reason': 'دوسری وجہ',
+      'Mark as returned?': 'واپسی درج کریں؟',
+      'This return is final. Choose a reason.':
+          'واپسی حتمی ہے۔ وجہ منتخب کریں۔',
+      'Mark Returned': 'واپسی درج کریں',
+      'Check photo permissions in device settings and try again.':
+          'ڈیوائس کی ترتیبات میں تصاویر کی اجازت دیکھیں اور دوبارہ کوشش کریں۔',
       'Rider Portal': 'رائڈر پورٹل',
       'Dashboard': 'ڈیش بورڈ',
       'Deliveries': 'ڈلیوریز',
@@ -344,8 +374,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'ڈلیور شدہ مارک کریں',
       'Receiver Name *': 'وصول کنندہ کا نام *',
       'Cash Collected *': 'وصول شدہ نقدی *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'متوقع نقدی پہلے سے بھری ہوئی ہے۔ صرف اس صورت میں تبدیل کریں جب وصول کنندہ نے مختلف رقم ادا کی ہو۔',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'وصول شدہ نقد رقم لکھیں، کچھ نہ ملا ہو تو 0 لکھیں (مثلاً 12.50)۔',
       'Photo Proof (Camera or Gallery)': 'تصویری ثبوت (کیمرہ یا گیلری)',
       'Camera': 'کیمرہ',
       'Gallery': 'گیلری',
@@ -546,23 +576,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -577,9 +613,21 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'ar': {
+      'Stop safely before using the app.':
+          'توقف في مكان آمن قبل استخدام التطبيق.',
+      'Receiver refused': 'رفض المستلم',
+      'Receiver unavailable': 'المستلم غير متاح',
+      'Address problem': 'مشكلة في العنوان',
+      'Other reason': 'سبب آخر',
+      'Mark as returned?': 'تسجيل الإرجاع؟',
+      'This return is final. Choose a reason.': 'الإرجاع نهائي. اختر السبب.',
+      'Mark Returned': 'تسجيل الإرجاع',
+      'Check photo permissions in device settings and try again.':
+          'تحقق من أذونات الصور في إعدادات الجهاز وحاول مجددًا.',
       'Rider Portal': 'بوابة السائق',
       'Dashboard': 'لوحة التحكم',
       'Deliveries': 'التسليمات',
@@ -604,8 +652,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'تحديد كتم التسليم و POD',
       'Receiver Name *': 'اسم المستلم *',
       'Cash Collected *': 'النقد المستلم *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'النقد المتوقع مُدخل مسبقاً. غيّره فقط إذا دفع المستلم مبلغاً مختلفاً.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'أدخل المبلغ النقدي المستلم أو 0 إذا لم تستلم شيئًا (مثال 12.50).',
       'Photo Proof (Camera or Gallery)': 'إثبات بالصورة (الكاميرا أو المعرض)',
       'Camera': 'الكاميرا',
       'Gallery': 'المعرض',
@@ -805,23 +853,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -836,9 +890,21 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'de': {
+      'Stop safely before using the app.': 'Vor der Nutzung sicher anhalten.',
+      'Receiver refused': 'Annahme verweigert',
+      'Receiver unavailable': 'Empfänger nicht erreichbar',
+      'Address problem': 'Adressproblem',
+      'Other reason': 'Anderer Grund',
+      'Mark as returned?': 'Als Rücksendung markieren?',
+      'This return is final. Choose a reason.':
+          'Die Rücksendung ist endgültig. Grund wählen.',
+      'Mark Returned': 'Rücksendung bestätigen',
+      'Check photo permissions in device settings and try again.':
+          'Fotoberechtigungen in den Geräteeinstellungen prüfen und erneut versuchen.',
       'Rider Portal': 'Fahrerportal',
       'Dashboard': 'Dashboard',
       'Deliveries': 'Lieferungen',
@@ -863,8 +929,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Als geliefert markieren & Zustellnachweis',
       'Receiver Name *': 'Name des Empfängers *',
       'Cash Collected *': 'Erhaltenes Bargeld *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'Der erwartete Betrag ist vorausgefüllt. Ändern Sie ihn nur, wenn der Empfänger einen anderen Betrag gezahlt hat.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Erhaltenen Barbetrag eingeben, sonst 0 (z. B. 12.50).',
       'Photo Proof (Camera or Gallery)': 'Fotobeweis (Kamera oder Galerie)',
       'Camera': 'Kamera',
       'Gallery': 'Galerie',
@@ -1069,23 +1135,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -1100,9 +1172,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'es-ar': {
+      'Stop safely before using the app.':
+          'Detente en un lugar seguro antes de usar la aplicación.',
+      'Receiver refused': 'Entrega rechazada',
+      'Receiver unavailable': 'Destinatario ausente',
+      'Address problem': 'Problema de dirección',
+      'Other reason': 'Otro motivo',
+      'Mark as returned?': '¿Registrar devolución?',
+      'This return is final. Choose a reason.':
+          'La devolución es definitiva. Elige el motivo.',
+      'Mark Returned': 'Registrar devolución',
+      'Check photo permissions in device settings and try again.':
+          'Revise los permisos de fotos en los ajustes del dispositivo e inténtelo de nuevo.',
       'Rider Portal': 'Portal del Repartidor',
       'Dashboard': 'Panel',
       'Deliveries': 'Entregas',
@@ -1127,8 +1212,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Marcar como Entregado y POD',
       'Receiver Name *': 'Nombre del Receptor *',
       'Cash Collected *': 'Efectivo Cobrado *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'El efectivo esperado está precargado. Cámbielo solo si el receptor pagó una cantidad diferente.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Ingresá el efectivo recibido o 0 si no recibiste nada (ej. 12.50).',
       'Photo Proof (Camera or Gallery)':
           'Prueba Fotográfica (Cámara o Galería)',
       'Camera': 'Cámara',
@@ -1335,23 +1420,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -1366,9 +1457,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'es-co': {
+      'Stop safely before using the app.':
+          'Detente en un lugar seguro antes de usar la aplicación.',
+      'Receiver refused': 'Entrega rechazada',
+      'Receiver unavailable': 'Destinatario ausente',
+      'Address problem': 'Problema de dirección',
+      'Other reason': 'Otro motivo',
+      'Mark as returned?': '¿Registrar devolución?',
+      'This return is final. Choose a reason.':
+          'La devolución es definitiva. Elige el motivo.',
+      'Mark Returned': 'Registrar devolución',
+      'Check photo permissions in device settings and try again.':
+          'Revise los permisos de fotos en los ajustes del dispositivo e inténtelo de nuevo.',
       'Rider Portal': 'Portal del Repartidor',
       'Dashboard': 'Panel',
       'Deliveries': 'Entregas',
@@ -1393,8 +1497,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Marcar como Entregado y POD',
       'Receiver Name *': 'Nombre del Receptor *',
       'Cash Collected *': 'Efectivo Cobrado *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'El efectivo esperado está precargado. Cámbielo solo si el receptor pagó una cantidad diferente.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Ingresa el efectivo recibido o 0 si no recibiste nada (ej. 12.50).',
       'Photo Proof (Camera or Gallery)':
           'Prueba Fotográfica (Cámara o Galería)',
       'Camera': 'Cámara',
@@ -1601,23 +1705,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -1632,9 +1742,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'es-do': {
+      'Stop safely before using the app.':
+          'Detente en un lugar seguro antes de usar la aplicación.',
+      'Receiver refused': 'Entrega rechazada',
+      'Receiver unavailable': 'Destinatario ausente',
+      'Address problem': 'Problema de dirección',
+      'Other reason': 'Otro motivo',
+      'Mark as returned?': '¿Registrar devolución?',
+      'This return is final. Choose a reason.':
+          'La devolución es definitiva. Elige el motivo.',
+      'Mark Returned': 'Registrar devolución',
+      'Check photo permissions in device settings and try again.':
+          'Revise los permisos de fotos en los ajustes del dispositivo e inténtelo de nuevo.',
       'Rider Portal': 'Portal del Repartidor',
       'Dashboard': 'Panel',
       'Deliveries': 'Entregas',
@@ -1659,8 +1782,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Marcar como Entregado y POD',
       'Receiver Name *': 'Nombre del Receptor *',
       'Cash Collected *': 'Efectivo Cobrado *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'El efectivo esperado está precargado. Cámbielo solo si el receptor pagó una cantidad diferente.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Ingresa el efectivo recibido o 0 si no recibiste nada (ej. 12.50).',
       'Photo Proof (Camera or Gallery)':
           'Prueba Fotográfica (Cámara o Galería)',
       'Camera': 'Cámara',
@@ -1867,23 +1990,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -1898,9 +2027,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'es': {
+      'Stop safely before using the app.':
+          'Detente en un lugar seguro antes de usar la aplicación.',
+      'Receiver refused': 'Entrega rechazada',
+      'Receiver unavailable': 'Destinatario ausente',
+      'Address problem': 'Problema de dirección',
+      'Other reason': 'Otro motivo',
+      'Mark as returned?': '¿Registrar devolución?',
+      'This return is final. Choose a reason.':
+          'La devolución es definitiva. Elige el motivo.',
+      'Mark Returned': 'Registrar devolución',
+      'Check photo permissions in device settings and try again.':
+          'Revise los permisos de fotos en los ajustes del dispositivo e inténtelo de nuevo.',
       'Rider Portal': 'Portal del Repartidor',
       'Dashboard': 'Panel',
       'Deliveries': 'Entregas',
@@ -1925,8 +2067,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Marcar como Entregado y POD',
       'Receiver Name *': 'Nombre del Receptor *',
       'Cash Collected *': 'Efectivo Cobrado *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'El efectivo esperado está precargado. Cámbielo solo si el receptor pagó una cantidad diferente.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Ingresa el efectivo recibido o 0 si no recibiste nada (ej. 12.50).',
       'Photo Proof (Camera or Gallery)':
           'Prueba Fotográfica (Cámara o Galería)',
       'Camera': 'Cámara',
@@ -2133,23 +2275,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -2164,9 +2312,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'fr': {
+      'Stop safely before using the app.':
+          'Arrêtez-vous en sécurité avant d’utiliser l’application.',
+      'Receiver refused': 'Refus du destinataire',
+      'Receiver unavailable': 'Destinataire absent',
+      'Address problem': 'Problème d’adresse',
+      'Other reason': 'Autre motif',
+      'Mark as returned?': 'Enregistrer le retour ?',
+      'This return is final. Choose a reason.':
+          'Le retour est définitif. Choisissez un motif.',
+      'Mark Returned': 'Enregistrer le retour',
+      'Check photo permissions in device settings and try again.':
+          'Vérifiez les autorisations photo dans les réglages de l’appareil et réessayez.',
       'Rider Portal': 'Portail du Livreur',
       'Dashboard': 'Tableau de Bord',
       'Deliveries': 'Livraisons',
@@ -2191,8 +2352,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Marquer Livré & POD',
       'Receiver Name *': 'Nom du Destinataire *',
       'Cash Collected *': 'Espèces Collectées *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'Le montant attendu est pré-rempli. Modifiez-le uniquement si le destinataire a payé un montant différent.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Saisissez les espèces reçues, ou 0 si vous n’avez rien reçu (ex. 12.50).',
       'Photo Proof (Camera or Gallery)': 'Preuve Photo (Caméra ou Galerie)',
       'Camera': 'Caméra',
       'Gallery': 'Galerie',
@@ -2399,23 +2560,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -2430,9 +2597,21 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'hi': {
+      'Stop safely before using the app.':
+          'ऐप चलाने से पहले सुरक्षित जगह रुकें।',
+      'Receiver refused': 'प्राप्तकर्ता ने मना किया',
+      'Receiver unavailable': 'प्राप्तकर्ता उपलब्ध नहीं',
+      'Address problem': 'पते की समस्या',
+      'Other reason': 'अन्य कारण',
+      'Mark as returned?': 'वापसी दर्ज करें?',
+      'This return is final. Choose a reason.': 'वापसी अंतिम है। कारण चुनें।',
+      'Mark Returned': 'वापसी दर्ज करें',
+      'Check photo permissions in device settings and try again.':
+          'डिवाइस की सेटिंग में फ़ोटो की अनुमति जाँचें और फिर कोशिश करें।',
       'Rider Portal': 'राइडर पोर्टल',
       'Dashboard': 'डैशबोर्ड',
       'Deliveries': 'डिलिवरी',
@@ -2457,8 +2636,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'वितरित और पीओडी चिह्नित करें',
       'Receiver Name *': 'प्राप्तकर्ता का नाम *',
       'Cash Collected *': 'प्राप्त नकद *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'अपेक्षित नकद पहले से भरा हुआ है। इसे केवल तभी बदलें जब प्राप्तकर्ता ने अलग राशि का भुगतान किया हो।',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'मिली हुई नकद राशि दर्ज करें। कुछ न मिला हो तो 0 लिखें (जैसे 12.50)।',
       'Photo Proof (Camera or Gallery)': 'फोटो प्रमाण (कैमरा या गैलरी)',
       'Camera': 'कैमरा',
       'Gallery': 'गैलरी',
@@ -2661,23 +2840,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -2692,9 +2877,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'id': {
+      'Stop safely before using the app.':
+          'Berhenti di tempat aman sebelum memakai aplikasi.',
+      'Receiver refused': 'Penerima menolak',
+      'Receiver unavailable': 'Penerima tidak ada',
+      'Address problem': 'Masalah alamat',
+      'Other reason': 'Alasan lain',
+      'Mark as returned?': 'Tandai dikembalikan?',
+      'This return is final. Choose a reason.':
+          'Pengembalian bersifat final. Pilih alasan.',
+      'Mark Returned': 'Catat pengembalian',
+      'Check photo permissions in device settings and try again.':
+          'Periksa izin foto di pengaturan perangkat lalu coba lagi.',
       'Rider Portal': 'Portal Kurir',
       'Dashboard': 'Dasbor',
       'Deliveries': 'Pengiriman',
@@ -2719,8 +2917,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Tandai Terkirim & POD',
       'Receiver Name *': 'Nama Penerima *',
       'Cash Collected *': 'Uang Tunai Terkumpul *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'Uang tunai yang diharapkan sudah terisi. Ubah hanya jika penerima membayar jumlah yang berbeda.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Masukkan uang tunai yang diterima atau 0 jika tidak ada (mis. 12.50).',
       'Photo Proof (Camera or Gallery)': 'Bukti Foto (Kamera atau Galeri)',
       'Camera': 'Kamera',
       'Gallery': 'Galeri',
@@ -2924,23 +3122,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -2955,9 +3159,20 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'ja-jp': {
+      'Stop safely before using the app.': '安全な場所に停車してから操作してください。',
+      'Receiver refused': '受取拒否',
+      'Receiver unavailable': '受取人不在',
+      'Address problem': '住所不備',
+      'Other reason': 'その他',
+      'Mark as returned?': '返品を登録しますか？',
+      'This return is final. Choose a reason.': '返品は取り消せません。理由を選択してください。',
+      'Mark Returned': '返品を登録',
+      'Check photo permissions in device settings and try again.':
+          '端末の設定で写真のアクセス権を確認し、もう一度お試しください。',
       'Rider Portal': 'ライダーポータル',
       'Dashboard': 'ダッシュボード',
       'Deliveries': '配達',
@@ -2982,8 +3197,8 @@ class AppTranslations {
       'Mark Delivered & POD': '配達済みマークと配達証明',
       'Receiver Name *': '受取人名 *',
       'Cash Collected *': '回収した現金 *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          '予想される現金が事前に入力されています。受取人が異なる金額を支払った場合のみ変更してください。',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          '受け取った現金の額を入力してください。受け取っていない場合は0を入力します（例 12.50）。',
       'Photo Proof (Camera or Gallery)': '写真の証明 (カメラまたはギャラリー)',
       'Camera': 'カメラ',
       'Gallery': 'ギャラリー',
@@ -3171,23 +3386,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -3202,9 +3423,20 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'ko-kr': {
+      'Stop safely before using the app.': '안전한 곳에 정차한 후 앱을 사용하세요.',
+      'Receiver refused': '수취 거부',
+      'Receiver unavailable': '수취인 부재',
+      'Address problem': '주소 오류',
+      'Other reason': '기타 사유',
+      'Mark as returned?': '반송 처리할까요?',
+      'This return is final. Choose a reason.': '반송은 취소할 수 없습니다. 사유를 선택하세요.',
+      'Mark Returned': '반송 처리',
+      'Check photo permissions in device settings and try again.':
+          '기기 설정에서 사진 권한을 확인한 후 다시 시도하세요.',
       'Rider Portal': '라이더 포털',
       'Dashboard': '대시보드',
       'Deliveries': '배달',
@@ -3229,8 +3461,8 @@ class AppTranslations {
       'Mark Delivered & POD': '배달됨으로 표시 및 배달 증명',
       'Receiver Name *': '수취인 이름 *',
       'Cash Collected *': '수금한 현금 *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          '예상 현금이 미리 입력되어 있습니다. 수령인이 다른 금액을 지불한 경우에만 변경하세요.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          '받은 현금 액수를 입력하세요. 받은 금액이 없으면 0을 입력하세요 (예 12.50).',
       'Photo Proof (Camera or Gallery)': '사진 증명 (카메라 또는 갤러리)',
       'Camera': '카메라',
       'Gallery': '갤러리',
@@ -3418,23 +3650,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -3449,9 +3687,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'nl-nl': {
+      'Stop safely before using the app.':
+          'Stop op een veilige plek voordat je de app gebruikt.',
+      'Receiver refused': 'Ontvanger weigert',
+      'Receiver unavailable': 'Ontvanger afwezig',
+      'Address problem': 'Adresprobleem',
+      'Other reason': 'Andere reden',
+      'Mark as returned?': 'Retour registreren?',
+      'This return is final. Choose a reason.':
+          'Retour is definitief. Kies een reden.',
+      'Mark Returned': 'Retour registreren',
+      'Check photo permissions in device settings and try again.':
+          'Controleer de fotorechten in de apparaatinstellingen en probeer het opnieuw.',
       'Rider Portal': 'Rider Portaal',
       'Dashboard': 'Dashboard',
       'Deliveries': 'Leveringen',
@@ -3476,8 +3727,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Markeer Geleverd & POD',
       'Receiver Name *': 'Naam Ontvanger *',
       'Cash Collected *': 'Ontvangen Contant Geld *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'Het verwachte contante bedrag is vooraf ingevuld. Wijzig het alleen als de ontvanger een ander bedrag heeft betaald.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Vul het ontvangen contante bedrag in, of 0 als u niets ontving (bijv. 12.50).',
       'Photo Proof (Camera or Gallery)': 'Fotobewijs (Camera of Galerij)',
       'Camera': 'Camera',
       'Gallery': 'Galerij',
@@ -3679,23 +3930,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -3710,9 +3967,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'pt-br': {
+      'Stop safely before using the app.':
+          'Pare em segurança antes de usar o aplicativo.',
+      'Receiver refused': 'Destinatário recusou',
+      'Receiver unavailable': 'Destinatário ausente',
+      'Address problem': 'Problema de endereço',
+      'Other reason': 'Outro motivo',
+      'Mark as returned?': 'Registar devolução?',
+      'This return is final. Choose a reason.':
+          'A devolução é definitiva. Escolha o motivo.',
+      'Mark Returned': 'Confirmar devolução',
+      'Check photo permissions in device settings and try again.':
+          'Confira as permissões de fotos nas configurações do dispositivo e tente novamente.',
       'Rider Portal': 'Portal do Entregador',
       'Dashboard': 'Painel',
       'Deliveries': 'Entregas',
@@ -3737,8 +4007,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Marcar como Entregue e POD',
       'Receiver Name *': 'Nome do Recebedor *',
       'Cash Collected *': 'Dinheiro Coletado *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'O dinheiro esperado está pré-preenchido. Altere apenas se o destinatário pagou um valor diferente.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Informe o valor recebido em dinheiro ou 0 se não recebeu nada (ex. 12.50).',
       'Photo Proof (Camera or Gallery)':
           'Prova Fotográfica (Câmera ou Galeria)',
       'Camera': 'Câmera',
@@ -3943,23 +4213,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -3974,9 +4250,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'pt-pt': {
+      'Stop safely before using the app.':
+          'Pare em segurança antes de usar o aplicativo.',
+      'Receiver refused': 'Destinatário recusou',
+      'Receiver unavailable': 'Destinatário ausente',
+      'Address problem': 'Problema de endereço',
+      'Other reason': 'Outro motivo',
+      'Mark as returned?': 'Registar devolução?',
+      'This return is final. Choose a reason.':
+          'A devolução é definitiva. Escolha o motivo.',
+      'Mark Returned': 'Confirmar devolução',
+      'Check photo permissions in device settings and try again.':
+          'Verifique as permissões das fotografias nas definições do dispositivo e tente de novo.',
       'Rider Portal': 'Portal do Estafeta',
       'Dashboard': 'Painel',
       'Deliveries': 'Entregas',
@@ -4001,8 +4290,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Marcar como Entregue e POD',
       'Receiver Name *': 'Nome do Recetor *',
       'Cash Collected *': 'Dinheiro Recebido *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'O dinheiro esperado está pré-preenchido. Altere apenas se o destinatário pagou um montante diferente.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Introduza o valor recebido em numerário ou 0 se não recebeu nada (ex. 12.50).',
       'Photo Proof (Camera or Gallery)':
           'Prova Fotográfica (Câmara ou Galeria)',
       'Camera': 'Câmara',
@@ -4208,23 +4497,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -4239,9 +4534,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'ro-ro': {
+      'Stop safely before using the app.':
+          'Opriți în siguranță înainte de a folosi aplicația.',
+      'Receiver refused': 'Destinatarul a refuzat',
+      'Receiver unavailable': 'Destinatar indisponibil',
+      'Address problem': 'Problemă cu adresa',
+      'Other reason': 'Alt motiv',
+      'Mark as returned?': 'Înregistrați returul?',
+      'This return is final. Choose a reason.':
+          'Returul este definitiv. Alegeți motivul.',
+      'Mark Returned': 'Înregistrați returul',
+      'Check photo permissions in device settings and try again.':
+          'Verificați permisiunile pentru fotografii în setările dispozitivului și reîncercați.',
       'Rider Portal': 'Portal Curier',
       'Dashboard': 'Panou de Control',
       'Deliveries': 'Livrări',
@@ -4266,8 +4574,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Marchează Livrat și POD',
       'Receiver Name *': 'Nume Destinatar *',
       'Cash Collected *': 'Numerar Colectat *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'Numerarul așteptat este precompletat. Modificați-l numai dacă destinatarul a plătit o sumă diferită.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Introduceți suma primită în numerar sau 0 dacă nu ați primit nimic (ex. 12.50).',
       'Photo Proof (Camera or Gallery)': 'Dovadă Foto (Cameră sau Galerie)',
       'Camera': 'Cameră',
       'Gallery': 'Galerie',
@@ -4473,23 +4781,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -4504,9 +4818,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'ru': {
+      'Stop safely before using the app.':
+          'Перед использованием приложения остановитесь в безопасном месте.',
+      'Receiver refused': 'Отказ получателя',
+      'Receiver unavailable': 'Получатель отсутствует',
+      'Address problem': 'Ошибка адреса',
+      'Other reason': 'Другая причина',
+      'Mark as returned?': 'Оформить возврат?',
+      'This return is final. Choose a reason.':
+          'Возврат нельзя отменить. Выберите причину.',
+      'Mark Returned': 'Оформить возврат',
+      'Check photo permissions in device settings and try again.':
+          'Проверьте разрешения на доступ к фото в настройках устройства и повторите попытку.',
       'Rider Portal': 'Портал Курьера',
       'Dashboard': 'Панель Управления',
       'Deliveries': 'Доставки',
@@ -4531,8 +4858,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Отметить как Доставленное',
       'Receiver Name *': 'Имя Получателя *',
       'Cash Collected *': 'Полученные Наличные *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'Ожидаемая сумма наличных заполнена заранее. Изменяйте её, только если получатель заплатил другую сумму.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Введите полученную сумму наличными или 0, если ничего не получили (например, 12.50).',
       'Photo Proof (Camera or Gallery)':
           'Фото-доказательство (Камера или Галерея)',
       'Camera': 'Камера',
@@ -4736,23 +5063,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -4767,9 +5100,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'sw': {
+      'Stop safely before using the app.':
+          'Simama mahali salama kabla ya kutumia programu.',
+      'Receiver refused': 'Mpokeaji amekataa',
+      'Receiver unavailable': 'Mpokeaji hayupo',
+      'Address problem': 'Tatizo la anwani',
+      'Other reason': 'Sababu nyingine',
+      'Mark as returned?': 'Sajili urejeshaji?',
+      'This return is final. Choose a reason.':
+          'Urejeshaji ni wa mwisho. Chagua sababu.',
+      'Mark Returned': 'Sajili urejeshaji',
+      'Check photo permissions in device settings and try again.':
+          'Kagua ruhusa za picha katika mipangilio ya kifaa na ujaribu tena.',
       'Rider Portal': 'Lango la Mhudumu',
       'Dashboard': 'Dashibodi',
       'Deliveries': 'Uwasilishaji',
@@ -4794,8 +5140,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Weka Alama Imewasilishwa',
       'Receiver Name *': 'Jina la Mpokeaji *',
       'Cash Collected *': 'Fedha Taslimu Zilizokusanywa *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'Fedha inayotarajiwa imejazwa mapema. Badilisha tu ikiwa mpokeaji amelipa kiasi tofauti.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Weka kiasi cha pesa taslimu ulichopokea au 0 ikiwa hukupokea chochote (mf. 12.50).',
       'Photo Proof (Camera or Gallery)':
           'Ushahidi wa Picha (Kamera au Matunzio)',
       'Camera': 'Kamera',
@@ -5002,23 +5348,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -5033,9 +5385,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'tr': {
+      'Stop safely before using the app.':
+          'Uygulamayı kullanmadan önce güvenli bir yerde durun.',
+      'Receiver refused': 'Alıcı reddetti',
+      'Receiver unavailable': 'Alıcı yok',
+      'Address problem': 'Adres sorunu',
+      'Other reason': 'Diğer neden',
+      'Mark as returned?': 'İade kaydedilsin mi?',
+      'This return is final. Choose a reason.':
+          'İade kesindir. Bir neden seçin.',
+      'Mark Returned': 'İadeyi kaydet',
+      'Check photo permissions in device settings and try again.':
+          'Cihaz ayarlarında fotoğraf izinlerini kontrol edip tekrar deneyin.',
       'Rider Portal': 'Kurye Portalı',
       'Dashboard': 'Gösterge Paneli',
       'Deliveries': 'Teslimatlar',
@@ -5060,8 +5425,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Teslim Edildi Olarak İşaretle',
       'Receiver Name *': 'Alıcı Adı *',
       'Cash Collected *': 'Tahsil Edilen Nakit *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'Beklenen nakit önceden doldurulmuştur. Yalnızca alıcı farklı bir tutar ödediyse değiştirin.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Aldığınız nakit tutarını girin. Nakit almadıysanız 0 girin (ör. 12.50).',
       'Photo Proof (Camera or Gallery)': 'Fotoğraf Kanıtı (Kamera veya Galeri)',
       'Camera': 'Kamera',
       'Gallery': 'Galeri',
@@ -5265,23 +5630,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -5296,9 +5667,22 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'vi-vn': {
+      'Stop safely before using the app.':
+          'Dừng xe an toàn trước khi dùng ứng dụng.',
+      'Receiver refused': 'Người nhận từ chối',
+      'Receiver unavailable': 'Người nhận vắng mặt',
+      'Address problem': 'Lỗi địa chỉ',
+      'Other reason': 'Lý do khác',
+      'Mark as returned?': 'Ghi nhận hoàn hàng?',
+      'This return is final. Choose a reason.':
+          'Không thể hủy hoàn hàng. Chọn lý do.',
+      'Mark Returned': 'Ghi nhận hoàn hàng',
+      'Check photo permissions in device settings and try again.':
+          'Kiểm tra quyền truy cập ảnh trong cài đặt thiết bị và thử lại.',
       'Rider Portal': 'Cổng Thông Tin Tài Xế',
       'Dashboard': 'Bảng Điều Khiển',
       'Deliveries': 'Giao Hàng',
@@ -5323,8 +5707,8 @@ class AppTranslations {
       'Mark Delivered & POD': 'Đánh Dấu Đã Giao & POD',
       'Receiver Name *': 'Tên Người Nhận *',
       'Cash Collected *': 'Tiền Mặt Đã Thu *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          'Số tiền mặt dự kiến đã được điền sẵn. Chỉ thay đổi nếu người nhận đã trả một số tiền khác.',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          'Nhập số tiền mặt đã nhận hoặc 0 nếu không nhận tiền (ví dụ 12.50).',
       'Photo Proof (Camera or Gallery)':
           'Bằng Chứng Hình Ảnh (Camera hoặc Thư Viện)',
       'Camera': 'Camera',
@@ -5528,23 +5912,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -5559,9 +5949,20 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'zh-tw': {
+      'Stop safely before using the app.': '請安全停車後再使用應用程式。',
+      'Receiver refused': '收件人拒收',
+      'Receiver unavailable': '收件人不在',
+      'Address problem': '地址問題',
+      'Other reason': '其他原因',
+      'Mark as returned?': '確認退回？',
+      'This return is final. Choose a reason.': '退回後無法撤銷。請選擇原因。',
+      'Mark Returned': '確認退回',
+      'Check photo permissions in device settings and try again.':
+          '請在裝置設定中檢查照片權限，然後再試一次。',
       'Rider Portal': '外送員入口網站',
       'Dashboard': '儀表板',
       'Deliveries': '外送',
@@ -5585,8 +5986,8 @@ class AppTranslations {
       'Mark Delivered & POD': '標記為已送達並上傳送達證明',
       'Receiver Name *': '收件人姓名 *',
       'Cash Collected *': '已收取現金 *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          '預期現金已預先填入。僅當收件人支付了不同金額時才更改。',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          '輸入收到的現金金額，若未收款請輸入 0（例如 12.50）。',
       'Photo Proof (Camera or Gallery)': '照片證明 (相機或相簿)',
       'Camera': '相機',
       'Gallery': '相簿',
@@ -5770,23 +6171,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -5801,9 +6208,20 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
     'zh': {
+      'Stop safely before using the app.': '请安全停车后再使用应用。',
+      'Receiver refused': '收件人拒收',
+      'Receiver unavailable': '收件人不在',
+      'Address problem': '地址问题',
+      'Other reason': '其他原因',
+      'Mark as returned?': '确认退回？',
+      'This return is final. Choose a reason.': '退回后无法撤销。请选择原因。',
+      'Mark Returned': '确认退回',
+      'Check photo permissions in device settings and try again.':
+          '请在设备设置中检查照片权限，然后重试。',
       'Rider Portal': '骑手门户',
       'Dashboard': '仪表板',
       'Deliveries': '配送',
@@ -5827,8 +6245,8 @@ class AppTranslations {
       'Mark Delivered & POD': '标记为已送达并上传送达证明',
       'Receiver Name *': '收件人姓名 *',
       'Cash Collected *': '已收取现金 *',
-      'Expected cash is pre-filled. Change it only if the receiver paid a different amount.':
-          '预期现金已预先填入。仅当收件人支付了不同金额时才更改。',
+      'Enter the cash received, or 0 if none (e.g. 12.50).':
+          '输入收到的现金金额，未收款时输入 0（例如 12.50）。',
       'Photo Proof (Camera or Gallery)': '照片证明 (相机或相册)',
       'Camera': '相机',
       'Gallery': '相册',
@@ -6011,23 +6429,29 @@ class AppTranslations {
       'Discard': 'Discard',
       'Keep': 'Keep',
       'Discard queued pick?': 'Discard queued pick?',
-      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.': 'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
+      'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.':
+          'This queued pick will be deleted from the device and never sent to the server. Only discard if dispatch told you to.',
       'Complete pick task?': 'Complete pick task?',
-      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.': 'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
-      'Waiting for queued picks to sync before completing.': 'Waiting for queued picks to sync before completing.',
+      'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.':
+          'All items are resolved. Completing moves the order to Prepared. This cannot be undone from the app.',
+      'Waiting for queued picks to sync before completing.':
+          'Waiting for queued picks to sync before completing.',
       'Scan Item Barcode': 'Scan Item Barcode',
-      'Align item barcode, SKU or bin code within frame': 'Align item barcode, SKU or bin code within frame',
+      'Align item barcode, SKU or bin code within frame':
+          'Align item barcode, SKU or bin code within frame',
       'Scan': 'Scan',
       'Scan matched': 'Scan matched',
       'Wrong scan': 'Wrong scan',
-      'This code does not match this item. Check the item and scan again.': 'This code does not match this item. Check the item and scan again.',
+      'This code does not match this item. Check the item and scan again.':
+          'This code does not match this item. Check the item and scan again.',
       'Confirm Pick': 'Confirm Pick',
       'Confirm Short Pick': 'Confirm Short Pick',
       'Picked': 'Picked',
       'Short Picked': 'Short Picked',
       'Short pick': 'Short pick',
       'Why is it short?': 'Why is it short?',
-      'Choose a reason for the short pick before confirming.': 'Choose a reason for the short pick before confirming.',
+      'Choose a reason for the short pick before confirming.':
+          'Choose a reason for the short pick before confirming.',
       'Item missing': 'Item missing',
       'Item damaged': 'Item damaged',
       'Wrong location': 'Wrong location',
@@ -6042,7 +6466,8 @@ class AppTranslations {
       'Item picked': 'Item picked',
       'Short pick recorded': 'Short pick recorded',
       'Saved offline': 'Saved offline',
-      'Pick saved offline. It will sync when internet returns.': 'Pick saved offline. It will sync when internet returns.',
+      'Pick saved offline. It will sync when internet returns.':
+          'Pick saved offline. It will sync when internet returns.',
     },
   };
 

@@ -272,7 +272,7 @@ class ApiService {
   /// - `photo`: JPEG/PNG raster of package delivered at recipient address. Server applies a
   ///   cryptographic non-repudiation watermark overlay (Tracking #, UTC Timestamp, Driver Name).
   /// - `signature`: Vector signature pad export (PNG bytes) confirming recipient acknowledgment.
-  /// - `delivery_otp`: Mandatory 6-digit code if `requires_otp == true` (high-value / cash orders).
+  /// - `delivery_otp`: Six-digit recipient code for every new delivery.
   /// - `cashCollected`: Actual cash taken from the receiver on a COD
   ///   delivery, sent as `cash_collected`. Omit only for non-COD parcels;
   ///   the server defaults an omitted value to the expected COD amount.
@@ -294,6 +294,7 @@ class ApiService {
     double? deliveryLatitude,
     double? deliveryLongitude,
     double? cashCollected,
+    double? expectedAtCapture,
     String? clientRequestId,
   }) async {
     try {
@@ -319,6 +320,10 @@ class ApiService {
       }
       if (cashCollected != null) {
         request.fields['cash_collected'] = cashCollected.toStringAsFixed(2);
+      }
+      if (expectedAtCapture != null) {
+        request.fields['expected_cash_at_capture'] =
+            expectedAtCapture.toStringAsFixed(2);
       }
       if (deliveryLatitude != null && deliveryLongitude != null) {
         request.fields['delivery_latitude'] = deliveryLatitude.toStringAsFixed(

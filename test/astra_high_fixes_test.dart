@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:cheetah_driver_app/utils/delivery_notice.dart';
+
 import 'package:cheetah_driver_app/models/parcel_model.dart';
 import 'package:cheetah_driver_app/utils/money_format.dart';
 import 'package:cheetah_driver_app/utils/offline_retry.dart';
+import 'package:cheetah_driver_app/utils/queue_recovery.dart';
 import 'package:cheetah_driver_app/utils/shift_summary.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,6 +14,102 @@ import 'package:flutter_test/flutter_test.dart';
 /// summary from server stats), H11 (offline retry wake-up) and
 /// H12 (server-wide active-delivery state).
 void main() {
+  test('A dispatch update may succeed without a confirmed receiver channel', () {
+    const status = 'Out for Delivery';
+    const saved = {'success': true};
+    expect(deliveryCodeUnconfirmed(status, saved), isTrue);
+    for (final value in [false, null, 'true', true]) {
+      expect(deliveryCodeUnconfirmed(status, {
+        ...saved,
+        'otp_dispatch_accepted': value,
+      }), value != true);
+    }
+    expect(deliveryCodeUnconfirmed('Delivered', saved), isFalse);
+    expect(deliveryCodeUnconfirmed(status, {'success': false}), isFalse);
+  });
+
+  test('Recovery keeps counts, owners and parked proof across a failed write', () async {
+    Map<String, dynamic> entry(int id) => {
+      '_memory_id': id,
+      'client_request_id': 'request-$id',
+      'owner_email': 'driver-$id',
+      'cash_collected': id == 1 ? 0 : 15.25,
+      'sync_state': 'failed',
+    };
+    final memory = [entry(1), entry(2)];
+    final disk = <Map<String, dynamic>>[];
+    await recoverMemoryQueue(
+      memory,
+      alreadyStored: (_) => false,
+      write: (item) async {
+        if (disk.isNotEmpty) throw StateError('storage unavailable');
+        disk.add(item);
+        memory.add(entry(3));
+      },
+    );
+    expect(disk.single['cash_collected'], 0);
+    expect(disk.single.containsKey('_memory_id'), isFalse);
+    expect(memory.map((item) => item['_memory_id']), [2, 3]);
+    memory.add(entry(1));
+    await recoverMemoryQueue(
+      memory,
+      alreadyStored: (item) => disk.any(
+        (row) => row['client_request_id'] == item['client_request_id'],
+      ),
+      write: (item) async => disk.add(item),
+    );
+    expect(memory, isEmpty);
+    expect(disk.map((item) => item['owner_email']), [
+      'driver-1', 'driver-2', 'driver-3',
+    ]);
+    expect(disk[1]['cash_collected'], 15.25);
+    expect(disk[1]['sync_state'], 'failed');
+  });
+
+  test('Missing count is distinct from a counted zero after delivery', () {
+    ParcelModel row(Object? count) => ParcelModel.fromJson({
+      'status': 'Delivered',
+      'payment_status': 'COD',
+      'cod_amount': '12.60',
+      'cash_collected': count,
+    });
+    expect(row(null).cashInHand, isNull);
+    expect(row('NaN').cashInHand, isNull);
+    expect(row('0.00').cashInHand, 0);
+    expect(row('5.10').cashInHand, 5.10);
+    expect(row(null).paymentInstruction, isNot(contains('collect from')));
+    expect(row('0').codDue, 0);
+    expect(row('-1').cashInHand, isNull);
+    for (final status in ['Returned', 'Cancelled']) {
+      final closed = ParcelModel.fromJson({
+        'status': status, 'payment_status': 'COD', 'cod_amount': '18',
+      });
+      expect(closed.codDue, 0);
+      expect(closed.paymentInstruction, isNot(contains('collect from')));
+    }
+  });
+  test('Out for delivery requires a code even with a stale server flag', () {
+    final legacy = ParcelModel.fromJson({
+      'status': 'Out for Delivery',
+      'requires_otp': false,
+    });
+    expect(legacy.requiresOtp, isTrue);
+    expect(legacy.otpExpired, isTrue);
+    final active = ParcelModel.fromJson({
+      'status': 'Out for Delivery',
+      'requires_otp': true,
+      'otp_expired': false,
+    });
+    expect(active.requiresOtp, isTrue);
+    expect(active.otpExpired, isFalse);
+  });
+  test("Cash must be an explicit decimal in the USD ledger", () {
+    expect(parseCollectedUsd("12.60"), 12.6);
+    expect(parseCollectedUsd("0"), 0);
+    for (final text in ["1,200.50", "١٢", "1e3", "1.234", "", "-1"]) {
+      expect(parseCollectedUsd(text), isNull);
+    }
+  });
   test(
     'shift date, currency and a server stop override stale loaded pages',
     () {
@@ -116,6 +215,16 @@ void main() {
     ParcelStats statsFrom(Map<String, dynamic> json) =>
         ParcelStats.fromJson(json);
 
+    test('Handover identifies missing cash counts', () {
+      final summary = buildShiftHandoverSummary(
+        companyName: 'Courier', appName: 'Driver', riderName: 'Rider',
+        branchName: 'Hub', date: '2026-12-28', currencyCode: 'USD',
+        stats: statsFrom({'cod_total': '15', 'cod_uncounted': '2'}),
+      );
+      expect(summary, contains('Missing cash counts: 2'));
+      expect(summary, contains('USD 15.00'));
+    });
+
     test('cash and delivered count come from stats, exact decimals', () {
       final summary = buildShiftHandoverSummary(
         companyName: 'Cheetah',
@@ -133,6 +242,7 @@ void main() {
       );
       expect(summary, contains('*Delivered Today:* 7'));
       expect(summary, contains('*COD Cash In Hand (unsettled):* USD 112.60'));
+      expect(summary, contains('may include estimates'));
       // Not COD-only, so it must not claim to be.
       expect(summary, isNot(contains('COD Delivered Parcels')));
       // Optional server fields absent: lines omitted, not guessed
@@ -156,6 +266,7 @@ void main() {
           'cod_total': '112.60',
           'cod_delivered_today': 5,
           'cod_unsettled_count': 3,
+          'cod_uncounted': 0,
           'cod_cash_collected_today': '62.60',
           'cod_carried_balance': '50.00',
         }),
@@ -167,6 +278,8 @@ void main() {
         contains('*Carried From Earlier Days (unsettled):* USD 50.00'),
       );
       expect(summary, contains('*Pending Settlement:* 3 parcels'));
+      expect(summary, isNot(contains('may include estimates')));
+      expect(summary, isNot(contains('Missing cash counts')));
     });
 
     test('stats parser keeps absent optional fields null', () {

@@ -1,3 +1,4 @@
+import '../utils/driver_safety.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,6 +19,7 @@ import '../utils/constants.dart';
 import '../utils/money_format.dart';
 import '../utils/shift_summary.dart';
 import '../utils/app_translations.dart';
+import '../utils/device_access.dart';
 import 'home/qr_scanner_view.dart';
 import 'home/tabs/picking_tab.dart';
 
@@ -32,6 +34,33 @@ class HomeView extends StatelessWidget {
   final RxBool _qrScanHandled = false.obs;
 
   HomeView({super.key});
+
+  Future<XFile?> _pickPhoto(
+    BuildContext context,
+    ImagePicker picker,
+    ImageSource source, {
+    required double size,
+    int? quality,
+  }) {
+    final session = authController.userToken.value;
+    return selectDevicePhoto<XFile>(
+      active: () =>
+          context.mounted &&
+          session.isNotEmpty &&
+          session == authController.userToken.value,
+      select: () => picker.pickImage(
+        source: source,
+        imageQuality: quality,
+        maxWidth: size,
+        maxHeight: size,
+      ),
+      onFailure: () => Get.snackbar(
+        t(source == ImageSource.camera ? 'Camera' : 'Gallery'),
+        t('Check photo permissions in device settings and try again.'),
+        snackPosition: SnackPosition.BOTTOM,
+      ),
+    );
+  }
 
   /// Single source of truth for selectable languages (C-4): only
   /// languages that actually have a translation map in
@@ -626,7 +655,9 @@ class HomeView extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: _buildKpiCard(
-                  t('COD Pending Cash'),
+                  parcelController.stats.value.cashWarning == null
+                      ? t('COD Pending Cash')
+                      : '⚠ ${t('COD Pending Cash')}',
                   formatMoney(
                     parcelController.stats.value.codTotal,
                     parcelController.stats.value.currencyCode ?? _currencyCode,
@@ -853,6 +884,8 @@ class HomeView extends StatelessWidget {
                     color: Colors.white,
                   ),
                 ),
+                if (stats.cashWarning case final warning?)
+                  Text(warning, style: const TextStyle(color: Colors.white)),
                 const Divider(color: Colors.white24, height: 24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -981,7 +1014,9 @@ class HomeView extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      formatMoney(p.cashInHand, p.currencyCode),
+                      p.cashInHand == null
+                          ? '—'
+                          : formatMoney(p.cashInHand!, p.currencyCode),
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
@@ -1024,124 +1059,9 @@ class HomeView extends StatelessWidget {
         color: AppColors.primary,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 100),
+          physics: const AlwaysScrollableScrollPhysics(),
           children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.primary, Color(0xFF6f42c1)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withOpacity(0.3),
-                    blurRadius: 15,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    t('Pending Balance'),
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    formatMoney(
-                      walletController.pendingBalance.value,
-                      _currencyCode,
-                    ),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  if (walletController.commissionRate.value != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      '${formatMoney(walletController.commissionRate.value!, _currencyCode)} per delivered parcel · paid by branch admin',
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            t('Total Earned'),
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                            ),
-                          ),
-                          Text(
-                            formatMoney(
-                              walletController.totalEarned.value,
-                              _currencyCode,
-                            ),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            t('Total Paid'),
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                            ),
-                          ),
-                          Text(
-                            formatMoney(
-                              walletController.totalPaid.value,
-                              _currencyCode,
-                            ),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              t('Commission History'),
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: textColor,
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (walletController.loadError.value.isNotEmpty &&
-                walletController.history.isEmpty)
+            if (walletController.loadError.value.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 40),
                 child: Center(
@@ -1162,91 +1082,208 @@ class HomeView extends StatelessWidget {
                   ),
                 ),
               )
-            else if (walletController.history.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 40),
-                child: Center(
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.inbox,
-                        size: 60,
-                        color: subtextColor.withOpacity(0.5),
+            else ...[
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppColors.primary, Color(0xFF6f42c1)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withOpacity(0.3),
+                      blurRadius: 15,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t('Pending Balance'),
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
                       ),
-                      const SizedBox(height: 16),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      formatMoney(
+                        walletController.pendingBalance.value,
+                        walletController.currencyCode.value,
+                      ),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    if (walletController.commissionRate.value != null) ...[
+                      const SizedBox(height: 4),
                       Text(
-                        t('No payouts yet'),
-                        style: TextStyle(color: subtextColor),
+                        '${formatMoney(walletController.commissionRate.value!, walletController.currencyCode.value)} per delivered parcel · payments recorded by admin',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
-                  ),
-                ),
-              )
-            else
-              ...walletController.history.map((tx) {
-                final isPaid = tx['status'] == 'paid';
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: cardColor,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: borderColor),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: isPaid
-                              ? Colors.green.withOpacity(0.1)
-                              : Colors.orange.withOpacity(0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          isPaid ? Icons.check_circle : Icons.hourglass_top,
-                          color: isPaid ? Colors.green : Colors.orange,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              tx['tracking_number']?.toString() ?? 'Delivery',
+                              t('Total Earned'),
                               style: TextStyle(
-                                color: textColor,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
+                                color: Colors.white70,
+                                fontSize: 12,
                               ),
                             ),
-                            const SizedBox(height: 4),
                             Text(
-                              isPaid
-                                  ? 'Paid ${tx['paid_at'] ?? tx['date'] ?? ''}'
-                                  : 'Pending since ${tx['date'] ?? ''}',
-                              style: TextStyle(
-                                color: subtextColor,
-                                fontSize: 12,
+                              formatMoney(
+                                walletController.totalEarned.value,
+                                walletController.currencyCode.value,
+                              ),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ],
                         ),
-                      ),
-                      Text(
-                        '+ ${formatMoney(double.tryParse(tx['amount']?.toString() ?? '') ?? 0, _currencyCode)}',
-                        style: TextStyle(
-                          color: isPaid ? Colors.green : AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              t('Total Paid'),
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                            Text(
+                              formatMoney(
+                                walletController.totalPaid.value,
+                                walletController.currencyCode.value,
+                              ),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                t('Commission History'),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: textColor,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (walletController.history.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 40),
+                  child: Center(
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.inbox,
+                          size: 60,
+                          color: subtextColor.withOpacity(0.5),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          t('No commissions yet'),
+                          style: TextStyle(color: subtextColor),
+                        ),
+                      ],
+                    ),
                   ),
-                );
-              }),
+                )
+              else
+                ...walletController.history.map((tx) {
+                  final isPaid = tx['status'] == 'paid';
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: cardColor,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: borderColor),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: isPaid
+                                ? Colors.green.withOpacity(0.1)
+                                : Colors.orange.withOpacity(0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            isPaid ? Icons.check_circle : Icons.hourglass_top,
+                            color: isPaid ? Colors.green : Colors.orange,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                tx['tracking_number']?.toString() ?? 'Delivery',
+                                style: TextStyle(
+                                  color: textColor,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                isPaid
+                                    ? 'Marked paid ${tx['paid_at'] ?? ''}'
+                                    : 'Pending since ${tx['date'] ?? ''}',
+                                style: TextStyle(
+                                  color: subtextColor,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          '+ ${formatMoney(tx['amount'] as double, walletController.currencyCode.value)}',
+                          style: TextStyle(
+                            color: isPaid ? Colors.green : AppColors.primary,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+            ],
           ],
         ),
       );
@@ -2146,7 +2183,7 @@ class HomeView extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      p.isCod && !p.codSettled
+                      p.isCod && !p.codSettled && !p.isTerminal
                           ? '${p.paymentInstruction} (${formatMoney(p.codDue, p.currencyCode)})'
                           : p.paymentInstruction,
                       maxLines: 1,
@@ -2191,7 +2228,9 @@ class HomeView extends StatelessWidget {
                     p.receiverPhone,
                     customerName: p.receiverName,
                     trackingNumber: p.trackingNumber,
-                    codAmount: p.isCod ? p.codDue : null,
+                    codAmount: p.isCod && !p.codSettled && !p.isTerminal
+                        ? p.codDue
+                        : null,
                     currencyCode: p.currencyCode,
                   ),
                 ),
@@ -2289,11 +2328,9 @@ class HomeView extends StatelessWidget {
                     status: 'Out for Delivery',
                     title: 'Start delivery?',
                     message:
-                        'The customer will be notified that parcel '
-                        '#${p.trackingNumber} is out for delivery'
-                        '${p.requiresOtp ? ' and will receive a delivery OTP' : ''}. '
-                        'Your live location will be shared with the customer '
-                        'until this delivery is complete.',
+                        'Start delivery for #${p.trackingNumber}? '
+                        'You will need the recipient’s six-digit code at handover. '
+                        'Location sharing depends on tracking settings.',
                     description: 'Out for Delivery',
                   ),
                   icon: const Icon(Icons.local_shipping_outlined, size: 18),
@@ -2396,7 +2433,7 @@ class HomeView extends StatelessWidget {
                       message:
                           'The delivery code for parcel '
                           '#${p.trackingNumber} has expired. A new '
-                          '6-digit code will be sent to the customer.',
+                          '6-digit code will be requested. Confirm receipt before handover.',
                       description: 'Out for Delivery (OTP reissued)',
                     ),
                     icon: const Icon(Icons.pin_outlined, size: 18),
@@ -2485,55 +2522,54 @@ class HomeView extends StatelessWidget {
   /// Returned is terminal and customer-visible, so it needs an explicit
   /// confirmation and a reason for dispatch.
   Future<void> _confirmReturned(BuildContext context, ParcelModel p) async {
-    final reasonController = TextEditingController();
+    final reason = await Get.dialog<String>(
+      SimpleDialog(
+        title: Text('Mark as returned?'.localize()),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+            child: Text(
+              '#${p.trackingNumber} · ${"This return is final. Choose a reason.".localize()}',
+            ),
+          ),
+          for (final option in returnReasons.entries)
+            SimpleDialogOption(
+              onPressed: () => Get.back(result: option.key),
+              child: Text(option.value.localize()),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Get.back(),
+            child: Text('Cancel'.localize()),
+          ),
+        ],
+      ),
+    );
+    if (reason == null) return;
     final confirmed = await Get.dialog<bool>(
       AlertDialog(
-        title: const Text('Mark as returned?'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Parcel #${p.trackingNumber} will be marked Returned and '
-              'the customer will see this status. This cannot be undone '
-              'from the app.',
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: reasonController,
-              decoration: const InputDecoration(
-                labelText: 'Reason (e.g. customer unavailable)',
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ],
+        title: Text('Mark as returned?'.localize()),
+        content: Text(
+          '#${p.trackingNumber} · ${returnReasons[reason]!.localize()}',
         ),
         actions: [
           TextButton(
             onPressed: () => Get.back(result: false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'.localize()),
           ),
           ElevatedButton(
             onPressed: () => Get.back(result: true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Mark Returned'),
+            child: Text('Mark Returned'.localize()),
           ),
         ],
       ),
     );
     if (confirmed != true) return;
-    final reason = reasonController.text.trim();
     await parcelController.submitPod(
       parcelId: p.id,
       trackingNumber: p.trackingNumber,
       status: 'Returned',
       receiverName: p.receiverName,
-      description: reason.isEmpty
-          ? 'Returned by driver'
-          : 'Returned by driver: $reason',
+      description: returnDescription(reason),
     );
   }
 
@@ -2590,7 +2626,7 @@ class HomeView extends StatelessWidget {
   ///
   /// Capture Components:
   /// 1. Recipient Name: Verifies physical consignee identity.
-  /// 2. Delivery OTP: One-time PIN verification required if package is flagged with `requiresOtp`.
+  /// 2. Delivery OTP: A recipient code is required for every new delivery.
   /// 3. Photo Proof: High-resolution camera or gallery image; server watermarks tracking # and UTC timestamp.
   /// 4. Digital Signature: Interactive vector touch pad exporting non-repudiation PNG bytes.
   void _showPodBottomSheet(
@@ -2613,12 +2649,8 @@ class HomeView extends StatelessWidget {
     );
     final TextEditingController descController = TextEditingController();
     final TextEditingController otpController = TextEditingController();
-    // COD: pre-fill with the expected cash (cod_amount); the rider edits
-    // it only when the receiver actually paid a different amount, so
-    // partial/refused cash is recorded instead of assumed.
-    final TextEditingController cashController = TextEditingController(
-      text: p.isCod ? formatMoneyAmount(p.codDue, p.currencyCode) : '',
-    );
+    // The expected amount is a hint. Require the actual count, including zero.
+    final cashController = TextEditingController();
     final ImagePicker picker = ImagePicker();
 
     final SignatureController signatureController = SignatureController(
@@ -2723,11 +2755,12 @@ class HomeView extends StatelessWidget {
                         Expanded(
                           child: GestureDetector(
                             onTap: () async {
-                              final XFile? photo = await picker.pickImage(
-                                source: ImageSource.camera,
-                                imageQuality: 80,
-                                maxWidth: 1600,
-                                maxHeight: 1600,
+                              final XFile? photo = await _pickPhoto(
+                                ctx,
+                                picker,
+                                ImageSource.camera,
+                                size: 1600,
+                                quality: 80,
                               );
                               if (photo != null && ctx.mounted) {
                                 setState(() {
@@ -2770,11 +2803,12 @@ class HomeView extends StatelessWidget {
                         Expanded(
                           child: GestureDetector(
                             onTap: () async {
-                              final XFile? photo = await picker.pickImage(
-                                source: ImageSource.gallery,
-                                imageQuality: 80,
-                                maxWidth: 1600,
-                                maxHeight: 1600,
+                              final XFile? photo = await _pickPhoto(
+                                ctx,
+                                picker,
+                                ImageSource.gallery,
+                                size: 1600,
+                                quality: 80,
                               );
                               if (photo != null && ctx.mounted) {
                                 setState(() {
@@ -3045,7 +3079,7 @@ class HomeView extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         t(
-                          'Expected cash is pre-filled. Change it only if the receiver paid a different amount.',
+                          'Enter the cash received, or 0 if none (e.g. 12.50).',
                         ),
                         style: TextStyle(fontSize: 11, color: subtextColor),
                       ),
@@ -3145,21 +3179,22 @@ class HomeView extends StatelessWidget {
                               }
                               double? cashCollected;
                               if (p.isCod) {
-                                cashCollected = double.tryParse(
-                                  cashController.text.trim(),
+                                cashCollected = parseCollectedUsd(
+                                  cashController.text,
                                 );
-                                if (cashCollected == null ||
-                                    !cashCollected.isFinite ||
-                                    cashCollected < 0) {
+                                if (cashCollected == null) {
                                   fail(
-                                    'Enter the cash collected from the '
-                                    'receiver (0 or more).',
+                                    t(
+                                      'Enter the cash received, or 0 if none (e.g. 12.50).',
+                                    ),
                                   );
                                   return;
                                 }
                               }
                               if (p.requiresOtp &&
-                                  otpController.text.trim().length != 6) {
+                                  !RegExp(
+                                    r'^[0-9]{6}$',
+                                  ).hasMatch(otpController.text.trim())) {
                                 fail(
                                   'Enter the 6-digit code sent to the '
                                   'customer.',
@@ -3233,10 +3268,10 @@ class HomeView extends StatelessWidget {
                                   receiverName: nameController.text.trim(),
                                   description: descController.text.trim(),
                                   deliveryOtp: otpController.text.trim(),
-                                  requiresOtp: p.requiresOtp,
                                   photoFile: selectedPhoto,
                                   signatureBytes: signatureBytes,
                                   cashCollected: cashCollected,
+                                  expectedAtCapture: p.codDue,
                                 );
                               } catch (_) {
                                 ok = false;
@@ -3637,10 +3672,11 @@ class HomeView extends StatelessWidget {
                     child: ElevatedButton.icon(
                       onPressed: () async {
                         Navigator.pop(ctx);
-                        final XFile? photo = await picker.pickImage(
-                          source: ImageSource.camera,
-                          maxWidth: 800,
-                          maxHeight: 800,
+                        final XFile? photo = await _pickPhoto(
+                          context,
+                          picker,
+                          ImageSource.camera,
+                          size: 800,
                         );
                         if (photo != null) {
                           authController.updateAvatar(
@@ -3668,10 +3704,11 @@ class HomeView extends StatelessWidget {
                     child: ElevatedButton.icon(
                       onPressed: () async {
                         Navigator.pop(ctx);
-                        final XFile? photo = await picker.pickImage(
-                          source: ImageSource.gallery,
-                          maxWidth: 800,
-                          maxHeight: 800,
+                        final XFile? photo = await _pickPhoto(
+                          context,
+                          picker,
+                          ImageSource.gallery,
+                          size: 800,
                         );
                         if (photo != null) {
                           authController.updateAvatar(

@@ -11,11 +11,11 @@
 1. [Architectural Philosophy & Patterns](#1-architectural-philosophy--patterns)
 2. [Reactive State & Lifecycle Engine (GetX)](#2-reactive-state--lifecycle-engine-getx)
 3. [Offline-First POD Cryptographic Bus (Hive AES-256)](#3-offline-first-pod-cryptographic-bus-hive-aes-256)
-4. [Hardware Enclave & Authentication Lifecycle](#4-hardware-enclave--authentication-lifecycle)
+4. [Session storage and authentication](#4-session-storage-and-authentication)
 5. [GPS Telemetry Stream & Native Hardware Guard](#5-gps-telemetry-stream--native-hardware-guard)
 6. [Dual-Persona Execution Engine (Driver vs Picker)](#6-dual-persona-execution-engine-driver-vs-picker)
 7. [REST API Contract & Wire Specifications](#7-rest-api-contract--wire-specifications)
-8. [Non-Repudiation Watermarking Pipeline](#8-non-repudiation-watermarking-pipeline)
+8. [Delivery photo review](#8-delivery-photo-review)
 9. [Error Boundary & Fault-Tolerance Principles](#9-error-boundary--fault-tolerance-principles)
 10. [Firebase Push Notification Architecture & Fallback](#10-firebase-push-notification-architecture--fallback)
 11. [Developer Extension & Maintenance Guidelines](#11-developer-extension--maintenance-guidelines)
@@ -54,7 +54,7 @@ The **Cheetah Mobile Client** is structured under a strict **Model-View-ViewMode
 ### Core Architecture Invariants
 - **No Direct SQLite in UI:** UI components never read or write local storage directly; all persistence flows through `SessionStore` or `OfflineSyncService`.
 - **Zero-Token Storage in Payloads:** Offline queue payloads must **never** embed authorization tokens to prevent credential exposure or stale replay.
-- **Fail-Safe Standalone Operation:** The app must compile and run 100% functionally even if third-party services (like Firebase FCM) are unconfigured.
+- Test sign-in and manifest refresh on a device with push disabled. The Cheetah REST API remains required.
 
 ---
 
@@ -106,17 +106,11 @@ When couriers operate in dead zones (basements, metal cargo containers, elevator
 
 ---
 
-## 4. Hardware Enclave & Authentication Lifecycle
+## 4. Session storage and authentication
 
 ### Security Isolation
-Authentication tokens are never stored in plaintext `SharedPreferences` (which are vulnerable to ADB extraction or rooted file inspection). `SessionStore` enforces hardware-backed secure storage:
-
-| Platform | Underlying Security Provider | Cipher Algorithm |
-| :--- | :--- | :--- |
-| **Android** | Android Keystore Provider | AES-256 GCM with RSA Key-Wrapping |
-| **iOS** | Apple Keychain (`kSecClassGenericPassword`) | Hardware Secure Enclave (AES-256) |
-
-### Server-Side Zero-Knowledge Token Contract
+The app uses platform secure storage. Availability and device protections vary. If a session is held only in memory, closing the app can require a new sign-in.
+### Server sessions
 1. On login, the server issues an unhashed token string to the client.
 2. The server stores only its SHA-256 digest (`users.api_token_hash`) with a 30-day validity window (`users.api_token_expires_at > NOW()`).
 3. On every API request, the client transmits `Authorization: Bearer <token>`.
@@ -152,7 +146,7 @@ The client dynamically switches role behavior based on `authController.userRole`
 
 ### 1. Courier Driver Persona (`userRole == 'driver'`)
 - **Manifest Ingestion:** Queries `api/v1/driver/get_parcels.php` scoped strictly to `driver_id == user_id`.
-- **Delivery Flow:** Signature canvas capture, doorstep photo proof, mandatory OTP verification on high-value orders.
+- **Delivery Flow:** Signature canvas capture, doorstep photo proof, mandatory recipient code for every new delivery.
 - **Financial Reconciliation:** Cash on Delivery (COD) ledger tracking and commission earnings wallet.
 - **Telemetry:** GPS position stream plus 60s heartbeat, only while a parcel is Out for Delivery and the rider has consented.
 
@@ -175,7 +169,7 @@ All endpoints communicate over HTTPS with `Accept: application/json` and `Author
 | :--- | :---: | :--- | :--- |
 | `api/v1/driver/login.php` | `POST` | `email`, `password` | Authenticates user; returns bearer token, role, and branch info. Enforces 5-attempt / 5-min brute-force lockout window. |
 | `api/v1/driver/get_parcels.php` | `POST` | Bearer Token | Fetches driver-scoped manifest and aggregated shift metrics. Supports branded `CHT-{ORIGIN_CODE}-{SERIAL}` tracking numbers. |
-| `api/v1/driver/update_status.php` | `POST` (Multipart) | `tracking_number`, `status`, `photo`, `signature`, `delivery_otp` | Submits POD evidence, verifies state transitions, burns server-side non-repudiation watermark. |
+| `api/v1/driver/update_status.php` | `POST` (Multipart) | `tracking_number`, `status`, `photo`, `signature`, `delivery_otp` | Submits POD evidence, verifies state transitions, records the delivery result. |
 | `api/v1/driver/update_location.php` | `POST` | `latitude`, `longitude`, `gps_enabled` | Telemetry ping updating central operations fleet map. Auto-alerts on hardware GPS disable. |
 | `api/v1/driver/get_wallet.php` | `POST` | Bearer Token | Returns pending commissions, paid totals, and transaction log. Reconciles with backend double-spend idempotency engine. |
 | `api/v1/driver/forgot_password.php` | `POST` | `email` | Initiates secure split-token password reset link via PHPMailer SMTP. |
@@ -184,23 +178,9 @@ All endpoints communicate over HTTPS with `Accept: application/json` and `Author
 
 ---
 
-## 8. Non-Repudiation Watermarking Pipeline
+## 8. Delivery photo review
 
-To prevent delivery dispute fraud, the backend executes cryptographic watermarking upon receiving multipart proof evidence:
-
-```
-[ Mobile Client ]
-  ├── Photo Proof (JPEG/PNG raster)
-  └── Vector Signature (PNG raw bytes)
-         │
-         ▼
-[ Server GD Engine (`update_status.php`) ]
-  ├── 1. Validates MIME type & dimensions (<=16MP, <=5MB)
-  ├── 2. Creates semi-transparent black banner (alpha: 60)
-  ├── 3. Overlays non-repudiation watermark:
-  │      "POD: {tracking_number} | Date: {Y-m-d H:i:s} | Driver: {driver_name}"
-  └── 4. Writes processed raster to `assets/uploads/proofs/`
-```
+The driver submits the six-digit recipient code, a photo, signature and location to `api/v1/driver/update_status.php`. Confirm that the server has accepted the submission. A visible photo label includes the tracking reference, server time and driver name. It does not certify authenticity. Configure private proof storage and verify access through the authorized portal before rollout.
 
 ---
 
@@ -221,10 +201,10 @@ The application features a robust **Dual-Mode Push Notification System** managed
 
 1. **Standalone Mode (Default / Zero-Config):**
    - If `google-services.json` or `GoogleService-Info.plist` is not present, `FirebaseService` catches initialization gracefully without throwing uncaught exceptions.
-   - The app continues to operate 100% normally via REST polling on manifest refresh.
+   - Use manual manifest refresh when push is unavailable. Verify with the actual device and backend.
 2. **Firebase FCM Mode (Activated):**
-   - When configured, FCM registers the device token on `login.php`.
-   - The Cheetah backend SaaS automatically triggers push notifications on parcel assignments and WMS pick tasks.
+   - After sign-in and permission checks, the app attempts registration through `update_fcm_token.php`. On iOS the buyer must configure APNs and sign the push-enabled target.
+   - Test assignment notifications with your own server and devices. Use manual refresh if a notification is delayed or unavailable.
    - For step-by-step buyer setup, refer to `FIREBASE_SETUP.md`.
 
 ---
@@ -247,7 +227,7 @@ The Flutter mobile suite is fully synchronized with **Cheetah Courier & WMS SaaS
 | :--- | :--- | :--- |
 | **Branded CHT- Tracking** | `QrScannerView` & `ParcelController` natively parse and display `CHT-{ORIGIN_CODE}-{SERIAL}` format. | Generated via `generate_tracking_number()` with row-locking concurrency in `system_settings`. |
 | **WMS 5-Tier Spatial Routing** | `PickingTab` displays structured hierarchy: `Warehouse -> Zone -> Aisle -> Shelf -> Bin`. | Fed directly from `wms_bins`, `wms_shelves`, and `wms_aisles` tables in `admin/wms_spatial.php`. |
-| **Double-Spend Idempotency** | Driver COD collections are recorded with unique UUID idempotency keys before vault handover. | Reconciled against `idempotency_keys` table to eliminate duplicate vouchers. |
-| **19-Layer Defense-in-Depth** | Hardware-backed token storage in Android Keystore / iOS Keychain; unhashed tokens never saved locally. | SHA-256 hashed bearer tokens at rest (`users.api_token_hash`) with 30-day expiration windows. |
-| **23-Language Internationalization** | Complete dictionary mappings with native RTL layout flipping (`Directionality` / RTL widgets) for Arabic and Urdu. | 1:1 match with SaaS web translations in `languages/*.json`. |
+| **COD handover** | Wait for server confirmation of each count. | The web counter checks the selected parcels and issues a voucher after a matching count. |
+| **Session storage** | Check secure storage on each device. | Review expiry and revocation with the server operator. |
+| **Language files** | Test right-to-left screens in Arabic and Urdu. | App translations are maintained separately from web dictionaries. |
 | **Target Platforms** | Android (min SDK 24, target SDK 36) and iOS. | Store submission (signing, declarations, privacy labels) is the operator's responsibility; see PRIVACY_POLICY.md template. |

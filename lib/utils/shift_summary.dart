@@ -11,7 +11,7 @@ import 'money_format.dart';
 /// the server aggregate that covers all assigned parcels:
 ///
 /// - cash in hand is `stats.codTotal` (delivered, unsettled COD,
-///   counted cash preferred — computed server-side over all rows);
+///   counts only, with a warning for older servers);
 /// - delivered count is `stats.deliveredToday`, labelled as all
 ///   deliveries today (it is not COD-only, so it must not claim to
 ///   be);
@@ -46,6 +46,7 @@ String buildShiftHandoverSummary({
           '${formatMoney(stats.codCarriedBalance!, currencyCode)}',
     '💵 *COD Cash In Hand (unsettled):* '
         '${formatMoney(stats.codTotal, currencyCode)}',
+    if (stats.cashWarning case final warning?) '⚠️ $warning',
     if (stats.codUnsettledCount != null)
       '⏳ *Pending Settlement:* ${stats.codUnsettledCount} parcels',
     '━━━━━━━━━━━━━━━━━',

@@ -61,7 +61,7 @@ class AppConstants {
   );
 
   /// Keep in sync with `version:` in pubspec.yaml.
-  static const String appVersion = '1.2.0';
+  static const String appVersion = '1.2.1';
 
   /// True only when a real HTTPS server was supplied via
   /// --dart-define=BASE_URL. Plain HTTP is rejected (except localhost for

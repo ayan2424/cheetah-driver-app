@@ -24,7 +24,7 @@ Cheetah - Delivery Driver & Warehouse Picker Mobile App (Flutter | Android & iOS
 *(Copy & paste into the **Short Description** box)*
 
 ```text
-Cross-platform Flutter 3.x app for delivery drivers & warehouse pickers with standalone PHP REST API, ready MySQL DB, Postman collection, ePOD & live GPS tracking.
+Flutter companion for Cheetah drivers on both editions and warehouse pickers on Enterprise. Requires a separate Cheetah server.
 ```
 
 ---
@@ -62,27 +62,12 @@ https://cheetah.creatsify.tech
 
     <p>The <strong>Cheetah Driver &amp; Warehouse Picker Mobile App</strong> is an enterprise-grade, high-performance cross-platform application developed with <strong>Flutter 3.x</strong> and <strong>Dart 3.x</strong>. Engineered as the official mobile companion for the <strong>Cheetah Courier Management &amp; WMS SaaS</strong>, it provides a specialized, role-isolated operational client for both <strong>Courier Delivery Drivers / Riders</strong> and <strong>WMS Warehouse Pickers</strong>.</p>
 
-    <p><strong>🔥 100% SELF-CONTAINED FULL-STACK SOLUTION:</strong> Unlike typical client-only mobile apps that require expensive proprietary software, this package <strong>includes a complete standalone PHP REST API backend, ready-to-import MySQL database, and official Postman collection</strong>. You can host and run this system independently on any standard cPanel, shared hosting, Apache, LiteSpeed, Nginx, or cloud VPS within 5 minutes!</p>
+    <p>Connect this Flutter app to your own Cheetah installation. Driver workflows support both editions. Picking requires Enterprise.</p>
 
     <hr>
 
-    <h3>📱 Live Demo &amp; APK Testing</h3>
-    <p>You can test both the mobile companion application and the live dispatch backend before purchasing:</p>
-
-    <p>👉 <strong>📥 Download Android Demo APK:</strong> <br>
-    <a href="https://drive.google.com/drive/folders/1Ul3lGfaKFBJUpGvX-2vkYimJDzXMoiXj?usp=sharing" target="_blank" rel="noopener"><strong>Click Here to Download Demo APK (Google Drive)</strong></a><br>
-    <em>(Install the APK directly on your Android phone or emulator to test the full mobile experience)</em></p>
-
-    <p>👉 <strong>🌐 Live Web Dispatcher Backend:</strong> <br>
-    <a href="https://cheetah.creatsify.tech" target="_blank" rel="noopener"><strong>https://cheetah.creatsify.tech</strong></a></p>
-
-    <p><strong>🔑 Demo Login Accounts (for both App and Web):</strong></p>
-    <ul>
-        <li><strong>🚗 Delivery Driver Demo:</strong> <code>rider@creatsify.tech</code> / Password: <code>Rider123</code><br>
-        <em>(Features: Real shipments timeline, digital signature pad, photo POD capture, COD wallet ledger, turn-by-turn GPS navigation)</em></li>
-        <li><strong>🏗️ Warehouse Picker Demo:</strong> <code>picker@creatsify.tech</code> / Password: <code>Picker123</code><br>
-        <em>(Features: 5-tier spatial bin guidance, SKU barcode/QR camera scanner with flashlight &amp; haptic feedback)</em></li>
-    </ul>
+    <h3>Testing the app</h3>
+    <p>Use a staging installation with test assignments. Verify permissions and synchronization on your devices.</p>
 
     <hr>
 
@@ -103,7 +88,7 @@ https://cheetah.creatsify.tech
             </ul>
         </li>
         <li><strong>Cash on Delivery (COD) Wallet Ledger:</strong> Real-time tracking of collected COD cash, pending branch vault deposits, and driver payout transaction history with idempotency key protection.</li>
-        <li><strong>Live Background GPS Telemetry:</strong> Transmits real-time coordinates, speed, and heading to the central dispatcher fleet map with anti-tampering hardware detection.</li>
+        <li>GPS during delivery depends on location permissions, connectivity and device settings.</li>
     </ul>
 
     <h4>2. 🏭 Warehouse Picker Portal (WMS Fulfillment)</h4>
@@ -116,26 +101,17 @@ https://cheetah.creatsify.tech
 
     <hr>
 
-    <h3>🖥️ Standalone PHP REST API Backend Included</h3>
-    <ul>
-        <li><strong>Standalone PHP 8.0+ Backend:</strong> Pure PHP with <code>mysqli</code> prepared statements &mdash; zero framework overhead.</li>
-        <li><strong>MySQL Database Dump:</strong> Complete <code>driver_app.sql</code> database script with pre-seeded demo drivers, pickers, branches, active parcels, and pick tasks.</li>
-        <li><strong>Official Postman Collection (v2.1):</strong> Pre-configured Postman Collection &amp; Environment with automated bearer token authentication.</li>
-        <li><strong>Universal Hosting Compatibility:</strong> Runs effortlessly on any standard cPanel shared hosting, Apache, Nginx, or VPS.</li>
-    </ul>
-
-    <hr>
 
     <h3>🛡️ Enterprise Features &amp; Reliability</h3>
     <ul>
-        <li><strong>🔔 Firebase Cloud Messaging (FCM) Ready:</strong> Real-time background wake-on-lock push notifications alerting drivers to newly assigned parcels and warehouse pickers to fresh sales order fulfillment batches.</li>
-        <li><strong>🔒 AES-256 Encrypted Offline Queue:</strong> In underground parking lots, basements, or remote delivery routes with zero cell reception, POD records and status updates are encrypted with AES-256 and stored locally in Hive. Automatically retries and flushes queued uploads upon reconnect.</li>
+        <li>Configure Firebase with your own project and verify delivery on each platform.</li>
+        <li>Delivery updates queue offline and retry when connectivity returns. Confirm synchronization before ending a shift.</li>
         <li><strong>🛰️ Hardware GPS Anti-Tampering Guard:</strong> Active OS hardware listeners detect any attempt to disable location services, notifying dispatchers instantly and prompting to re-enable GPS.</li>
-        <li><strong>🔐 Hardware-Backed Token Storage:</strong> Tokens stored securely in Android Keystore / iOS Keychain (AES-256 GCM via flutter_secure_storage).</li>
+    <li>Session storage uses platform services. Check device support and sign in again if secure storage is unavailable.</li>
         <li><strong>🌐 23-Language Support with Full RTL:</strong> Pre-configured with translations for English, Spanish, Arabic (with native RTL layout mirroring), French, German, Hindi, Urdu, Portuguese, Russian, and Chinese.</li>
         <li><strong>🌓 Dark &amp; Light Glassmorphic UI:</strong> Stunning, high-contrast visual design with system auto-detection and manual toggle.</li>
         <li><strong>📱 Universal Device Compatibility:</strong> Fully optimized for smartphones, tablets, and rugged industrial handheld Android barcode scanners (Zebra, Honeywell, Newland).</li>
-        <li><strong>☁️ 1-Click Cloud Builds via GitHub Actions (Zero Local Setup Required!):</strong> Includes pre-configured GitHub Actions CI/CD workflows for both <strong>Android</strong> (<code>android-build.yml</code> &mdash; compiles Release APK &amp; Google Play AAB) and <strong>iOS</strong> (<code>ios-simulator-build.yml</code> &mdash; compiles iOS build on cloud macOS runners). Simply push to GitHub and download your compiled builds directly!</li>
+        <li>GitHub Actions workflows build Android packages and an iOS simulator build. App Store distribution needs separate signing.</li>
     </ul>
 
     <hr>
@@ -143,15 +119,12 @@ https://cheetah.creatsify.tech
     <h3>📦 What You Will Receive</h3>
     <ul>
         <li>Full Flutter 3.x &amp; Dart 3.x Source Code (Clean GetX Architecture).</li>
-        <li><strong>Complete Standalone PHP REST API Backend Source Code (<code>backend/</code>).</strong></li>
-        <li><strong>Ready-to-Import MySQL Database Dump (<code>backend/database/driver_app.sql</code>).</strong></li>
-        <li><strong>Official Postman Collection v2.1 &amp; Environment (<code>postman/</code>).</strong></li>
+        <li>Postman collection for the companion API.</li>
         <li>Android Project Workspace (Gradle, Android 14/15 Target SDK 34/35, Min SDK 21).</li>
         <li>iOS Xcode Workspace (CocoaPods ready, iOS 15.0 to 18.x compatible).</li>
         <li>Interactive Visual Help Manual (<code>Help.html</code>) included in the root.</li>
-        <li>Backend Deployment &amp; Configuration Guide (<code>backend/README.md</code>).</li>
         <li>Dedicated Firebase Cloud Messaging Setup Guide.</li>
-        <li><strong>Automated Cloud Build CI/CD Workflows (<code>.github/workflows/</code>) &mdash; 1-click cloud builds for both Android (APK &amp; AAB) and iOS without installing local SDKs!</strong></li>
+        <li>Android and iOS simulator build workflows.</li>
         <li>Step-by-step App Store &amp; Google Play publishing instructions.</li>
     </ul>
 
@@ -164,7 +137,7 @@ https://cheetah.creatsify.tech
 *(Copy & paste into the **Tags** input box)*
 
 ```text
-flutter, mobile app, delivery app, courier app, driver app, warehouse picker, wms, gps tracking, live telemetry, proof of delivery, pod signature, barcode scanner, qr scanner, cod wallet, offline sync, logistics, courier driver, flutter 3, android app, ios app, dispatch, shipment tracking
+flutter, delivery app, courier app, driver app, warehouse picker, wms, barcode scanner, proof of delivery
 ```
 
 ---
@@ -179,8 +152,6 @@ flutter, mobile app, delivery app, courier app, driver app, warehouse picker, wm
 ### Files Included:
 - [x] **`Dart`**
 - [x] **`Flutter Source Code`**
-- [x] **`PHP`** *(Standalone Backend API)*
-- [x] **`SQL`** *(MySQL Database Dump)*
 - [x] **`JSON`** *(Postman Collection)*
 - [x] **`YAML`**
 - [x] **`HTML Documentation`**
@@ -199,7 +170,7 @@ flutter, mobile app, delivery app, courier app, driver app, warehouse picker, wm
 - Prepare 5 to 10 mobile screenshot images of the app screens (Driver dashboard, Signature pad, Photo POD, Scanner, Picker shelf guide).
 
 ### 4. Main Product File (ZIP)
-- Clean zip archive containing Flutter source code (`lib/`, `android/`, `ios/`, `assets/`, `backend/`, `postman/`, `Help.html`).
+- Clean zip archive containing Flutter source code (`lib/`, `android/`, `ios/`, `assets/`, `postman/`, `Help.html`).
 
 ---
 
@@ -213,24 +184,6 @@ Hello SellAnyCode Review Team,
 
 Thank you for reviewing the Cheetah Driver & Warehouse Picker Mobile App (Flutter 3.x / Dart 3.x).
 
-This is a production-grade, hand-crafted enterprise logistics client built from the ground up for delivery drivers and warehouse pickers. It contains zero AI wrappers, zero license locks, zero domain restrictions, and zero obfuscation.
-
-KEY PRODUCTION HIGHLIGHTS:
-1. Complete Turnkey Full-Stack: Includes standalone PHP 8.0+ REST API backend (backend/), ready MySQL DB dump (driver_app.sql), and official Postman collection (postman/).
-2. Static Analysis & Code Quality: Passed 'flutter analyze' with 0 errors and 0 warnings. Pure PHP mysqli prepared statements with zero syntax errors.
-3. Automated 1-Click Cloud Builds (.github/workflows/): Pre-configured CI/CD workflows for Android (Release APK & AAB) and iOS builds without local SDK setup.
-4. OS Compatibility: 
-   - Android: Min SDK 21 (Android 5.0), Target SDK 34/35 (Android 14 & 15).
-   - iOS: Target iOS 15.0 to 18.x (CocoaPods ready).
-5. Hardware Security: Tokens stored in Android Keystore / iOS Keychain (AES-256 GCM).
-6. Offline POD Queue: Uses Hive with AES-256 local encryption and automatic re-sync upon network restore.
-7. Documentation: Included comprehensive visual 'Help.html' guide inside the main package root.
-
-LIVE DEMO ACCESS & TESTING:
-- Live Dispatch Backend: https://cheetah.creatsify.tech
-- Downloadable Android Demo APK: https://drive.google.com/drive/folders/1Ul3lGfaKFBJUpGvX-2vkYimJDzXMoiXj?usp=sharing
-- Test Driver Login: rider@creatsify.tech / Password: Rider123
-- Test Warehouse Picker Login: picker@creatsify.tech / Password: Picker123
-
+The package contains Flutter source, documentation and an API collection. Please use a compatible Cheetah server to test drivers on both editions and picking on Enterprise. Verify delivery updates, push and GPS on the target devices.
 Thank you for your review and support!
 ```

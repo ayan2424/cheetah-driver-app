@@ -5,6 +5,8 @@ import 'package:google_fonts/google_fonts.dart';
 import 'controllers/auth_controller.dart';
 import 'routes/app_pages.dart';
 import 'utils/constants.dart';
+import 'utils/driver_safety.dart';
+import 'utils/app_translations.dart';
 import 'services/offline_sync_service.dart';
 import 'services/firebase_service.dart';
 
@@ -70,7 +72,9 @@ class CheetahDriverApp extends StatelessWidget {
             primary: AppColorsLight.primary,
             secondary: AppColorsLight.accentGreen,
           ),
-          textTheme: GoogleFonts.plusJakartaSansTextTheme(ThemeData.light().textTheme),
+          textTheme: GoogleFonts.plusJakartaSansTextTheme(
+            ThemeData.light().textTheme,
+          ),
           appBarTheme: const AppBarTheme(
             backgroundColor: AppColorsLight.cardBg,
             elevation: 0,
@@ -83,7 +87,9 @@ class CheetahDriverApp extends StatelessWidget {
             primary: AppColors.primary,
             secondary: AppColors.accentGreen,
           ),
-          textTheme: GoogleFonts.plusJakartaSansTextTheme(ThemeData.dark().textTheme),
+          textTheme: GoogleFonts.plusJakartaSansTextTheme(
+            ThemeData.dark().textTheme,
+          ),
           appBarTheme: const AppBarTheme(
             backgroundColor: AppColors.cardBg,
             elevation: 0,
@@ -95,7 +101,52 @@ class CheetahDriverApp extends StatelessWidget {
           final isRtl = currentLang == 'ar' || currentLang == 'ur';
           return Directionality(
             textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
-            child: child ?? const SizedBox.shrink(),
+            child: ValueListenableBuilder<bool>(
+              valueListenable: drivingGuard.active,
+              child: child,
+              builder: (context, moving, navigator) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  ExcludeFocus(
+                    excluding: moving,
+                    child: ExcludeSemantics(
+                      excluding: moving,
+                      child: AbsorbPointer(
+                        absorbing: moving,
+                        child: navigator ?? const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                  if (moving)
+                    Material(
+                      child: SafeArea(
+                        child: Center(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(28),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.directions_car, size: 58),
+                                const SizedBox(height: 24),
+                                Text(
+                                  AppTranslations.get(
+                                    'Stop safely before using the app.',
+                                    currentLang,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.headlineSmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           );
         },
       );

@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../models/parcel_model.dart';
 import '../services/api_service.dart';
+import '../utils/delivery_notice.dart';
+import '../utils/location_policy.dart';
 import '../services/location_service.dart';
 import '../services/offline_sync_service.dart';
 import 'auth_controller.dart';
@@ -337,10 +339,10 @@ class ParcelController extends GetxController {
     required String receiverName,
     required String description,
     String? deliveryOtp,
-    bool requiresOtp = false,
     File? photoFile,
     Uint8List? signatureBytes,
     double? cashCollected,
+    double? expectedAtCapture,
   }) async {
     if (isSubmittingPod.value) {
       lastPodError.value =
@@ -358,11 +360,11 @@ class ParcelController extends GetxController {
         status: status,
         receiverName: receiverName,
         description: description,
-        deliveryOtp: deliveryOtp,
-        requiresOtp: requiresOtp,
+        deliveryOtp: deliveryOtp?.trim(),
         photoFile: photoFile,
         signatureBytes: signatureBytes,
         cashCollected: cashCollected,
+        expectedAtCapture: expectedAtCapture,
       );
     } catch (_) {
       lastPodError.value =
@@ -386,12 +388,17 @@ class ParcelController extends GetxController {
     required String receiverName,
     required String description,
     String? deliveryOtp,
-    bool requiresOtp = false,
     File? photoFile,
     Uint8List? signatureBytes,
     double? cashCollected,
+    double? expectedAtCapture,
   }) async {
     if (isSubmittingPod.value) return false;
+    if (parcelsList.any((p) => p.id == parcelId && p.paymentHeld)) {
+      lastPodError.value = 'Stop delivery and collection. Contact dispatch.';
+      Get.snackbar('Payment Review', lastPodError.value);
+      return false;
+    }
     isSubmittingPod.value = true;
     final token = authController.userToken.value;
 
@@ -409,8 +416,7 @@ class ParcelController extends GetxController {
       return false;
     }
     if (status == 'Delivered' &&
-        requiresOtp &&
-        (deliveryOtp == null || deliveryOtp.trim().length != 6)) {
+        !RegExp(r'^[0-9]{6}$').hasMatch(deliveryOtp?.trim() ?? '')) {
       // Catch a missing/short OTP here, while the customer is still
       // present — not at offline-sync time when it is too late.
       Get.snackbar(
@@ -440,13 +446,9 @@ class ParcelController extends GetxController {
         ? await _captureDeliveryCoordinates()
         : null;
     if (status == 'Delivered' && deliveryCoordinates == null) {
-      Get.snackbar(
-        'Location Required',
-        'Turn on location and try again so the delivery can be geostamped.',
-        snackPosition: SnackPosition.BOTTOM,
-      );
-      lastPodError.value =
-          'Turn on location and try again so the delivery can be geostamped.';
+      const message = 'Turn on location, disable mock locations and retry with a fresh GPS fix.';
+      Get.snackbar('Location Required', message, snackPosition: SnackPosition.BOTTOM);
+      lastPodError.value = message;
       return false;
     }
 
@@ -474,6 +476,7 @@ class ParcelController extends GetxController {
       // Actual COD cash taken from the receiver; must survive the
       // offline queue so settlement variance is recorded on sync.
       'cash_collected': cashCollected,
+      'expected_cash_at_capture': expectedAtCapture,
     };
 
     // Check connectivity before initiating network upload
@@ -486,9 +489,9 @@ class ParcelController extends GetxController {
 
       Get.snackbar(
         'Offline Mode 📦',
-        requiresOtp
-            ? 'No internet connection. Delivery saved locally — sync '
-                  'within 15 minutes or the customer OTP will expire.'
+        status == 'Delivered'
+            ? 'Proof saved locally. Delivery is unconfirmed until sync. '
+                  'The recipient code expires 15 minutes after issue.'
             : 'No internet connection. Delivery saved locally and will '
                   'auto-sync when online.',
         snackPosition: SnackPosition.BOTTOM,
@@ -510,13 +513,19 @@ class ParcelController extends GetxController {
       deliveryLatitude: deliveryCoordinates?['latitude'],
       deliveryLongitude: deliveryCoordinates?['longitude'],
       cashCollected: cashCollected,
+      expectedAtCapture: expectedAtCapture,
       clientRequestId: clientRequestId,
     );
 
     if (res['success'] == true) {
+      final unconfirmed = deliveryCodeUnconfirmed(status, res);
       Get.snackbar(
-        'Success 🎉',
-        'Proof of Delivery Submitted & Status Updated!',
+        unconfirmed ? 'Check delivery code' : 'Status updated',
+        unconfirmed
+            ? deliveryCodeWarning
+            : status == 'Delivered'
+            ? 'Delivery recorded.'
+            : 'Parcel status saved.',
         snackPosition: SnackPosition.BOTTOM,
       );
       // Synchronize manifest, COD totals and commission wallet so the
@@ -563,7 +572,7 @@ class ParcelController extends GetxController {
     }
   }
 
-  /// Takes a fresh location sample for the legal delivery record. Live fleet
+  /// Takes a fresh location sample for the delivery record. Live fleet
   /// telemetry is not sufficient here because it can be up to 30 seconds old.
   Future<Map<String, double>?> _captureDeliveryCoordinates() async {
     try {
@@ -584,12 +593,15 @@ class ParcelController extends GetxController {
         desiredAccuracy: LocationAccuracy.high,
         timeLimit: const Duration(seconds: 12),
       );
-      if (!position.latitude.isFinite ||
-          !position.longitude.isFinite ||
-          position.latitude < -90 ||
-          position.latitude > 90 ||
-          position.longitude < -180 ||
-          position.longitude > 180) {
+      if (!usableLocationSample(
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracy: position.accuracy,
+        isMocked: position.isMocked,
+        sampledAt: position.timestamp,
+        now: DateTime.now(),
+        delivery: true,
+      )) {
         return null;
       }
 

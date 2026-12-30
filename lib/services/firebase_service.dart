@@ -1,3 +1,4 @@
+import '../utils/driver_safety.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -10,7 +11,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 
 import '../controllers/auth_controller.dart';
 import '../utils/constants.dart';
-import 'session_store.dart';
+import '../utils/device_access.dart';
 
 /// Top-level background message handler required by Firebase Cloud Messaging (FCM).
 /// Must be registered as an entry point for Dart VM background execution isolates.
@@ -27,7 +28,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 /// Fault-Tolerant Standalone Architecture:
 /// - Designed specifically for marketplace distribution: if buyers deploy Cheetah without Firebase
 ///   configuration (`google-services.json` / `GoogleService-Info.plist`), the app gracefully catches
-///   the initialization failure and runs 100% functionally in Standalone Mode without crashing.
+///   initialization failures leave the manifest available without push.
 /// - When Firebase is configured, it registers background handlers, requests Android 13+ / iOS
 ///   notification permissions, listens to token rotation, and syncs device tokens to `update_fcm_token.php`.
 class FirebaseService {
@@ -38,6 +39,7 @@ class FirebaseService {
   /// While true, token-refresh events must never re-register this
   /// device for the signed-out rider's pushes (audit M-15).
   static bool _signedOut = false;
+  static int _generation = 0;
 
   static bool _listenersAttached = false;
 
@@ -70,7 +72,7 @@ class FirebaseService {
     } catch (e) {
       isAvailable = false;
       if (kDebugMode) {
-        debugPrint('Firebase optional mode: standalone ($e)');
+        debugPrint('Firebase unavailable. Using standalone mode.');
       }
     }
   }
@@ -89,7 +91,8 @@ class FirebaseService {
       _subscriptions.add(
         FirebaseMessaging.onMessage.listen((RemoteMessage message) {
           if (!_isSignedIn) return;
-          _showForegroundNotification(message);
+          // Refresh silently during motion. The current manifest is visible on stop.
+          if (!drivingGuard.active.value) _showForegroundNotification(message);
           _refreshManifest();
         }),
       );
@@ -99,8 +102,8 @@ class FirebaseService {
       // receiving assignment pushes on this phone (audit M-15).
       _subscriptions.add(
         messaging.onTokenRefresh.listen((newToken) {
+          if (!_isSignedIn) return;
           fcmToken = newToken;
-          if (_signedOut) return;
           syncTokenWithBackend();
         }),
       );
@@ -118,7 +121,7 @@ class FirebaseService {
         _refreshManifest();
       }
     } catch (e) {
-      if (kDebugMode) debugPrint('FCM setup warning: $e');
+      if (kDebugMode) debugPrint('FCM setup unavailable.');
     }
   }
 
@@ -126,9 +129,11 @@ class FirebaseService {
   /// notifications matter, asks for permission if not yet decided,
   /// then registers the device token for this rider.
   static Future<void> onLogin(String apiToken) async {
+    final generation = ++_generation;
     _signedOut = false;
     if (!isAvailable) return;
     await _requestPermissionWithRationale();
+    if (generation != _generation || !_isSignedIn) return;
     await syncTokenWithBackend(apiToken);
   }
 
@@ -191,7 +196,7 @@ class FirebaseService {
         debugPrint('FCM authorization: ${result.authorizationStatus}');
       }
     } catch (e) {
-      if (kDebugMode) debugPrint('FCM permission warning: $e');
+      if (kDebugMode) debugPrint('FCM permission unavailable.');
     }
   }
 
@@ -248,6 +253,7 @@ class FirebaseService {
     // token-refresh event during logout cannot re-register this
     // device for the signed-out rider (audit M-15).
     _signedOut = true;
+    _generation++;
     fcmToken = null;
     if (!isAvailable) return;
     try {
@@ -256,34 +262,33 @@ class FirebaseService {
   }
 
   static Future<void> syncTokenWithBackend([String? explicitApiToken]) async {
-    if (!isAvailable) return;
-    // An explicit token comes from an authenticated caller (login /
-    // restored session); a bare call after logout must not register.
-    if (explicitApiToken != null && explicitApiToken.isNotEmpty) {
-      _signedOut = false;
-    } else if (_signedOut) {
-      return;
-    }
-    if (fcmToken == null || fcmToken!.isEmpty) {
-      // Token may not have been ready at startup; try once more now
-      // instead of silently never registering for push.
-      try {
-        fcmToken = await FirebaseMessaging.instance.getToken();
-      } catch (_) {}
-      if (fcmToken == null || fcmToken!.isEmpty) return;
-    }
-
+    if (!isAvailable || !_isSignedIn) return;
+    final generation = _generation;
+    final token =
+        explicitApiToken ?? Get.find<AuthController>().userToken.value;
+    bool active() =>
+        generation == _generation &&
+        _isSignedIn &&
+        Get.find<AuthController>().userToken.value == token;
     try {
-      // Memory-only sessions (secure storage failed at login) still
-      // register: prefer the live session token (audit M-3).
-      var token = explicitApiToken ?? '';
-      if (token.isEmpty && Get.isRegistered<AuthController>()) {
-        token = Get.find<AuthController>().userToken.value;
-      }
-      if (token.isEmpty) {
-        token = await SessionStore.readToken();
-      }
-      if (token.isEmpty || _signedOut) return;
+      final messaging = FirebaseMessaging.instance;
+      final ready = await registrationAllowed(
+        active: active,
+        permission: () async {
+          final status =
+              (await messaging.getNotificationSettings()).authorizationStatus;
+          return status == AuthorizationStatus.authorized ||
+              status == AuthorizationStatus.provisional;
+        },
+        appleToken: defaultTargetPlatform == TargetPlatform.iOS
+            ? messaging.getAPNSToken
+            : null,
+      );
+      if (!ready || !active()) return;
+      final device = fcmToken ?? await messaging.getToken();
+      if (device == null || device.isEmpty || !active()) return;
+      if (fcmToken != null && fcmToken != device) return;
+      fcmToken = device;
 
       final url = Uri.parse('${AppConstants.apiUrl}update_fcm_token.php');
       final response = await http
@@ -295,7 +300,7 @@ class FirebaseService {
             },
             // Bearer header only — the API token must not also travel in
             // the form body where server logs could capture it.
-            body: {'fcm_token': fcmToken!},
+            body: {'fcm_token': device},
           )
           .timeout(const Duration(seconds: 10));
 
@@ -303,7 +308,7 @@ class FirebaseService {
         debugPrint('FCM token sync HTTP ${response.statusCode}');
       }
     } catch (e) {
-      if (kDebugMode) debugPrint('FCM token sync error: $e');
+      if (kDebugMode) debugPrint('FCM registration unavailable.');
     }
   }
 }

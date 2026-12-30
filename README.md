@@ -7,7 +7,7 @@
 [![Android Target](https://img.shields.io/badge/Android-7.0%2B%20(API%2024%2B)-3DDC84.svg?logo=android)](https://android.com)
 [![License](https://img.shields.io/badge/License-Proprietary-FF4D00.svg)](https://cheetah.creatsify.tech)
 
-**Cheetah Driver App** is an enterprise-grade, offline-resilient mobile companion for the **Cheetah Courier Management System & WMS SaaS** (live at [https://cheetah.creatsify.tech](https://cheetah.creatsify.tech)). Engineered specifically for courier riders on the road and fulfillment staff on the warehouse floor, the app delivers sub-second barcode manifest intake, hardware-backed offline Proof of Delivery (POD) capture, battery-optimized live GPS fleet telemetry, and real-time Cash on Delivery (COD) collection reconciliation.
+**Cheetah Driver App** is an enterprise-grade, offline-resilient mobile companion for the **Cheetah Courier Management System & WMS SaaS** (live at [https://cheetah.creatsify.tech](https://cheetah.creatsify.tech)). Engineered specifically for courier riders on the road and fulfillment staff on the warehouse floor, the app delivers sub-second barcode manifest intake, hardware-backed offline Proof of Delivery (POD) capture, battery-optimized GPS position updates when enabled, and real-time Cash on Delivery (COD) collection reconciliation.
 
 ---
 
@@ -31,7 +31,7 @@ COD cash-collected flow, troubleshooting).
 - [Architectural Overview](#-architectural-overview)
 - [Role-Based Access Control (RBAC)](#-role-based-access-control-rbac)
 - [Offline-First POD Engine & Conflict Resolution](#-offline-first-pod-engine--conflict-resolution)
-- [Proof of Delivery (POD) & Non-Repudiation Watermarking](#-proof-of-delivery-pod--non-repudiation-watermarking)
+- [Delivery evidence](#delivery-evidence)
 - [Battery-Optimized GPS Telemetry & Hardware Guard](#-battery-optimized-gps-telemetry--hardware-guard)
 - [Security & Authentication Model](#-security--authentication-model)
 - [State Management & Directory Structure](#-state-management--directory-structure)
@@ -54,8 +54,8 @@ The Cheetah mobile client follows the **Model-View-ViewModel (MVVM)** architectu
 │  - Instant AWB Barcode Search    │  - Zone/Aisle/Shelf Guidance        │
 │  - Vector Signature Touch Pad    │  - SKU Barcode Verification         │
 │  - Camera Photo Evidence Capture │  - Sales Order Packing State Hook   │
-│  - OTP High-Value Authorization  │                                     │
-│  - COD Cash Accounting Ledger    │                                     │
+│  - Recipient OTP Verification    │                                     │
+│  - COD collection records        │                                     │
 │  - GPS only during delivery      │                                     │
 └─────────────────┬────────────────┴──────────────────┬──────────────────┘
                   │                                   │
@@ -72,7 +72,7 @@ The Cheetah mobile client follows the **Model-View-ViewModel (MVVM)** architectu
 ┌────────────────────────────────────────────────────────────────────────┐
 │                Cheetah Backend SaaS (PHP 8+ / MySQLi)                  │
 │  - Driver & Branch Isolation Validation                                │
-│  - Non-Repudiation Server Watermark Overlay Engine                     │
+│  - Server photo watermark for internal review                          │
 │  - Real-Time Dispatch Fleet Map Broadcast (`update_location.php`)       │
 │  - WMS Inventory & Sales Order State Machine                           │
 └────────────────────────────────────────────────────────────────────────┘
@@ -89,7 +89,7 @@ Upon authentication against `api/v1/driver/login.php`, the backend evaluates the
 | **Deliveries Manifest** | ✅ Full Access (Filter, Search, Transit) | ❌ Hidden |
 | **Camera AWB Scanner** | ✅ Instant Manifest Filter | ❌ Hidden |
 | **Proof of Delivery (POD)** | ✅ Signature Pad + Photo Proof | ❌ Hidden |
-| **Delivery OTP Verification** | ✅ Enforced on High-Value/COD | ❌ Hidden |
+| **Delivery OTP Verification** | ✅ Required at handover | ❌ Hidden |
 | **COD Cash Ledger** | ✅ Real-Time Shift Balance | ❌ Hidden (Pickers do not collect cash) |
 | **Driver Earnings Wallet** | ✅ Commission & Payout Logs | ❌ Hidden |
 | **Live GPS Telemetry** | ✅ Only while Out for Delivery, after rider consent | ❌ Never tracked |
@@ -101,11 +101,12 @@ Upon authentication against `api/v1/driver/login.php`, the backend evaluates the
 
 ## 📦 Offline-First POD Engine & Conflict Resolution
 
-In real-world logistics, drivers frequently deliver shipments in locations with zero cellular reception (subterranean basements, elevator shafts, cargo containers, rural transit corridors). Cheetah implements a zero-data-loss offline delivery engine:
+Confirm the current amount before collecting cash. If offline or the customer reports a payment, contact dispatch first. Keep any queued proof until the server confirms acceptance. A cash conflict requires manual review. Memory-only evidence can be lost if the app closes.
 
 ### 1. Local Encryption (AES-256)
 - Queued deliveries are stored in a dedicated Hive box (`offline_pod_queue`) encrypted with `HiveAesCipher`.
-- The 256-bit encryption key is generated via `Random.secure()` and persisted inside the device's hardware enclave (Android Keystore / iOS Keychain) via `FlutterSecureStorage`.
+- Photos are separate files referenced by path. The queue cipher covers the record, not the image file.
+- The 256-bit encryption key is generated via `Random.secure()` and persisted inside the device's platform secure storage via `FlutterSecureStorage`.
 - **Zero-Token Storage:** Queued delivery payloads **never** store bearer authentication tokens directly. When connectivity returns, the active, validated token is dynamically loaded from `SessionStore` to prevent token staleness or security exposure in local queue files.
 
 ### 2. Payload Structure
@@ -123,24 +124,15 @@ In real-world logistics, drivers frequently deliver shipments in locations with 
 ```
 
 ### 3. Conflict Resolution & Idempotency
-- **Auto-Sync Watcher:** Listens to `Connectivity().onConnectivityChanged`. The instant mobile data or Wi-Fi is restored, `OfflineSyncService.syncPendingPods()` fires automatically.
-- **Idempotent Commit:** The service processes queued items sequentially. A record is **only deleted from local storage** after the backend returns HTTP 200 with `{"success": true}`. If an upload fails due to network drop midway, the item remains safely in the queue for the next retry wave.
-- **Server as Authoritative Clock:** Even if an offline delivery syncs hours later, the server logs the exact chronological delivery sequence and updates the consignee's live tracking status.
+- Reconnect and check the queue. The server records the transition when it accepts the update. A matching retry can clear a queued delivery. If the server requests cash review, preserve the item and contact dispatch.
 
 ---
 
-## 📸 Proof of Delivery (POD) & Non-Repudiation Watermarking
+## Delivery evidence
 
-To protect merchants and logistics operators against fraudulent claims, Cheetah employs a dual-evidence Proof of Delivery pipeline:
+Capture the recipient signature, delivery photo and current location. The server adds a visible label to the photo with the tracking reference, server time and driver name. This label provides context for review. It cannot verify image authenticity or recipient identity.
 
-1. **Vector Touch Signature:** Consignees sign directly on a high-precision, low-latency vector canvas (`SignatureController`). On submission, vector strokes are exported as raw PNG raster bytes.
-2. **Camera Photo Evidence:** Drivers take a photo of the delivered parcel at the doorstep.
-3. **Server-Side Watermarking Engine (`api/v1/driver/update_status.php`):**
-   - The server validates image MIME type and pixel dimensions using GD.
-   - A semi-transparent dark banner overlay is dynamically composited at the bottom of the raster.
-   - Burned text contains: `POD: <trackingNumber> | Date: <UTC YYYY-MM-DD HH:MM:SS> | Driver: <driverName>`.
-   - This ensures non-repudiation: merchants and consignees can inspect the delivery certificate on the public tracking portal with cryptographic certainty.
-4. **Mandatory Delivery OTP:** High-value or cash orders flagged with `requires_otp == true` require the recipient to provide their 6-digit delivery OTP before the delivery state can transition to `Delivered`.
+**Mandatory Delivery OTP:** The server requires a six-digit recipient code for every new delivery. If the code has expired or was never issued, request a new code before handover. An offline submission is pending until the server accepts it.
 
 ---
 
@@ -191,7 +183,7 @@ cheetah_driver_app/
 │   │   ├── auth_controller.dart      # Session hydration, theme, language, & lifecycle
 │   │   ├── parcel_controller.dart    # Manifest state, search, & offline POD submission
 │   │   ├── picking_controller.dart   # WMS warehouse pick wave state management
-│   │   └── wallet_controller.dart    # Driver commission accounting & payouts
+│   │   └── wallet_controller.dart    # Driver commission balances and history
 │   ├── models/                # Strongly-typed data models
 │   │   └── parcel_model.dart         # ParcelModel, ParcelStats, & payment status getters
 │   ├── routes/                # GetX Named Route Management
@@ -265,7 +257,7 @@ flutter build ipa --release --dart-define=BASE_URL=https://courier.your-company.
 ## ⚠️ Production Considerations & Known Limitations
 
 1. **Firebase Standalone Mode:**
-   If the app is deployed without configuring `google-services.json` (Android) or `GoogleService-Info.plist` (iOS), the app automatically runs in **Standalone Mode**. Push notifications will be disabled, but all core functions (delivery management, offline sync, GPS tracking, and WMS picking) operate at 100% functionality.
+   Without Firebase setup, test the REST connection and refresh the manifest manually. Push requires your own correctly configured project and device permissions.
 2. **Device Battery Optimization Settings:**
    On certain aggressively power-managed Android distributions (e.g. Xiaomi MIUI/HyperOS, Huawei EMUI), drivers should allow "Unrestricted Background Battery Usage" in OS settings to ensure GPS telemetry pings remain active when the screen is locked.
 3. **Camera Permissions:**

@@ -1,3 +1,4 @@
+import '../utils/driver_safety.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../controllers/auth_controller.dart';
 import '../utils/constants.dart';
+import '../utils/location_policy.dart';
 import 'api_service.dart';
 
 /// [LocationService] shares the rider's live position with the server
@@ -173,6 +175,7 @@ class LocationService {
     _heartbeatTimer?.cancel();
     _heartbeatTimer = Timer.periodic(const Duration(seconds: 60), (_) {
       if (_sharingActive && generation == _generation) {
+        if (_positionSubscription == null) _startPositionStream(generation);
         _sendCurrentLocation(generation);
       }
     });
@@ -189,6 +192,7 @@ class LocationService {
     // Invalidate any in-flight start FIRST, synchronously, so it
     // cannot resurrect sharing after this stop completes.
     _generation++;
+    drivingGuard.reset();
     final wasActive = _sharingActive;
     final token = _activeToken;
     _sharingActive = false;
@@ -226,13 +230,17 @@ class LocationService {
       AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: const Text('Share live location during delivery?'),
-        content: Text(
-          'While a parcel is Out for Delivery, ${AppConstants.companyName} '
-          'shares your live location with dispatch and with the customer '
-          'waiting for that parcel, including when the app is in the '
-          'background. Sharing stops automatically after your last '
-          'delivery. It is never shared for warehouse picking or while '
-          'you have no active delivery.',
+        content: SingleChildScrollView(
+          child: Text(
+            'While a parcel is Out for Delivery, ${AppConstants.companyName} '
+            'shares your live location with dispatch and with the customer '
+            'waiting for that parcel, including when the app is in the '
+            'background. Sharing stops automatically after your last '
+            'delivery. It is never shared for warehouse picking or while '
+            'you have no active delivery. '
+            'For continuous updates, allow background location and battery use. '
+            'After a restart or forced stop, reopen the app and check pending deliveries.',
+          ),
         ),
         actions: [
           TextButton(
@@ -363,12 +371,18 @@ class LocationService {
   }
 
   static void _startPositionStream(int generation) {
+    if (!_sharingActive || generation != _generation) return;
     _positionSubscription?.cancel();
     _positionSubscription =
         Geolocator.getPositionStream(
           locationSettings: _locationSettings(),
         ).listen(
           (position) => _sendPosition(position, generation),
+          onDone: () {
+            if (_sharingActive && generation == _generation) {
+              _positionSubscription = null;
+            }
+          },
           onError: (Object e) {
             if (kDebugMode) print('Location stream error: $e');
           },
@@ -392,15 +406,29 @@ class LocationService {
     int generation, {
     bool force = false,
   }) async {
-    if (!_sharingActive ||
-        generation != _generation ||
-        _activeToken.isEmpty ||
-        _isSendingLocation) {
+    if (!_sharingActive || generation != _generation || _activeToken.isEmpty) {
       return;
     }
     final token = _activeToken;
-    if (position.latitude == 0 && position.longitude == 0) return;
     final now = DateTime.now();
+    if (!usableLocationSample(
+      latitude: position.latitude,
+      longitude: position.longitude,
+      accuracy: position.accuracy,
+      isMocked: position.isMocked,
+      sampledAt: position.timestamp,
+      now: now,
+      delivery: false,
+    )) {
+      return;
+    }
+    drivingGuard.sample(
+      position.speed,
+      position.accuracy,
+      position.timestamp,
+      now,
+    );
+    if (_isSendingLocation) return;
     if (!force &&
         _lastSentAt != null &&
         now.difference(_lastSentAt!) < _minSendInterval) {
@@ -414,7 +442,9 @@ class LocationService {
         longitude: position.longitude,
         gpsEnabled: 1,
       );
-      if (res['success'] == true) _lastSentAt = now;
+      if (res['success'] == true && generation == _generation) {
+        _lastSentAt = now;
+      }
       // A 401 for a PREVIOUS rider's token must never log out the
       // rider who signed in after them.
       if (res['http_status'] == 401 &&

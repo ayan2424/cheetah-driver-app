@@ -31,6 +31,11 @@ class LoginView extends StatelessWidget {
           backgroundColor: Colors.transparent,
           elevation: 0,
           actions: [
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).viewLicensesButtonLabel,
+              icon: Icon(Icons.description_outlined, color: textColor),
+              onPressed: () => showLicensePage(context: context),
+            ),
             // Theme Toggle Button
             IconButton(
               icon: Icon(

@@ -471,7 +471,7 @@ tr:hover td { background: var(--bg-card-hover); }
       <div class="brand-title">Cheetah Driver & Picker App</div>
       <div class="brand-subtitle">Buyer & Developer Technical Guide</div>
     </div>
-    <span class="badge-version">Cheetah Driver &amp; Picker App v1.2.0+3</span>
+    <span class="badge-version">Cheetah Driver &amp; Picker App v1.2.1+4</span>
   </div>
 
   <div class="top-actions">
@@ -504,7 +504,7 @@ tr:hover td { background: var(--bg-card-hover); }
       <div class="nav-group-title">Setup & Integration</div>
       <ul class="nav-links">
         <li><a href="#quickstart" class="nav-link"><i class="fa-solid fa-bolt"></i> Quickstart Guide</a></li>
-        <li><a href="#backend-setup" class="nav-link"><i class="fa-solid fa-server"></i> Standalone Backend & DB</a></li>
+        <li><a href="#backend-setup" class="nav-link"><i class="fa-solid fa-server"></i> Cheetah server setup</a></li>
         <li><a href="#postman" class="nav-link"><i class="fa-solid fa-paper-plane"></i> Postman Collection</a></li>
         <li><a href="#configuration" class="nav-link"><i class="fa-solid fa-sliders"></i> API Configuration</a></li>
         <li><a href="#whitelabel" class="nav-link"><i class="fa-solid fa-palette"></i> White-Labeling & Branding</a></li>
@@ -545,7 +545,7 @@ tr:hover td { background: var(--bg-card-hover); }
       </div>
       <h1 class="hero-title">Cheetah Driver & Warehouse Picker <span>Mobile Suite</span></h1>
       <p class="hero-desc">
-        Complete commercial setup and development documentation for the standalone Cheetah Driver & Picker Mobile App. Everything you need to customize, brand, test, and release on Google Play and Apple App Store.
+        Flutter companion for Cheetah Enterprise and Lite. Warehouse picking requires Enterprise. Connect the app to an existing Cheetah server.
       </p>
       <div class="hero-action-row">
         <a href="#quickstart" class="btn-primary"><i class="fa-solid fa-rocket"></i> Get Started</a>
@@ -576,7 +576,7 @@ tr:hover td { background: var(--bg-card-hover); }
         <div class="feature-card">
           <div class="feature-icon-wrap blue"><i class="fa-solid fa-satellite-dish"></i></div>
           <div class="feature-title">Real-Time Telemetry</div>
-          <div class="feature-desc">Continuous background GPS broadcasting with anti-tampering hardware enforcement and battery optimization.</div>
+          <div class="feature-desc">Delivery location updates depend on permissions, device settings and connectivity. Verify on each supported phone.</div>
         </div>
 
         <div class="feature-card">
@@ -588,7 +588,7 @@ tr:hover td { background: var(--bg-card-hover); }
         <div class="feature-card">
           <div class="feature-icon-wrap purple"><i class="fa-solid fa-database"></i></div>
           <div class="feature-title">AES Encrypted Offline Queue</div>
-          <div class="feature-desc">Delivers zero-data-loss in basements or remote areas. Syncs queued PODs automatically upon network recovery.</div>
+          <div class="feature-desc">Queue proof for later submission. Check failed items with dispatch. If storage falls back to memory, closing the app can lose pending proof.</div>
         </div>
 
         <div class="feature-card">
@@ -635,7 +635,7 @@ tr:hover td { background: var(--bg-card-hover); }
             </tr>
             <tr>
               <td><strong>GPS Telemetry</strong></td>
-              <td>Live 30s background coordinates sent to central dispatcher fleet map</td>
+              <td>Delivery location updates when available</td>
               <td>Battery-saving stationary mode inside fulfillment warehouse</td>
             </tr>
             <tr>
@@ -661,17 +661,8 @@ tr:hover td { background: var(--bg-card-hover); }
           <button class="btn-copy" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i> Copy</button>
         </div>
         <pre><code>cheetah_driver_app/
-├── backend/                    # Standalone PHP REST API & Database
-│   ├── config.php              # DB connection, CORS, auth helpers & error handlers
-│   ├── database/
-│   │   └── driver_app.sql      # Standalone schema with pre-seeded demo drivers & tasks
-│   ├── api/v1/driver/          # Driver REST API endpoints (login, parcels, POD, wallet)
-│   ├── api/v1/picker/          # Picker REST API endpoints (WMS pick tasks)
-│   ├── uploads/                # POD photos, signature PNGs & profile avatars
-│   └── README.md               # Standalone backend setup & deployment guide
 ├── postman/                    # API Testing Suite
-│   ├── Cheetah_Driver_App_API.postman_collection.json # Official Postman Collection v2.1
-│   └── Cheetah_Driver_App_Environment.postman_environment.json # Postman Environment
+│   └── Cheetah_Driver_App_API.postman_collection.json
 ├── android/                    # Android Native Gradle Project (API 21-35)
 ├── ios/                        # iOS Native Xcode Workspace (iOS 14.0+)
 ├── assets/                     # App Logos, Icons, and Audio Effects
@@ -812,163 +803,35 @@ flutter pub get
 flutter doctor -v
 
 # 4. Run on Android device/emulator
-flutter run
+flutter run --dart-define=BASE_URL=https://courier.example.com
 
 # 5. Run on iOS (macOS required)
 cd ios && pod install --repo-update && cd ..
-flutter run</code></pre>
+flutter run --dart-define=BASE_URL=https://courier.example.com</code></pre>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Standalone Backend & Database Setup -->
     <section id="backend-setup">
-      <h2 class="section-heading"><i class="fa-solid fa-server"></i> Standalone Backend & Database Setup</h2>
-      <p>
-        The package includes a <strong>100% self-contained standalone PHP REST API backend and MySQL database</strong> located in the <code>backend/</code> folder. You can deploy this backend independently on any standard cPanel, Apache, LiteSpeed, Nginx, or VPS hosting.
-      </p>
-
-      <div class="callout tip">
-        <i class="fa-solid fa-bolt"></i>
-        <div class="callout-content">
-          <strong>Zero Framework Overhead:</strong> The backend is written in pure, optimized PHP 8.0+ with <code>mysqli</code> prepared statements. No Composer install, no Laravel overhead, and no complicated build steps required!
-        </div>
-      </div>
-
-      <h3 class="sub-heading"><i class="fa-solid fa-database"></i> Step 1: Import MySQL Database</h3>
-      <p>
-        1. Open your hosting control panel (<strong>cPanel phpMyAdmin</strong>, <strong>Adminer</strong>, or MySQL CLI).<br>
-        2. Create a new MySQL database (e.g., <code>cheetah_driver_db</code>).<br>
-        3. Click the <strong>Import</strong> tab, select <code>backend/database/driver_app.sql</code> from this package, and click <strong>Go / Execute</strong>.
-      </p>
-
-      <h3 class="sub-heading"><i class="fa-solid fa-file-code"></i> Step 2: Configure Database Credentials</h3>
-      <p>
-        Open <code>backend/config.php</code> in any code or text editor and update your database credentials:
-      </p>
-
-      <div class="code-container">
-        <div class="code-header">
-          <div class="code-lang-tag"><i class="fa-regular fa-file-code"></i> backend/config.php</div>
-          <button class="btn-copy" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i> Copy</button>
-        </div>
-        <pre><code>// Update with your MySQL credentials
-define('DB_HOST', 'localhost');          // Usually 'localhost'
-define('DB_USER', 'your_db_username');   // Your database username
-define('DB_PASS', 'your_db_password');   // Your database password
-define('DB_NAME', 'cheetah_driver_db');  // Database name created in Step 1
-define('DB_PORT', 3306);                 // Default MySQL port</code></pre>
-      </div>
-
-      <h3 class="sub-heading"><i class="fa-solid fa-cloud-arrow-up"></i> Step 3: Upload Backend to Server</h3>
-      <p>
-        Upload the entire <code>backend/</code> folder to your web server (e.g. into <code>public_html/api/</code> or on a dedicated subdomain like <code>https://api.yourdomain.com/</code>). Ensure the <code>uploads/</code> directory has write permissions (<code>0755</code>).
-      </p>
-
-      <h3 class="sub-heading"><i class="fa-solid fa-users-gear"></i> Pre-Seeded Demo Accounts</h3>
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Role</th>
-              <th>Email</th>
-              <th>Password</th>
-              <th>Assigned Demo Scope</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>🛵 <strong>Delivery Driver</strong></td>
-              <td><code>rider@creatsify.tech</code></td>
-              <td><code>Rider123</code></td>
-              <td>Karachi Central Hub (5 Active Parcels & COD Wallet)</td>
-            </tr>
-            <tr>
-              <td>🏭 <strong>Warehouse Picker</strong></td>
-              <td><code>picker@creatsify.tech</code></td>
-              <td><code>Picker123</code></td>
-              <td>Karachi Central Hub (2 WMS Pick Tasks)</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <h2 class="section-heading">Connect a Cheetah server</h2>
+      <p>Install the Cheetah web edition separately or use the server included with your Enterprise purchase. The mobile source requires its REST API. Drivers can use Enterprise or Lite. The picker role and warehouse endpoints require Enterprise.</p>
+      <ol><li>Use a separate test installation with HTTPS. Create an active driver in the administration portal.</li><li>Assign a synthetic parcel to the driver. Configure the app with the installation root, including any subdirectory.</li><li>Confirm the driver can see only assigned parcels. Test with a separate picker account on Enterprise.</li></ol>
+      <p>Use fictitious recipients. Keep live payment, email and messaging integrations disconnected during evaluation.</p>
     </section>
 
     <!-- Postman Collection -->
     <section id="postman">
       <h2 class="section-heading"><i class="fa-solid fa-paper-plane"></i> Official Postman Collection (v2.1)</h2>
-      <p>
-        An enterprise-grade Postman collection and environment are bundled inside the <code>postman/</code> directory for rapid API validation, load testing, and custom endpoint integration.
-      </p>
-
-      <div class="features-grid">
-        <div class="feature-card">
-          <div class="feature-icon-wrap orange"><i class="fa-solid fa-key"></i></div>
-          <div class="feature-title">Auto Bearer Token</div>
-          <p class="feature-desc">The Driver & Picker Login requests include automated Postman test scripts that capture the 30-day token and store it directly in <code>{{bearer_token}}</code>.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon-wrap green"><i class="fa-solid fa-box-open"></i></div>
-          <div class="feature-title">Full ePOD Suite</div>
-          <p class="feature-desc">Pre-configured multipart form-data requests for submitting consignee signatures, drop-off photos, delivery OTP verification, and status updates.</p>
-        </div>
-        <div class="feature-card">
-          <div class="feature-icon-wrap blue"><i class="fa-solid fa-warehouse"></i></div>
-          <div class="feature-title">WMS Picker APIs</div>
-          <p class="feature-desc">Endpoints for retrieving assigned wave picking tasks and transitioning sales orders to <code>Prepared</code> state.</p>
-        </div>
-      </div>
-
-      <div class="code-container">
-        <div class="code-header">
-          <div class="code-lang-tag"><i class="fa-solid fa-terminal"></i> Quick Postman Import</div>
-          <button class="btn-copy" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i> Copy</button>
-        </div>
-        <pre><code>1. Open Postman -> Click "Import" (Top Left).
-2. Select: postman/Cheetah_Driver_App_API.postman_collection.json
-3. Select: postman/Cheetah_Driver_App_Environment.postman_environment.json
-4. Select the "Cheetah Mobile App API Environment" from the environment dropdown.
-5. Update "base_url" with your live backend domain (e.g. https://api.yourdomain.com/).
-6. Send the "Driver Login" request -> The bearer token will automatically populate!</code></pre>
-      </div>
+      <p>Import <code>postman/Cheetah_Driver_App_API.postman_collection.json</code> and create a private local environment for your test server. Set the variables used by each request. Keep login and authorization data out of exported collections.</p>
     </section>
 
     <!-- Configuration -->
     <section id="configuration">
       <h2 class="section-heading"><i class="fa-solid fa-sliders"></i> Configuring API Endpoints</h2>
-      <p>
-        Connecting the mobile app to your live Cheetah Courier Management System backend takes less than 30 seconds.
-      </p>
-
-      <div class="callout tip">
-        <i class="fa-solid fa-circle-check"></i>
-        <div class="callout-content">
-          <strong>Single File Config:</strong> All network endpoints are centralized inside <code>lib/utils/constants.dart</code>.
-        </div>
-      </div>
-
-      <div class="code-container">
-        <div class="code-header">
-          <div class="code-lang-tag"><i class="fa-regular fa-file-code"></i> lib/utils/constants.dart</div>
-          <button class="btn-copy" onclick="copyCode(this)"><i class="fa-regular fa-copy"></i> Copy</button>
-        </div>
-        <pre><code>class AppConstants {
-  // 1. Replace with your live backend domain (Must include trailing slash and HTTPS)
-  static const String baseUrl = 'https://your-domain.com/';
-  
-  // 2. Standard REST API endpoints for Driver and Picker
-  static const String apiUrl = '${baseUrl}api/v1/driver/';
-  static const String pickerApiUrl = '${baseUrl}api/v1/picker/';
-}</code></pre>
-      </div>
-
-      <div class="callout warning">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-        <div class="callout-content">
-          <strong>SSL Requirement:</strong> Modern Android and iOS systems reject cleartext (<code>http://</code>) requests. Ensure your backend has an active SSL certificate (<code>https://</code>).
-        </div>
-      </div>
+      <p>Replace the example URL with the HTTPS installation root. Omit the API suffix. The build reads <code>BASE_URL</code> in <code>lib/utils/constants.dart</code>. Rebuild after changing it.</p>
+      <pre><code>flutter run --dart-define=BASE_URL=https://courier.example.com</code></pre>
+      <p>Check the app configuration and sign in with your test account before creating a release build.</p>
     </section>
 
     <!-- White-Labeling -->
@@ -1096,222 +959,36 @@ dart run flutter_launcher_icons</code></pre>
     <!-- REST API Explorer -->
     <section id="api-reference">
       <h2 class="section-heading"><i class="fa-solid fa-network-wired"></i> REST API Endpoint Explorer</h2>
-      <p>
-        All endpoints require <code>Authorization: Bearer &lt;TOKEN&gt;</code> (except login/forgot password) and communicate over HTTPS.
-      </p>
-
-      <div class="api-accordion">
-        
-        <!-- Endpoint 1 -->
-        <div class="api-card">
-          <div class="api-card-header" onclick="toggleApiCard(this)">
-            <div class="api-badge-row">
-              <span class="http-method post">POST</span>
-              <span class="api-endpoint-path">/api/v1/driver/login.php</span>
-              <span class="api-desc-short">Driver & Picker Authentication (Rate-Limited)</span>
-            </div>
-            <i class="fa-solid fa-chevron-down api-chevron"></i>
-          </div>
-          <div class="api-card-body">
-            <p>Authenticates driver/picker credentials and returns JWT bearer token and profile details. Protected by a 5-attempt / 5-minute brute-force lockout sliding window.</p>
-            <div class="code-container">
-              <div class="code-header"><span>Request Body (Form / JSON)</span></div>
-              <pre><code>{
-  "email": "driver@example.com",
-  "password": "Password123"
-}</code></pre>
-            </div>
-            <div class="code-container">
-              <div class="code-header"><span>Response (200 OK)</span></div>
-              <pre><code>{
-  "success": true,
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6...",
-  "driver": {
-    "id": 14,
-    "name": "Ahmed Ali",
-    "email": "driver@example.com",
-    "phone": "+971501234567",
-    "role": "driver",
-    "branch_id": 2,
-    "vehicle_type": "Motorcycle"
-  }
-}</code></pre>
-            </div>
-          </div>
-        </div>
-
-        <!-- Endpoint 2 -->
-        <div class="api-card">
-          <div class="api-card-header" onclick="toggleApiCard(this)">
-            <div class="api-badge-row">
-              <span class="http-method post">POST</span>
-              <span class="api-endpoint-path">/api/v1/driver/get_parcels.php</span>
-              <span class="api-desc-short">Fetch Assigned Deliveries & Branded Tracking</span>
-            </div>
-            <i class="fa-solid fa-chevron-down api-chevron"></i>
-          </div>
-          <div class="api-card-body">
-            <p>Returns real-time list of assigned parcels, delivery addresses, recipient contacts, and counters. Supports branded <code>CHT-{ORIGIN_CODE}-{SERIAL}</code> tracking codes.</p>
-            <div class="code-container">
-              <div class="code-header"><span>Response (200 OK)</span></div>
-              <pre><code>{
-  "success": true,
-  "stats": { "total": 18, "pending": 6, "delivered": 11, "returned": 1, "cod_total": 2450.00 },
-  "parcels": [
-    {
-      "id": 1082,
-      "tracking_number": "CHT-KHI-000001",
-      "sender_name": "Dubai Electronics Hub",
-      "receiver_name": "Sarah Connor",
-      "receiver_phone": "+971509876543",
-      "receiver_address": "Villa 42, Al Barsha 2, Dubai",
-      "cod_amount": 350.00,
-      "status": "Out for Delivery"
-    }
-  ]
-}</code></pre>
-            </div>
-          </div>
-        </div>
-
-        <!-- Endpoint 3 -->
-        <div class="api-card">
-          <div class="api-card-header" onclick="toggleApiCard(this)">
-            <div class="api-badge-row">
-              <span class="http-method post">POST</span>
-              <span class="api-endpoint-path">/api/v1/driver/update_status.php</span>
-              <span class="api-desc-short">Submit Status & Proof of Delivery (POD)</span>
-            </div>
-            <i class="fa-solid fa-chevron-down api-chevron"></i>
-          </div>
-          <div class="api-card-body">
-            <p>Uploads multipart form data with signature image, camera photo, recipient name, and OTP. Automatically burns a server-side GD non-repudiation watermark onto the proof photo.</p>
-            <div class="table-wrapper">
-              <table>
-                <thead>
-                  <tr><th>Field</th><th>Type</th><th>Description</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td><code>parcel_id</code></td><td>Integer</td><td>Parcel database ID</td></tr>
-                  <tr><td><code>tracking_number</code></td><td>String</td><td>Tracking code</td></tr>
-                  <tr><td><code>status</code></td><td>String</td><td><code>Delivered</code>, <code>Failed</code>, <code>Out for Delivery</code></td></tr>
-                  <tr><td><code>receiver_name</code></td><td>String</td><td>Name of receiver</td></tr>
-                  <tr><td><code>signature</code></td><td>File (PNG)</td><td>Captured signature canvas bytes</td></tr>
-                  <tr><td><code>photo</code></td><td>File (JPEG)</td><td>Drop-off proof photo</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        <!-- Endpoint 4 -->
-        <div class="api-card">
-          <div class="api-card-header" onclick="toggleApiCard(this)">
-            <div class="api-badge-row">
-              <span class="http-method post">POST</span>
-              <span class="api-endpoint-path">/api/v1/driver/update_location.php</span>
-              <span class="api-desc-short">Driver GPS Telemetry Ping</span>
-            </div>
-            <i class="fa-solid fa-chevron-down api-chevron"></i>
-          </div>
-          <div class="api-card-body">
-            <p>Transmits live coordinates and hardware status to the central dispatcher map with anti-tampering alerts.</p>
-            <div class="code-container">
-              <div class="code-header"><span>Request Body</span></div>
-              <pre><code>{
-  "latitude": 25.112450,
-  "longitude": 55.201820,
-  "gps_enabled": 1
-}</code></pre>
-            </div>
-          </div>
-        </div>
-
-        <!-- Endpoint 5 -->
-        <div class="api-card">
-          <div class="api-card-header" onclick="toggleApiCard(this)">
-            <div class="api-badge-row">
-              <span class="http-method post">POST</span>
-              <span class="api-endpoint-path">/api/v1/picker/wms_get_pick_tasks.php</span>
-              <span class="api-desc-short">Warehouse WMS 5-Tier Spatial Pick Tasks</span>
-            </div>
-            <i class="fa-solid fa-chevron-down api-chevron"></i>
-          </div>
-          <div class="api-card-body">
-            <p>Fetches pending picking orders with 5-tier spatial bin coordinates (Warehouse, Zone, Aisle, Shelf, Bin) and SKU barcode details.</p>
-            <div class="code-container">
-              <div class="code-header"><span>Response (200 OK)</span></div>
-              <pre><code>{
-  "success": true,
-  "tasks": [
-    {
-      "task_id": 402,
-      "order_number": "ORD-2026-9901",
-      "product_name": "Wireless Noise-Cancelling Headphones",
-      "sku": "TECH-HD-001",
-      "barcode": "8901234567890",
-      "quantity_to_pick": 2,
-      "location": { "warehouse": "Central Hub", "zone": "Zone A", "aisle": "04", "shelf": "Shelf B", "bin": "Bin 03" },
-      "status": "pending"
-    }
-  ]
-}</code></pre>
-            </div>
-          </div>
-        </div>
-
-        <!-- Endpoint 6 -->
-        <div class="api-card">
-          <div class="api-card-header" onclick="toggleApiCard(this)">
-            <div class="api-badge-row">
-              <span class="http-method post">POST</span>
-              <span class="api-endpoint-path">/api/v1/driver/get_wallet.php</span>
-              <span class="api-desc-short">Driver COD Wallet & Idempotent Settlements</span>
-            </div>
-            <i class="fa-solid fa-chevron-down api-chevron"></i>
-          </div>
-          <div class="api-card-body">
-            <p>Returns driver collected cash totals, pending vault settlements, commissions, and transaction ledger. Protected by double-spend idempotency keys.</p>
-            <div class="code-container">
-              <div class="code-header"><span>Response (200 OK)</span></div>
-              <pre><code>{
-  "success": true,
-  "wallet": {
-    "cod_collected": 3450.00,
-    "vault_pending": 1200.00,
-    "commissions_earned": 280.00,
-    "currency": "USD"
-  },
-  "settlements": [
-    { "id": 89, "amount": 2250.00, "status": "deposited", "date": "2026-09-02" }
-  ]
-}</code></pre>
-            </div>
-          </div>
-        </div>
-
-      </div>
+      <p>See the OpenAPI file in your installed web edition and <code>lib/services/api_service.dart</code> for the request fields used by this app. Check the response success flag before treating a delivery as recorded.</p>
+      <table><thead><tr><th>POST endpoint</th><th>Check on a test installation</th></tr></thead><tbody>
+      <tr><td><code>api/v1/driver/login.php</code></td><td>Authenticate the assigned driver or Enterprise picker.</td></tr>
+      <tr><td><code>api/v1/driver/get_parcels.php</code></td><td>Check assignment, pagination and current cash due.</td></tr>
+      <tr><td><code>api/v1/driver/update_status.php</code></td><td>Send delivery evidence, recipient code and actual cash count for COD, including zero. Preserve the amount shown at capture on retry.</td></tr>
+      <tr><td><code>api/v1/driver/get_wallet.php</code></td><td>Reconcile cash and commissions with the branch.</td></tr>
+      <tr><td><code>api/v1/driver/update_location.php</code></td><td>Verify location permission and successful reporting.</td></tr>
+      <tr><td><code>api/v1/picker/wms_get_pick_tasks.php</code></td><td>Check assigned warehouse tasks on Enterprise.</td></tr>
+      </tbody></table>
     </section>
 
     <!-- Offline Sync -->
     <section id="offline-sync">
       <h2 class="section-heading"><i class="fa-solid fa-shield-halved"></i> Offline-First Architecture & AES Hive Queue</h2>
       <p>
-        Drivers frequently operate in basements, high-rise elevators, and remote areas with zero cell signal. The app features a resilient offline queue system:
+        Before collecting cash, confirm the current balance with dispatch if the device is offline or the customer reports an online payment. Stop collection on disagreement. A queued handover still needs server acceptance.
       </p>
 
       <div class="features-grid">
         <div class="feature-card">
           <div class="feature-title"><i class="fa-solid fa-lock" style="color:var(--green)"></i> 1. AES-256 Encryption</div>
-          <div class="feature-desc">When offline, complete POD records (photos, signatures, customer info) are encrypted with AES-256 before being written to disk via Hive.</div>
+          <div class="feature-desc">The Hive queue encrypts the record. A delivery photo is a separate file referenced by path. Protect the device and its backups. Memory-only items can be lost on exit.</div>
         </div>
         <div class="feature-card">
           <div class="feature-title"><i class="fa-solid fa-wifi" style="color:var(--blue)"></i> 2. Auto Connectivity Listener</div>
           <div class="feature-desc">The app monitors real-time network states using <code>connectivity_plus</code>.</div>
         </div>
         <div class="feature-card">
-          <div class="feature-title"><i class="fa-solid fa-rotate" style="color:var(--primary)"></i> 3. Background Sync & Flush</div>
-          <div class="feature-desc">Upon internet reconnection, queued tasks are flushed sequentially with automatic retries and deleted only after server 200 OK response.</div>
+          <div class="feature-title"><i class="fa-solid fa-rotate" style="color:var(--primary)"></i> 3. Retry and review</div>
+          <div class="feature-desc">Check the queue after reconnecting. Keep proof flagged for cash review and contact dispatch before retrying or discarding it. A missing or changed store amount may require manual reconciliation.</div>
         </div>
       </div>
     </section>
@@ -1320,13 +997,13 @@ dart run flutter_launcher_icons</code></pre>
     <section id="gps-guard">
       <h2 class="section-heading"><i class="fa-solid fa-location-crosshairs"></i> Live GPS Telemetry & Hardware Guard</h2>
       <p>
-        To prevent drivers from faking location or turning off GPS during shifts, the app implements hardware-level event listeners:
+        The app uses operating system location services. Permission, battery and network restrictions may interrupt updates.
       </p>
       
       <div class="callout warning">
         <i class="fa-solid fa-shield-cat"></i>
         <div class="callout-content">
-          <strong>Anti-Tampering Guard:</strong> If a rider disables GPS in OS quick settings, the app instantly catches the hardware event, transmits a <code>gps_enabled: 0</code> alert to the admin dispatch map, and locks the screen with a mandatory prompt to re-enable location.
+          Test each device with location disabled, in the background and after reconnecting. Check the last update time before acting on a map position.
         </div>
       </div>
     </section>
@@ -1346,10 +1023,10 @@ dart run flutter_launcher_icons</code></pre>
 keytool -genkey -v -keystore android/app/upload-keystore.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
 
 # Build Google Play Android App Bundle (.aab)
-flutter build appbundle --release
+flutter build appbundle --release --dart-define=BASE_URL=https://courier.example.com
 
 # Build Universal Standalone APK (.apk)
-flutter build apk --release</code></pre>
+flutter build apk --release --dart-define=BASE_URL=https://courier.example.com</code></pre>
       </div>
 
       <h3 class="sub-heading"><i class="fa-brands fa-apple"></i> 2. iOS Release (Apple App Store / TestFlight)</h3>
@@ -1365,7 +1042,7 @@ pod install --repo-update
 cd ..
 
 # Build Release IPA
-flutter build ipa --release</code></pre>
+flutter build ipa --release --dart-define=BASE_URL=https://courier.example.com</code></pre>
       </div>
     </section>
 
@@ -1377,7 +1054,7 @@ flutter build ipa --release</code></pre>
         <div class="checklist-item">
           <input type="checkbox" id="chk1">
           <label class="checklist-label" for="chk1">
-            Configure Base API URL in <code>lib/utils/constants.dart</code>
+            Configure <code>--dart-define=BASE_URL</code> for the target installation
             <small>Point to your live backend domain with HTTPS</small>
           </label>
         </div>
@@ -1423,7 +1100,7 @@ flutter build ipa --release</code></pre>
             <i class="fa-solid fa-chevron-down faq-icon"></i>
           </div>
           <div class="faq-answer">
-            Use your computer's local Wi-Fi IP address (e.g. <code>https://192.168.1.50/</code>) in <code>lib/utils/constants.dart</code>. Ensure your phone and computer are on the same Wi-Fi network. Do not use <code>localhost</code> or <code>127.0.0.1</code> as physical mobile devices refer to themselves with localhost.
+            Use a reachable HTTPS test server with a trusted certificate and supply its installation root at build time.
           </div>
         </div>
 

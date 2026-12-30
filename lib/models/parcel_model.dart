@@ -26,7 +26,7 @@ class ParcelModel {
 
   /// Server-computed expected cash (`expected_cash` = cod_amount, with a
   /// legacy fallback). Null when the server did not send the field.
-  /// This is the default for the cash-collected input.
+  /// Shown as a hint only. The rider enters the cash actually received.
   final double? expectedCash;
 
   /// Actual cash recorded at delivery (`cash_collected`), when known.
@@ -113,13 +113,18 @@ class ParcelModel {
 
   static double? _validCoordinate(dynamic value, double bound) {
     final parsed = double.tryParse(value?.toString() ?? '');
-    if (parsed == null || !parsed.isFinite || parsed == 0) return null;
+    if (parsed == null || !parsed.isFinite) return null;
     if (parsed < -bound || parsed > bound) return null;
     return parsed;
   }
 
   factory ParcelModel.fromJson(Map<String, dynamic> json) {
     final rawCurrency = (json['currency_code'] ?? '').toString().trim();
+    final status = _truthy(json['store_review'])
+        ? 'Payment Review'
+        : json['status']?.toString() ?? 'Pending';
+    final onDelivery = status == 'Out for Delivery';
+    final otpFlag = _truthy(json['requires_otp']);
     return ParcelModel(
       id: int.tryParse(json['id'].toString()) ?? 0,
       trackingNumber: json['tracking_number']?.toString() ?? '',
@@ -137,18 +142,18 @@ class ParcelModel {
       receiverName: json['receiver_name']?.toString() ?? 'N/A',
       receiverPhone: json['receiver_phone']?.toString() ?? '',
       receiverAddress: json['receiver_address']?.toString() ?? 'N/A',
-      status: json['status']?.toString() ?? 'Pending',
+      status: status,
       paymentStatus: json['payment_status']?.toString() ?? 'Unpaid',
-      codSettled: json['cod_settled'].toString() == '1',
+      codSettled: _truthy(json['cod_settled']),
       amount: double.tryParse(json['amount'].toString()) ?? 0.0,
       codAmount: _parseMoneyField(json, 'cod_amount'),
       expectedCash: _parseMoneyField(json, 'expected_cash'),
-      cashCollected: double.tryParse(json['cash_collected'].toString()),
+      cashCollected: _parseMoneyField(json, 'cash_collected'),
       currencyCode: rawCurrency.isNotEmpty ? rawCurrency : 'USD',
       originBranchName: json['origin_branch_name']?.toString() ?? 'Central Hub',
       createdAt: json['created_at']?.toString() ?? '',
-      requiresOtp: _truthy(json['requires_otp']),
-      otpExpired: _truthy(json['otp_expired']),
+      requiresOtp: onDelivery || otpFlag,
+      otpExpired: _truthy(json['otp_expired']) || (onDelivery && !otpFlag),
       routeSequence: int.tryParse(
         (json['route_sequence'] ?? json['route_order']).toString(),
       ),
@@ -168,7 +173,8 @@ class ParcelModel {
   /// rider cash and must never enter the COD settlement flow.
   /// COD parcels stay COD after settlement flips payment_status to
   /// Paid — the cash log must keep showing them as settled, not vanish.
-  bool get isCod => paymentStatus == 'COD' || isCodFlag;
+  bool get paymentHeld => status == 'Payment Review';
+  bool get isCod => !paymentHeld && (paymentStatus == 'COD' || isCodFlag);
 
   /// Amount the rider should collect on a COD delivery.
   ///
@@ -179,13 +185,17 @@ class ParcelModel {
   /// `amount` mirror is used only when neither field was sent at
   /// all (legacy rows whose split was never recorded).
   double get codDue {
-    if (!isCod || codSettled) return 0.0;
+    if (!isCod || codSettled || isTerminal) return 0.0;
     final recorded = codAmount ?? expectedCash;
     if (recorded != null) return recorded > 0 ? recorded : 0.0;
     return amount > 0 ? amount : 0.0;
   }
 
   String get paymentInstruction {
+    if (paymentHeld) return 'Stop delivery and collection. Contact dispatch.';
+    if (isCod && (isTerminal || codSettled)) {
+      return 'COD — do not collect';
+    }
     // Explicit zero-COD: never tell the rider to collect (H08).
     if (isCod &&
         !codSettled &&
@@ -216,13 +226,18 @@ class ParcelModel {
 
   bool get isOutForDelivery => status == 'Out for Delivery';
 
-  /// Cash actually in the rider's hand for this parcel: the counted
-  /// `cash_collected` after delivery, otherwise the amount still due.
-  /// Settlement displays must use this, never the legacy `amount` mirror.
-  double get cashInHand => cashCollected ?? codDue;
+  /// The log shows the amount due before delivery and the recorded
+  /// count afterwards. A missing count must never become a cash estimate.
+  double? get cashInHand {
+    if (!isDelivered) return codDue;
+    final count = cashCollected;
+    return count != null && count.isFinite && count >= 0 ? count : null;
+  }
 
   bool get hasReceiverCoordinates =>
-      receiverLatitude != null && receiverLongitude != null;
+      receiverLatitude != null &&
+      receiverLongitude != null &&
+      (receiverLatitude != 0 || receiverLongitude != 0);
 }
 
 /// Server-wide assignment statistics from `get_parcels.php`. The
@@ -251,6 +266,12 @@ class ParcelStats {
   final bool hasActiveCount;
   final int? codDeliveredToday;
   final int? codUnsettledCount;
+  final int? codUncounted;
+  String? get cashWarning {
+    final missing = codUncounted;
+    if (missing == null) return 'Cash totals may include estimates.';
+    return missing > 0 ? 'Missing cash counts: $missing' : null;
+  }
   final double? codCashCollectedToday;
   final double? codCarriedBalance;
 
@@ -265,6 +286,7 @@ class ParcelStats {
     this.hasActiveCount = false,
     this.codDeliveredToday,
     this.codUnsettledCount,
+    this.codUncounted,
     this.codCashCollectedToday,
     this.codCarriedBalance,
   });
@@ -282,7 +304,7 @@ class ParcelStats {
       inTransit: int.tryParse(json['in_transit'].toString()) ?? 0,
       pendingPickups: int.tryParse(json['pending_pickups'].toString()) ?? 0,
       deliveredToday: int.tryParse(json['delivered_today'].toString()) ?? 0,
-      codTotal: double.tryParse(json['cod_total'].toString()) ?? 0.0,
+      codTotal: ParcelModel._parseMoneyField(json, 'cod_total') ?? 0.0,
       shiftDate: json['shift_date']?.toString(),
       currencyCode: json['currency_code']?.toString(),
       hasActiveCount:
@@ -295,6 +317,7 @@ class ParcelStats {
         json,
         'cod_unsettled_count',
       ),
+      codUncounted: ParcelModel._parseOptionalCount(json, 'cod_uncounted'),
       codCashCollectedToday: ParcelModel._parseMoneyField(
         json,
         'cod_cash_collected_today',

@@ -3,6 +3,19 @@ import 'package:cheetah_driver_app/utils/constants.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('store review supersedes stale cash instructions and delivery', () {
+    final p = ParcelModel.fromJson({
+      'status': 'Out for Delivery',
+      'payment_status': 'COD',
+      'store_review': true,
+      'cod_amount': '20.00',
+      'amount': '20.00',
+    });
+    expect(p.isOutForDelivery, isFalse);
+    expect(p.codDue, 0);
+    expect(p.paymentInstruction, contains('dispatch'));
+  });
+
   test('parses parcel and COD statistics returned by the driver API', () {
     final parcel = ParcelModel.fromJson({
       'id': '42',

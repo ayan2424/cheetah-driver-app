@@ -67,3 +67,12 @@ String formatMoney(double amount, String currencyCode) {
   final code = currencyCode.trim().isEmpty ? 'USD' : currencyCode.trim();
   return '$code ${formatMoneyAmount(amount, code)}';
 }
+
+/// USD ledger input. Reject ambiguous grouping and fractional cents.
+double? parseCollectedUsd(String input) {
+  final text = input.trim();
+  if (!RegExp(r'^[0-9]{1,8}(?:\.[0-9]{1,2})?$').hasMatch(text)) {
+    return null;
+  }
+  return double.tryParse(text);
+}

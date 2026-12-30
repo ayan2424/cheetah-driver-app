@@ -12,6 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../controllers/parcel_controller.dart';
 import '../controllers/picking_controller.dart';
 import '../utils/offline_retry.dart';
+import '../utils/delivery_notice.dart';
+import '../utils/queue_recovery.dart';
 import '../utils/pick_item_logic.dart';
 import '../controllers/wallet_controller.dart';
 import 'api_service.dart';
@@ -138,6 +140,7 @@ class OfflineSyncService {
   static bool _isSyncing = false;
   static bool _syncRequestedWhileSyncing = false;
   static Future<void>? _initFuture;
+  static Future<void>? _recovery;
 
   /// Initializes encrypted Hive storage and the connectivity listener.
   /// Never throws: on failure the queue runs memory-only and
@@ -222,7 +225,7 @@ class OfflineSyncService {
           .toList();
       await fallback.close();
       for (final item in stranded) {
-        if (!_isDuplicate(item)) {
+        if (!_isDuplicate(item, durableOnly: true)) {
           await box.add(item);
         }
       }
@@ -234,7 +237,10 @@ class OfflineSyncService {
     }
   }
 
-  static bool _isDuplicate(Map<dynamic, dynamic> candidate) {
+  static bool _isDuplicate(
+    Map<dynamic, dynamic> candidate, {
+    bool durableOnly = false,
+  }) {
     bool sameItem(Map<dynamic, dynamic> existing) {
       if (isQueuedPick(candidate)) {
         // One queued pick per task item per picker: a double-tap or a
@@ -267,7 +273,7 @@ class OfflineSyncService {
         )) {
       return true;
     }
-    return _memoryQueue.any(sameItem);
+    return !durableOnly && _memoryQueue.any(sameItem);
   }
 
   /// Cancels connectivity stream listeners on app shutdown.
@@ -371,17 +377,9 @@ class OfflineSyncService {
       // for the whole session, and move any memory-held items in.
       _initFuture = null;
       await init();
-      final box = _box;
-      if (box != null && _memoryQueue.isNotEmpty) {
-        for (final item in _memoryQueue) {
-          final copy = Map<String, dynamic>.from(item)..remove('_memory_id');
-          if (!_isDuplicate(copy)) await box.add(copy);
-        }
-        _memoryQueue.clear();
-        _notifyQueueChanged();
-      }
     }
     final stored = Map<String, dynamic>.from(payload);
+    if (_isDuplicate(stored)) return;
     stored['sync_state'] = 'pending';
     stored['sync_attempts'] = 0;
     // The image picker hands back a cache/temp file that the OS may
@@ -410,10 +408,6 @@ class OfflineSyncService {
         // POD without its photo rather than silently dropping evidence.
       }
     }
-    // Dedupe: same rider + parcel + status already queued (double-tap,
-    // retry after lost response) must not create a second entry.
-    if (_isDuplicate(stored)) return;
-
     final box = _box;
     if (box != null) {
       try {
@@ -454,6 +448,7 @@ class OfflineSyncService {
   /// Returns true when an item was removed.
   static Future<bool> discardItem(dynamic key) async {
     final session = await _resolveSession();
+    await _recovery;
     bool ownerAllowed(Map<dynamic, dynamic> payload) =>
         queuedEntryBelongsTo(payload, session.email);
 
@@ -493,6 +488,7 @@ class OfflineSyncService {
   /// the signed-in rider's items and syncs immediately.
   static Future<void> retryFailedItems() async {
     final session = await _resolveSession();
+    await _recovery;
     for (final item in queuedItems(ownerEmail: session.email)) {
       if (!item.isFailed && item.payload['next_retry_at'] == null) {
         continue;
@@ -578,6 +574,27 @@ class OfflineSyncService {
 
   static Future<void> _syncOnce() async {
     if (pendingCount == 0) return;
+    final box = _box;
+    if (box != null && _memoryQueue.isNotEmpty) {
+      // Move records before taking the upload snapshot. A memory-only
+      // queue entry must never match itself during duplicate detection.
+      _recovery = recoverMemoryQueue(
+        _memoryQueue,
+        alreadyStored: (entry) => _isDuplicate(entry, durableOnly: true),
+        write: (entry) async {
+          await box.add(entry);
+        },
+      );
+      try {
+        await _recovery;
+      } finally {
+        _recovery = null;
+        _queueUnavailableReason = _memoryQueue.isEmpty
+            ? null
+            : 'Some evidence is in memory only. Sync before closing the app.';
+        _notifyQueueChanged();
+      }
+    }
     final session = await _resolveSession();
     if (session.token.isEmpty) return;
 
@@ -602,7 +619,12 @@ class OfflineSyncService {
 
       final outcome = await _attemptUpload(item, session.token);
       changed = true;
-      if (outcome == _UploadOutcome.synced) {
+      if (outcome == _UploadOutcome.codeUnconfirmed && Get.overlayContext != null) {
+        // The server committed this change. A UI notification cannot requeue it.
+        final tracking = payload['trackingNumber'];
+        Get.snackbar('Check delivery code · $tracking', deliveryCodeWarning);
+      }
+      if (outcome != _UploadOutcome.failed) {
         anySynced = true;
         if (item.isPickItem) anyPickSynced = true;
       }
@@ -699,6 +721,7 @@ class OfflineSyncService {
         deliveryLatitude: _readDouble(payload['delivery_latitude']),
         deliveryLongitude: _readDouble(payload['delivery_longitude']),
         cashCollected: _readDouble(payload['cash_collected']),
+        expectedAtCapture: _readDouble(payload['expected_cash_at_capture']),
         clientRequestId: payload['client_request_id']?.toString(),
       );
 
@@ -707,7 +730,9 @@ class OfflineSyncService {
         if (photoFile != null) {
           await _deleteCopiedPhoto(payload);
         }
-        return _UploadOutcome.synced;
+        return deliveryCodeUnconfirmed(status, res)
+            ? _UploadOutcome.codeUnconfirmed
+            : _UploadOutcome.synced;
       }
 
       if (res['http_status'] == 401) {
@@ -728,6 +753,7 @@ class OfflineSyncService {
         item,
         (res['error'] ?? 'The server rejected this delivery evidence.')
             .toString(),
+        permanent: res['cash_review_required'] == true,
       );
       return _UploadOutcome.failed;
     } catch (e) {
@@ -878,4 +904,4 @@ class OfflineSyncService {
   }
 }
 
-enum _UploadOutcome { synced, failed }
+enum _UploadOutcome { synced, codeUnconfirmed, failed }

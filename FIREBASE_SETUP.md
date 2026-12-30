@@ -1,65 +1,28 @@
-# 🔥 Firebase Cloud Messaging (FCM) & Push Notifications Setup Guide
+# Optional assignment notifications
 
-This guide explains how to activate **Push Notifications** for the Cheetah Courier Driver & Picker Mobile App.
+First connect the app to your installation over HTTPS as described in SETUP.md. Log in with a test driver and confirm an assigned parcel appears after a manual refresh. You can use this workflow without Firebase. Test with fictional shipments in an isolated environment.
 
----
+## Server configuration
 
-## ⚡ Standalone Mode vs Firebase Mode
+1. Use a Firebase project that you control. The server uses FCM HTTP v1. Enable the messaging API for that project.
+2. In the admin Integrations Hub, open Firebase & Push. Enable Firebase, enter the project ID and configure the service account JSON for a principal permitted to send messages. Save and check the displayed configuration status.
+3. Keep the service account on the server. Limit access to the panel, database and backups. Do not include server credentials in app sources, mobile configuration files, support messages or release archives.
 
-* **Standalone Mode (Default):** The Cheetah Driver App runs 100% independently using pure PHP REST APIs with zero external dependencies. No Firebase setup is strictly required.
-* **Firebase Mode (Optional):** Activating Firebase adds instant background sound alerts, wake-on-lock notifications, and real-time dispatch pings to drivers.
+## Android build
 
----
+Register the application ID used by your Android build with the same project. Place your project’s Android client configuration at `android/app/google-services.json` before building. The Gradle script checks for the file when configuring the project. Rebuild using the server address and signing steps in SETUP.md. Check notification permissions, channel settings and background restrictions on each target device.
 
-## 🚀 3-Minute Quick Setup
+## iOS build
 
-### Step 1: Create a Free Google Firebase Project
-1. Go to the [Firebase Console](https://console.firebase.google.com/) and sign in with your Google Account.
-2. Click **"Add Project"**, name it (e.g. `cheetah-courier`), and click **Continue**.
-3. Google Analytics is optional. Choose the **100% Free Spark Plan** (unlimited push notifications).
+The source includes camera and photo library usage descriptions. The buyer must configure and sign the push-enabled target.
 
----
+1. Register the Runner bundle identifier with your Apple team and Firebase project. Add your own `GoogleService-Info.plist` to the Runner target in Xcode and confirm it is included in the app bundle.
+2. In Signing & Capabilities enable Push Notifications. Check the resulting APS environment entitlement against the provisioning profile for each build configuration. Verify the Remote notifications background mode if you use background delivery.
+3. Configure APNs authentication for that iOS app in Firebase. Keep the private signing material out of this repository. Install a signed build on a physical device.
 
-### Step 2: Configure FCM Key in Cheetah Admin Panel
-1. In Firebase Console, click the **Gear Icon ⚙️ (Project Settings)** in the top left.
-2. Open the **Cloud Messaging** tab.
-3. Copy your **Server Key** (or Cloud Messaging API Token).
-4. Log in to your Cheetah Admin Panel:
-   - Navigate to: **Admin Dashboard → Integrations Hub → Firebase & Push (FCM)**.
-   - Turn **ON** the *Enable Firebase Push Notifications* switch.
-   - Paste your **Firebase Project ID** and **FCM Server Key**.
-   - Click **Save Firebase Settings**.
+## Verify delivery and fallback
 
----
-
-### Step 3: Add `google-services.json` to the Flutter App
-1. In Firebase Console under **Project Settings → General**, scroll down to *Your Apps* and click the **Android Icon 🤖**.
-2. Enter the Package Name: `com.cheetah.courier.driver`
-3. Click **Register App** and download the `google-services.json` file.
-4. Replace the template file at:
-   ```
-   cheetah_driver_app/android/app/google-services.json
-   ```
-5. Build your app release APK:
-   ```bash
-   flutter build apk --release
-   ```
-
----
-
-## 🧪 Testing Your Notifications
-
-1. Open the Driver Mobile App and log in with any driver or picker account.
-2. Go to **Admin Dashboard → Integrations Hub → Firebase & Push (FCM)**.
-3. Under **Live Test Push Notification**, select your driver from the dropdown list.
-4. Click **Send Test Notification**.
-5. Your driver's mobile device will instantly receive a floating sound alert & notification! 🎉
-
----
-
-## 🛠️ Automated Dispatch Events
-
-Once enabled, Cheetah automatically sends push notifications to drivers for:
-* 📦 **New Parcel Assigned:** Driver receives an alert with tracking number, customer name, and city.
-* 📋 **Warehouse Pick Task Assigned:** WMS pickers receive instant task notifications.
-* 🚨 **Urgent Order Updates:** Order status changes or cancellations.
+- Sign in and allow notifications. After permission is granted the app checks APNs readiness on iOS before requesting an FCM registration. If APNs is unavailable, check the bundle identifier, provisioning and network, then sign in again. Permission denial leaves manual refresh available.
+- In the Integrations Hub send a test notification to the test driver. Check the actual phone. A provider acceptance response alone cannot confirm receipt. Repeat with the app open, backgrounded and the phone locked.
+- Assign a test parcel and compare the phone’s refreshed manifest with the web panel. Try offline recovery, revoked permission, battery saver and a second test account after logout. Confirm the previous account’s alerts stop. Record device model, OS version, build and results without recording tokens or customer details.
+- Delivery timing depends on device settings, connectivity and the provider. Dispatchers should confirm time-sensitive assignments directly with the driver.

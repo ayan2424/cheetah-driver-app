@@ -1,10 +1,8 @@
 # 📦 Codester Product Submission Guide — Cheetah Driver & Warehouse Picker App (Flutter)
 
 > **Seller-only file** (export-ignore — never ships in the buyer package).
-> Copy verified against app v1.2.0 code + Cheetah Enterprise/Lite system on 2026-12-23.
-> This app is a **companion** to the Cheetah Courier Management System. It does
-> **not** include a standalone backend — the driver/picker REST API is built
-> into the Cheetah system (Enterprise or Lite), which is sold separately.
+> Source version 1.2.1. Confirm the target server and demo access before publishing.
+> The app connects to your own Cheetah server. Driver access requires Enterprise or Lite. Warehouse picking requires Enterprise. The mobile-only purchase includes app source and requires a separate server.
 > Never claim otherwise in the listing.
 
 ---
@@ -54,8 +52,8 @@ Flutter driver & picker companion for Cheetah Courier (Enterprise & Lite): ePOD 
   </li>
   <li><strong>COD Wallet & Ledger:</strong> Collected cash-on-delivery amounts, pending branch deposits, settled COD history and commission history, with server-side protection against double-counting.</li>
   <li><strong>Live GPS During Delivery:</strong> While a parcel is Out for Delivery, the app shares the rider's live location with dispatch and the customer live-map (Android foreground-service notification keeps it running in the background) and stops automatically after the last delivery. Pickers are never tracked.</li>
-  <li><strong>Offline-First Proof of Delivery:</strong> No signal? POD records are stored in an AES-256 encrypted on-device queue and sync automatically when connectivity returns.</li>
-  <li><strong>Push Notifications (FCM):</strong> New assignments, route-ready, COD settled and commission-paid alerts via your own Firebase project. The app also refreshes assignments automatically, so work appears even without push.</li>
+  <li>Delivery proof can remain queued until the server accepts it. Check failed submissions with dispatch.</li>
+  <li>Push notifications require a configured Firebase project. Test background delivery and permissions on each supported device.</li>
 </ul>
 
 <h4>2. 🏭 Warehouse Picker (Cheetah Enterprise)</h4>
@@ -65,7 +63,7 @@ Flutter driver & picker companion for Cheetah Courier (Enterprise & Lite): ePOD 
   <li><strong>Item Guidance:</strong> Every line item with SKU, barcode, quantity and Zone/Aisle/Shelf/Bin location label.</li>
   <li><strong>Camera Barcode & QR Scanner:</strong> Fast SKU scanning with flashlight toggle.</li>
   <li><strong>Item-Level Picking:</strong> Confirm every line item on its own with its picked quantity — scan the product barcode, SKU or shelf/bin code to verify you are at the right item (a wrong scan is rejected), or confirm manually. Picking less than required asks for a short-pick reason (item missing, damaged, wrong location, not enough stock), task progress (e.g. 3/7 items) is always visible, and a task can only be completed once every item is picked or short-picked.</li>
-  <li><strong>Offline Picks:</strong> Picks confirmed without internet are kept in the same AES-256 encrypted on-device queue, shown as sync-pending, and sync automatically when connectivity returns.</li>
+  <li>Confirm that queued picks have reached the warehouse before treating the task as complete.</li>
   <li><strong>Pick Progress:</strong> Mark tasks In Progress / Completed; completed picks update the sales order in Cheetah WMS.</li>
 </ul>
 
@@ -74,7 +72,7 @@ Flutter driver & picker companion for Cheetah Courier (Enterprise & Lite): ePOD 
 <h3>🛡️ Reliability & Security</h3>
 <ul>
   <li><strong>Secure Token Storage:</strong> Login token kept in Android Keystore / iOS Keychain backed storage; tokens are hashed server-side.</li>
-  <li><strong>AES-256 Encrypted Offline Queue:</strong> Queued POD/status updates encrypted on-device (Hive) with automatic retry.</li>
+  <li>Hive stores encrypted queue entries. When storage is unavailable, memory-only entries can be lost if the app closes.</li>
   <li><strong>Driver Isolation:</strong> A rider only ever sees their own assigned parcels; logging out clears the previous rider's data from the device.</li>
   <li><strong>12-Language UI with RTL:</strong> English, Urdu, Arabic (RTL), Spanish, French, German, Portuguese, Russian, Turkish, Indonesian, Swahili and Chinese.</li>
   <li><strong>Dark & Light Themes:</strong> System auto-detection with manual toggle.</li>
@@ -85,7 +83,7 @@ Flutter driver & picker companion for Cheetah Courier (Enterprise & Lite): ePOD 
 
 <h3>📊 Live Demo</h3>
 <p>See the Cheetah system this app connects to: <a href="https://cheetah.creatsify.tech" target="_blank"><strong>https://cheetah.creatsify.tech</strong></a></p>
-<p>An Android demo APK is available from the demo link on this listing. Demo login details are provided to the review team; buyers connect the app to their own Cheetah server.</p>
+<p>Build the app against a staging server for device testing. Confirm GPS, notifications and offline retries before using it for real deliveries.</p>
 
 <hr>
 
@@ -93,7 +91,7 @@ Flutter driver & picker companion for Cheetah Courier (Enterprise & Lite): ePOD 
 <ul>
   <li>Full Flutter source code (Android & iOS) for the driver + picker app.</li>
   <li><strong>Official Postman Collection</strong> for the driver/picker API (test against your own Cheetah server).</li>
-  <li>Android project (APK & Google Play AAB ready) and iOS Xcode workspace (iOS 15+).</li>
+  <li>Android project (configure APK and AAB signing before distribution) and iOS Xcode workspace (iOS 15+).</li>
   <li>Buyer documentation (<code>Documentation.html</code>), setup guide and Firebase push setup guide (<code>FIREBASE_SETUP.md</code>).</li>
   <li>GitHub Actions cloud-build workflows for Android (APK/AAB) and iOS simulator builds.</li>
 </ul>
@@ -122,7 +120,7 @@ Flutter driver & picker companion for Cheetah Courier (Enterprise & Lite): ePOD 
 • Server watermarking of proof-of-delivery photos (tracking number + timestamp)
 • COD wallet: collected cash, pending deposits, settled COD history, commission history
 • Live GPS location sharing during Out for Delivery for dispatch + customer live-map, auto-stops after delivery
-• AES-256 encrypted offline queue with automatic sync when connectivity returns
+• Offline retries with server confirmation and manual review of failed submissions
 • Firebase Cloud Messaging push alerts (new assignment, route ready, COD settled, commission paid)
 • Automatic assignment refresh even without push notifications
 • Camera barcode & QR scanner for parcel labels and warehouse SKUs
@@ -185,8 +183,8 @@ Flutter driver & picker companion for Cheetah Courier (Enterprise & Lite): ePOD 
 ## 2️⃣ FILES
 *(Upload your files and fill in URLs as shown in the "Files" section)*
 
-- **Upload file:** Upload the buyer zip rebuilt from the current tree (v1.2.0+) — never an old zip.
-- **Demo URL:** Google Drive demo APK folder (seller: confirm the APK inside is the current v1.2.0 build before submitting).
+- **Upload file:** Upload the buyer zip rebuilt from the current tree (v1.2.1+) — never an old zip.
+- **Demo URL** — Check the demo installation and verify the current build before sharing an app download.
 - **Screenshots:** Real app screenshots only (device/emulator), light + dark.
 
 ---
@@ -260,12 +258,7 @@ This update corrects and refreshes our item "Cheetah Driver & Warehouse
 Picker App". To be fully transparent about what the buyer receives:
 
 - This is the official Flutter companion app (Android & iOS) for our
-  Cheetah Courier Management System (Enterprise & Lite editions, also
-  sold on Codester). The driver/picker REST API is built into that
-  system; the app connects to the buyer's own Cheetah server. No
-  standalone backend is included, and the listing now says so clearly.
-- Warehouse picker/WMS features require the Enterprise edition; driver
-  features work with both editions. This is stated in the description.
+  Cheetah Courier Management System, sold separately. Drivers can use either edition. Warehouse pickers require Enterprise.
 - Included in the package: full Flutter source, official Postman
   collection for the driver/picker API, buyer documentation, Firebase
   setup guide, and GitHub Actions cloud-build workflows (Android
@@ -273,9 +266,7 @@ Picker App". To be fully transparent about what the buyer receives:
 - White-label: buyer sets their server URL and branding at build time
   and uses their own Firebase project for push notifications.
 
-Demo: Android demo APK via the demo link; system demo at
-https://cheetah.creatsify.tech (demo login details are in our previous
-submission / available on request).
+The app requires a configured Cheetah server. Test device workflows against a staging installation.
 
 Thank you for your time and re-evaluation!
 ```
