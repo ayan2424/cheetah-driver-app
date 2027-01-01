@@ -1,5 +1,7 @@
 # 🛵 Cheetah Driver & Warehouse Picker Mobile App
 
+[Release history and compatibility notes](CHANGELOG.md)
+
 [![Flutter Build](https://github.com/ayan2424/cheetah-driver-app/actions/workflows/ios-simulator-build.yml/badge.svg)](https://github.com/ayan2424/cheetah-driver-app/actions/workflows/ios-simulator-build.yml)
 [![Flutter SDK](https://img.shields.io/badge/Flutter-3.x-02569B.svg?logo=flutter)](https://flutter.dev)
 [![Dart SDK](https://img.shields.io/badge/Dart-3.x-0175C2.svg?logo=dart)](https://dart.dev)

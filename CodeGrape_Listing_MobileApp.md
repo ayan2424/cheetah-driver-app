@@ -55,6 +55,24 @@ Give drivers a proof-of-delivery workflow and Enterprise pickers a stock task li
     <li><strong>Testing limits</strong> — Local orders, simulated provider responses, virtual printing, Android emulator checks and iOS simulator startup cover selected flows. Real device and provider verification is pending. Test physical phones, background GPS, push, camera, printer and scanner, Stripe, external email, SMS, WhatsApp and your actual store before launch.</li>
   </ul>
   <p><a href="https://cheetah.creatsify.tech">Explore the Enterprise web demo</a>. Use sample data only. Demo restrictions can prevent saves and provider calls.</p>
+  <h2>License pricing</h2>
+  <p>Regular price — $49 USD. The seller sets only the regular price. CodeGrape sets the extended license price.</p>
+  <h2>What’s new · Flutter 1.2.1+4</h2>
+  <ul>
+    <li><strong>1 January 2027 · Device checks</strong> — The app reached sign-in on an iOS simulator and passed selected login and camera scanner checks on an Android emulator. Test real phones, location and notifications before rollout.</li>
+    <li><strong>1 January 2027 · Delivery setup</strong> — The new buyer guides and listings explain which server to use, where to enter receiver contact and why COD still needs an OTP. The driver app is separate for Lite. Warehouse picking requires Enterprise.</li>
+    <li><strong>31 December 2026 · Wallet and delivery proof</strong> — Drivers can check the cash amount at capture. Offline retries keep the original delivery evidence, and the app limits interaction while moving.</li>
+  </ul>
+  <h2>Companion server updates · Enterprise and Lite 3.4.1</h2>
+  <ul>
+    <li><strong>1 January 2027 · Receiver contact</strong> — WooCommerce 3.0.3 uses the shipping contact for gifts. The Merchant API saves receiver_email for OTP. Store orders still need the receiver’s own phone or an email added before dispatch.</li>
+    <li><strong>31 December 2026 · Web controls</strong> — The web panels added input validation, revised AI provider models and clearer multilingual training. Assistant is the default. Agentic actions need approval cards. These features run on the server.</li>
+  </ul>
+  <h2>Earlier Flutter releases</h2>
+  <ul>
+    <li><strong>1.2.0+3 · 22 December 2026</strong> — Assignment refresh and queued delivery retries handle connection changes more carefully. Drivers can review COD and proof before syncing.</li>
+    <li><strong>1.1.0+2 · 22 December 2026</strong> — Drivers can follow route stops. Location sharing is tied to active deliveries, and teams can configure branding for their own builds.</li>
+  </ul>
 </div>
 ```
 
@@ -73,7 +91,7 @@ Give drivers a proof-of-delivery workflow and Enterprise pickers a stock task li
 - **Demo** — https://cheetah.creatsify.tech is a web preview. Use sample data only. Demo mode restricts writes and external calls. Send any required staging access through the platform’s private reviewer channel.
 - **Gallery** — Show sign-in, assignments, proof capture, pending sync and wallet. Label picker images Enterprise only. Identify emulator images and obscure locations, codes and personal data.
 - **Reviewer walkthrough** — Build against a staging server, assign a driver and test a queued delivery after reconnect. Confirm the shipment once on the server. Check warehouse picking only with Enterprise.
-- **Checkout** — Keep the $49 base price. Confirm the channel’s current fees and license terms separately. No discount, fixed upgrade credit, free campaign or automatic renewal is authorized.
+- **Checkout** — Keep the $49 regular price. Confirm the channel’s current fees and license terms separately. No discount, fixed upgrade credit, free campaign or automatic renewal is authorized.
 - **Final review** — Verify download, support policy, third-party notices, image rights, privacy terms and platform rules. Leave declarations and submission to the owner.
 
 Check the CodeGrape title, category, preview and supported versions against the supplied source. Only select tested compatibility attributes.
