@@ -78,7 +78,13 @@ jobs:
           image='system-images;android-35;google_apis;x86_64'
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager "$image"
-          echo no | avdmanager create avd --force --name scan --package "$image" --device pixel_6
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --force --name scan --package "$image" --device pixel_6 --path "$ANDROID_AVD_HOME/scan.avd" <<< no
+          test -s "$ANDROID_AVD_HOME/scan.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/scan.avd\ntarget=android-35\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/scan.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx scan
           "$ANDROID_HOME/emulator/emulator" -avd scan -no-window -no-boot-anim -no-snapshot -no-audio -gpu swiftshader_indirect -camera-back emulated > "$RUNNER_TEMP/android.log" 2>&1 &
           pid=$!
           for i in {1..180}; do
@@ -98,6 +104,9 @@ jobs:
           done
           adb exec-out screencap -p > android.png
           cat status.txt
+          if ! grep -qx DEVICE_PASS status.txt; then
+            adb logcat -d -s flutter AndroidRuntime | tail -80
+          fi
           for stage in LOGIN_READY CAMERA_READY QR_READ CODE39_READ SCAN_RETURNED DEVICE_PASS; do
             grep -qx "$stage" status.txt
           done
