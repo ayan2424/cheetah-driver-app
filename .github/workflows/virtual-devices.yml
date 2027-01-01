@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   ios:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -22,8 +22,10 @@ jobs:
         run: |
           flutter config --no-enable-swift-package-manager
           rm -rf ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm
+          rm -rf ios/Pods ios/Podfile.lock
           flutter precache --ios
           flutter pub get
+          (cd ios && pod install --repo-update)
           flutter build ios --debug --simulator --no-codesign -t test/device/smoke.dart
       - name: Boot iPhone and verify the mounted login fields
         run: |
@@ -74,7 +76,8 @@ jobs:
           set -euo pipefail
           sudo chown "$(id -u)" /dev/kvm
           image='system-images;android-35;google_apis;x86_64'
-          sdkmanager "emulator" "$image"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sdkmanager "$image"
           echo no | avdmanager create avd --force --name scan --package "$image" --device pixel_6
           "$ANDROID_HOME/emulator/emulator" -avd scan -no-window -no-boot-anim -no-snapshot -no-audio -gpu swiftshader_indirect -camera-back emulated > "$RUNNER_TEMP/android.log" 2>&1 &
           pid=$!
