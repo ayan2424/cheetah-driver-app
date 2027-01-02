@@ -8,13 +8,14 @@ Cheetah Driver & Picker – Flutter Source for Android and iOS
 
 ## Short description
 
-Build a Flutter app for driver assignments, proof of delivery and COD. Requires a Cheetah server. Warehouse picking is available with Enterprise only.
+Flutter source for assigned deliveries, COD and proof. Requires Cheetah. Picking requires Enterprise.
 
 ## Description field · HTML
 
 ```html
 <div class="cheetah-driver-listing">
   <h1>Cheetah Driver &amp; Picker 1.2.1 · $49 USD</h1>
+  <p>Driver &amp; Picker 1.2.1+4 is Flutter/Dart source for Android and iOS, $49 without the backend. Lite plus driver source costs $178. Enterprise already includes the source at $199 total and enables warehouse picking. You do not need a second copy. Build with Android tooling or macOS and Xcode and configure signing. The server requires 64-bit PHP 8.2+, MySQL or MariaDB, HTTPS, cron and private proof storage. Hosting, messaging, customization and third-party services cost extra.</p>
   <p>A driver opens an assigned parcel, checks the expected cash and records the handover on a phone. An Enterprise picker can sign in to a separate task list for warehouse work. The server supplies assignments and makes the final decision on each update.</p>
   <h2>What the buyer receives</h2>
   <ul>
@@ -73,6 +74,13 @@ Build a Flutter app for driver assignments, proof of delivery and COD. Requires 
     <li><strong>1.2.0+3 · 22 December 2026</strong> — Assignment refresh and queued delivery retries handle connection changes more carefully. Drivers can review COD and proof before syncing.</li>
     <li><strong>1.1.0+2 · 22 December 2026</strong> — Drivers can follow route stops. Location sharing is tied to active deliveries, and teams can configure branding for their own builds.</li>
   </ul>
+  <h2>Buyer questions</h2>
+  <p><strong>Can a warehouse manager create every record?</strong> Enterprise includes scoped receiving, inventory adjustments and fulfillment. Admin creates the purchase and sales orders. Lite has no warehouse portal.</p>
+  <p><strong>How do I try the driver app?</strong> Use a compatible demo build pointed at the intended HTTPS site and a separately issued driver account. Web administrator credentials do not sign in as a driver. Verify camera and location permissions on a test phone.</p>
+  <p><strong>Does a QR scan replace the delivery code?</strong> No. Scanning identifies a shipment. A receiver OTP is mandatory, including COD. Email requires the correct receiver email at booking and configured mail delivery. Otherwise arrange SMS or WhatsApp.</p>
+  <p><strong>Will my thermal printer work?</strong> Virtual layouts were checked. Confirm printer width, margins, driver and barcode readability on your own hardware before rollout.</p>
+  <p><strong>Can I access Admin in the demo?</strong> Access depends on the operator. Shared trials may restrict writes and provider calls. Use the sign-in page or request private reviewer access. Never enter real customer data.</p>
+  <p><strong>What should I budget for changes?</strong> Separate hosting and provider charges from branding, migration and custom workflows. Estimate each change after agreeing on scope and acceptance tests. The license does not include custom development.</p>
 </div>
 ```
 

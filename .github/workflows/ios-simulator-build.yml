@@ -21,14 +21,14 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           # Same pin as the Android workflow so both platforms build
           # with the identical Flutter version.
-          flutter-version: '3.44.8'
+          flutter-version: '3.50.4'
           channel: 'stable'
           cache: true
 
@@ -51,7 +51,7 @@ jobs:
         run: flutter test
 
       - name: Cache CocoaPods Pods
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ios/Pods
           key: ${{ runner.os }}-pods-${{ hashFiles('pubspec.lock') }}
@@ -78,7 +78,7 @@ jobs:
         run: zip -r Runner.app.zip Runner.app
 
       - name: Upload iOS Build Artifacts (.ipa and .app.zip)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ios-build-files
           path: |

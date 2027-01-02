@@ -472,7 +472,7 @@ class ApiService {
           .timeout(_requestTimeout);
       return _decodeResponse(response);
     } catch (_) {
-      return {'success': false, 'error': 'Failed to send GPS telemetry.'};
+      return {'success': false, 'transport_failure': true, 'error': 'Failed to send GPS telemetry.'};
     }
   }
 

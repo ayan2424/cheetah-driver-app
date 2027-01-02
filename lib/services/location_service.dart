@@ -1,3 +1,4 @@
+import '../utils/ping_queue.dart';
 import '../utils/driver_safety.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
@@ -35,6 +36,40 @@ class LocationService {
   static bool _isPermissionDialogShowing = false;
   static bool _consentDialogShowing = false;
   static Timer? _heartbeatTimer;
+  static final _pending = PingQueue<Position>();
+  static Timer? _retry;
+  static int _pingEpoch = 0;
+
+  static void _discardRetry() {
+    _pingEpoch++;
+    _retry?.cancel();
+    _retry = null;
+    _pending.clear();
+  }
+
+  static Future<void> _retryPending(int generation, int epoch) async {
+    if (epoch != _pingEpoch || generation != _generation || !_sharingActive) {
+      return;
+    }
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return;
+      final permission = await Geolocator.checkPermission();
+      if (permission != LocationPermission.always &&
+          permission != LocationPermission.whileInUse) {
+        return;
+      }
+      if (epoch != _pingEpoch || generation != _generation || !_sharingActive) {
+        return;
+      }
+      final point = _pending.take(DateTime.now(), generation);
+      if (point != null) {
+        await _sendPosition(point, generation, force: true, retry: true);
+      }
+    } finally {
+      if (epoch == _pingEpoch) _pending.clear();
+    }
+  }
+
   static String _activeToken = '';
   static DateTime? _lastSentAt;
 
@@ -192,6 +227,7 @@ class LocationService {
     // Invalidate any in-flight start FIRST, synchronously, so it
     // cannot resurrect sharing after this stop completes.
     _generation++;
+    _discardRetry();
     drivingGuard.reset();
     final wasActive = _sharingActive;
     final token = _activeToken;
@@ -405,6 +441,7 @@ class LocationService {
     Position position,
     int generation, {
     bool force = false,
+    bool retry = false,
   }) async {
     if (!_sharingActive || generation != _generation || _activeToken.isEmpty) {
       return;
@@ -434,6 +471,8 @@ class LocationService {
         now.difference(_lastSentAt!) < _minSendInterval) {
       return;
     }
+    _discardRetry();
+    final epoch = _pingEpoch;
     _isSendingLocation = true;
     try {
       final res = await ApiService.updateLocation(
@@ -444,6 +483,19 @@ class LocationService {
       );
       if (res['success'] == true && generation == _generation) {
         _lastSentAt = now;
+      } else if (!retry &&
+          res['transport_failure'] == true &&
+          generation == _generation &&
+          epoch == _pingEpoch &&
+          _sharingActive) {
+        _pending.put(position, position.timestamp, generation);
+        _retry = Timer(const Duration(seconds: 8), () async {
+          try {
+            await _retryPending(generation, epoch);
+          } catch (_) {
+            // Permission or device state changed. Wait for a fresh fix.
+          }
+        });
       }
       // A 401 for a PREVIOUS rider's token must never log out the
       // rider who signed in after them.
@@ -462,6 +514,7 @@ class LocationService {
   /// Explicit GPS-off ping so dispatch/customer map stop showing a
   /// stale position as live.
   static Future<void> _sendGpsOffStatus(String token) async {
+    _discardRetry();
     if (token.isEmpty) return;
     try {
       await ApiService.updateLocation(token: token, gpsEnabled: 0);
