@@ -1617,31 +1617,34 @@ class HomeView extends StatelessWidget {
                 future: LocationService.hasConsent(),
                 builder: (context, snapshot) {
                   final enabled = snapshot.data ?? false;
-                  return SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    secondary: const Icon(
-                      Icons.location_on_outlined,
-                      color: AppColors.primary,
-                    ),
-                    title: Text(
-                      t('Share live location during delivery'),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: textColor,
+                  return Material(
+                    type: MaterialType.transparency,
+                    child: SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(
+                        Icons.location_on_outlined,
+                        color: AppColors.primary,
                       ),
-                    ),
-                    subtitle: Text(
-                      t(
-                        'Only while a parcel is Out for Delivery. Turn off any time.',
+                      title: Text(
+                        t('Share live location during delivery'),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: textColor,
+                        ),
                       ),
-                      style: TextStyle(color: subtextColor),
+                      subtitle: Text(
+                        t(
+                          'Only while a parcel is Out for Delivery. Turn off any time.',
+                        ),
+                        style: TextStyle(color: subtextColor),
+                      ),
+                      value: enabled,
+                      onChanged: (value) async {
+                        await LocationService.setSharingConsent(value);
+                        (context as Element).markNeedsBuild();
+                      },
                     ),
-                    value: enabled,
-                    onChanged: (value) async {
-                      await LocationService.setSharingConsent(value);
-                      (context as Element).markNeedsBuild();
-                    },
                   );
                 },
               ),
@@ -2036,8 +2039,10 @@ class HomeView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: 4,
             children: [
               Text(
                 '#${p.trackingNumber}',
@@ -2080,7 +2085,7 @@ class HomeView extends StatelessWidget {
           ),
           if (p.routeSequence != null && !p.isTerminal) ...[
             const SizedBox(height: 8),
-            Row(
+            Wrap(
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
