@@ -36,7 +36,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
-          flutter-version: '3.50.4'
+          flutter-version: '3.47.9'
           channel: 'stable'
           cache: true
 

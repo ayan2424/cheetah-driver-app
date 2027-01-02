@@ -5,7 +5,7 @@
 ### 2 January 2027 · Live position retries
 
 - A transient GPS upload failure can retry the latest point once after eight seconds. Samples over 30 seconds old are discarded. The queue is memory-only and cleared when sharing stops. Live tracking still requires a network connection. Proof uploads use their own queue.
-- Active planned stops appear first. Unplanned active deliveries follow, then completed history in server order. Build workflows use Flutter 3.50.4 and pinned actions. Verify location permissions on a real device before deployment.
+- Active planned stops appear first. Unplanned active deliveries follow, then completed history in server order. Build workflows use Flutter 3.47.9 and pinned actions. Verify location permissions on a real device before deployment.
 
 ### 1 January 2027 · Verification and buyer guidance
 

@@ -28,7 +28,7 @@ jobs:
         with:
           # Same pin as the Android workflow so both platforms build
           # with the identical Flutter version.
-          flutter-version: '3.50.4'
+          flutter-version: '3.47.9'
           channel: 'stable'
           cache: true
 

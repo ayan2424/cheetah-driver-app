@@ -2,7 +2,7 @@
 
 ## Live position and build notes · 2 January 2027
 
-Use Flutter 3.50.4 with the checked-in lockfile. During active sharing a transport failure queues one point for an eight-second retry. A newer send replaces pending work. Retry checks session, permission and device GPS and drops samples older than 30 seconds. The point is held only in memory and is discarded on stop or sign-out. App termination loses pending telemetry. The separate delivery evidence queue is unaffected. Confirm actual behavior on target phones.
+Use Flutter 3.47.9 with the checked-in lockfile. During active sharing a transport failure queues one point for an eight-second retry. A newer send replaces pending work. Retry checks session, permission and device GPS and drops samples older than 30 seconds. The point is held only in memory and is discarded on stop or sign-out. App termination loses pending telemetry. The separate delivery evidence queue is unaffected. Confirm actual behavior on target phones.
 
 
 > **Target Audience:** Senior Mobile Systems Engineers, Lead Developers, & Commercial Integrators.  
